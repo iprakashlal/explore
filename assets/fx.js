@@ -664,7 +664,7 @@
     var a = e.target.closest && e.target.closest("a[href]");
     if (!a || a.target && a.target !== "_self" || a.hasAttribute("download")) return;
     var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
-    if (u.origin !== location.origin || !/^https?:$/.test(u.protocol) || /admin\.html$/.test(u.pathname)) return;
+    if (u.origin !== location.origin || !/^https?:$/.test(u.protocol) || /(^|\/)(admin|studio)(\.html)?$/.test(u.pathname)) return;
     if (u.pathname === location.pathname && u.search === location.search) return;
     e.preventDefault();
     var col = colors(), kind = c.loader === "split" ? "split" : "curtain", box = el("div", "fx-load fx-exit fx-load--" + kind, panels(kind, ""));
@@ -1876,6 +1876,9 @@
      element whose whole text is that text gets the colour, in every layout, section and template. Redraws start from
      fresh markup, so a colour that was taken away is gone with it. */
   var TC_HEX = /^#[0-9a-f]{6}$/i;
+  /* Text style kept the same way (titleFx = "b i u 120": bold, italic, underlined, 120% of its size; linesFxs for lines). */
+  var TC_FX = /^(?:[biu]|\d{2,3})(?: (?:[biu]|\d{2,3}))*$/;
+  function tcFx(v) { return typeof v === "string" && TC_FX.test(v.trim()) ? v.trim() : ""; }
   function tcNorm(t) { return String(t).replace(/[*_\u201c\u201d"\u2018\u2019']/g, "").replace(/[\u2013\u2014\u2012\u2212-]/g, "-").replace(/\s+/g, "").toLowerCase(); }
   function tcEntries(content) {
     var out = [], seen = 0;
@@ -1885,12 +1888,31 @@
       for (var k in o) {
         if (!Object.prototype.hasOwnProperty.call(o, k)) continue; var v = o[k];
         if (k === "code" || k === "i18n" || k === "cms") continue;
-        if (typeof v === "string") { var c = o[k + "Ink"]; if (typeof c === "string" && TC_HEX.test(c) && v.trim()) out.push({ t: tcNorm(v), c: c }); }
-        else if (v && typeof v === "object" && /Inks$/.test(k)) { for (var t in v) if (typeof v[t] === "string" && TC_HEX.test(v[t]) && t.trim()) out.push({ t: tcNorm(t), c: v[t] }); }
+        if (typeof v === "string") { var c = o[k + "Ink"], f = tcFx(o[k + "Fx"]); if (v.trim() && ((typeof c === "string" && TC_HEX.test(c)) || f)) out.push({ t: tcNorm(v), c: typeof c === "string" && TC_HEX.test(c) ? c : "", f: f }); }
+        else if (v && typeof v === "object" && /Inks$/.test(k)) { for (var t in v) if (typeof v[t] === "string" && TC_HEX.test(v[t]) && t.trim()) out.push({ t: tcNorm(t), c: v[t], f: "" }); }
+        else if (v && typeof v === "object" && /Fxs$/.test(k)) { for (var t2 in v) if (tcFx(v[t2]) && t2.trim()) out.push({ t: tcNorm(t2), c: "", f: tcFx(v[t2]) }); }
         else if (v && typeof v === "object") walk(v, d + 1);
       }
     })(content, 0);
     return out;
+  }
+  /** Bold, italic and underline on the text and what is inside it; the size on the text itself, against its own first size
+   *  (kept on the element, so painting again a moment later doesn't grow it twice). */
+  function tcStyle(el, f) {
+    var w = f.split(" "), all = [el].concat([].slice.call(el.querySelectorAll("*")));
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i]; if (/^(svg|path|img|script|style|video|canvas|input|select|textarea|button)$/i.test(e.nodeName) && e !== el) continue;
+      if (e.closest && e.closest("svg") && e.nodeName.toLowerCase() !== "svg") continue;
+      if (w.indexOf("b") >= 0) e.style.setProperty("font-weight", "700", "important");
+      if (w.indexOf("i") >= 0) e.style.setProperty("font-style", "italic", "important");
+      if (w.indexOf("u") >= 0) { e.style.setProperty("text-decoration-line", "underline", "important"); e.style.setProperty("text-underline-offset", ".16em", "important"); }
+    }
+    for (var j = 0; j < w.length; j++) if (/^\d+$/.test(w[j])) {
+      var pct = Math.max(50, Math.min(300, +w[j])); if (pct === 100) continue;
+      var base = el.getAttribute("data-fx-size"); if (!base) { var cs = getComputedStyle(el), ps = el.parentElement ? getComputedStyle(el.parentElement) : cs; base = String((parseFloat(cs.fontSize) || 16) / (parseFloat(ps.fontSize) || 16)); el.setAttribute("data-fx-size", base); }
+      el.style.setProperty("font-size", (+base * pct / 100).toFixed(3) + "em", "important");
+    }
+    el.setAttribute("data-fx", f);
   }
   function tcPaint(el, c) {
     var all = [el].concat([].slice.call(el.querySelectorAll("*")));
@@ -1920,7 +1942,7 @@
         if (ok) hit.push(cand[q].e);
       }
       // the innermost element that carries the whole text; a wrapper around it is left alone
-      for (var h = 0; h < hit.length; h++) { var inner = false; for (var g = 0; g < hit.length; g++) if (g !== h && hit[h].contains(hit[g])) { inner = true; break; } if (!inner) tcPaint(hit[h], w.c); }
+      for (var h = 0; h < hit.length; h++) { var inner = false; for (var g = 0; g < hit.length; g++) if (g !== h && hit[h].contains(hit[g])) { inner = true; break; } if (!inner) { if (w.c) tcPaint(hit[h], w.c); if (w.f) tcStyle(hit[h], w.f); } }
     }
   }
   var tcTok = 0;

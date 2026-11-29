@@ -1,0 +1,14 @@
+/studio
+  X-Robots-Tag: noindex, nofollow
+/studio.html
+  X-Robots-Tag: noindex, nofollow
+/studio/
+  X-Robots-Tag: noindex, nofollow
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+/admin/
+  X-Robots-Tag: noindex, nofollow
+/cms/*
+  X-Robots-Tag: noindex, nofollow

@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin.html
 Disallow: /cms/
 
 Sitemap: https://www.prakashlal.in/sitemap.xml
