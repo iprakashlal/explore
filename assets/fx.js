@@ -860,7 +860,7 @@
     };
     var send = function () {
       if (window.__saSent || !allowed()) return; window.__saSent = 1;
-      fetch("cms/site.json", { cache: "force-cache" }).then(function (r) { return r.json(); }).then(function (j) {
+      fetch("cms/site.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (j) {
         var h = j && (j.host && j.host.kind === "cloudflare" ? j.host : j.signin); if (!h || !h.api || !h.site) return; H = h;
         var q = new URLSearchParams(location.search), w = innerWidth || 1200, k = q.get("p") ? "p" : q.get("s") ? "s" : q.get("product") ? "product" : "";
         post("/a/hit", { site: h.site, pv: pv, path: location.pathname + (k ? "?" + k + "=" + q.get(k) : ""), ref: document.referrer || "", host: location.hostname, dev: w < 768 ? "mobile" : w < 1100 ? "tablet" : "desktop", src: q.get("utm_source") || q.get("ref") || "" });
