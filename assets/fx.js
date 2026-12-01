@@ -947,7 +947,7 @@
   // ---- Moving backgrounds and patterns, drawn here with no library: for a section (sectionBg[key].kind "anim" or
   // "pattern") and for the page or its hero (theme.animBg). They take the theme's colours, pause when out of sight
   // or when the tab is hidden, and stay still for visitors who ask their device for less motion.
-  var ANIMS = { motion: 1, sand: 1, dunes: 1, sandlogo: 1, synth: 1, liquid: 1, terrain: 1, aurora: 1, stars: 1, flow: 1, silk: 1, bubbles: 1, rain: 1, fireflies: 1, ripple: 1, petals: 1, hex: 1, orbit: 1, warp: 1 };
+  var ANIMS = { motion: 1, sand: 1, dunes: 1, sandlogo: 1, synth: 1, liquid: 1, terrain: 1, aurora: 1, stars: 1, flow: 1, silk: 1, bubbles: 1, rain: 1, fireflies: 1, ripple: 1, petals: 1, hex: 1, orbit: 1, warp: 1, midnight: 1, blueprint: 1, midnightdraft: 1 };
   var PATTERNS = { dots: 1, grid: 1, lines: 1, columns: 1, diagonal: 1, cross: 1, waves: 1, rings: 1, topo: 1, gingham: 1, stripes: 1, mesh: 1, grain: 1 };
   function rgbOf(str) { var m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?/.exec(String(str || "")); if (!m) return null; var a = m[4] == null ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4]; return a < 0.05 ? null : [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])]; }
   /** The colours to draw with: the theme's two accents, and the colour behind `el` (its own, else the nearest one above it). */
@@ -976,8 +976,10 @@
     host.insertBefore(cv, host.firstChild);
     var g = cv.getContext("2d"); if (!g) return { stop: function () {} };
     var K = animCols(host, o.bg), c1 = K.c1, c2 = K.c2, bg = K.bg, dark = K.dark, ink = dark ? [255, 255, 255] : [20, 22, 26];
-    var W = 0, H = 0, D = 1, S = {}, speed = o.speed === "lively" ? 1.9 : o.speed === "slow" ? 0.55 : 1, strength = Math.max(0.2, Math.min(1, (+o.strength || 100) / 100));
-    cv.style.opacity = String(strength);
+    var OPEN = { t0: null }, W = 0, H = 0, D = 1, S = {}, speed = o.speed === "lively" ? 1.9 : o.speed === "slow" ? 0.55 : 1, strength = Math.max(0.2, Math.min(1, (+o.strength || 100) / 100));
+    // The night scenes paint a whole picture (their own sky and ground): drawn at full strength, never faded into the page.
+    var SCENE = kind === "midnight" || kind === "blueprint" || kind === "midnightdraft";
+    cv.style.opacity = SCENE ? "1" : String(strength);
     // Where the pointer is over this background (0 to 1 each way): several of them answer to it.
     var M = { x: 0.5, y: 0.5, on: false };
     function onMove(e) { var r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; M.on = x >= 0 && x <= 1 && y >= 0 && y <= 1; if (M.on) { M.x = x; M.y = y; } }
@@ -1304,8 +1306,140 @@
           g.strokeStyle = RGBA(c, (Math.min(1, 0.08 + z * 0.9) * (c === ink ? 0.45 : 0.8)).toFixed(3)); g.lineWidth = Math.max(1, D * (0.5 + z * 1.6));
           g.beginPath(); g.moveTo(S.cx + Math.cos(a) * r0, S.cy + Math.sin(a) * r0); g.lineTo(S.cx + Math.cos(a) * r1, S.cy + Math.sin(a) * r1); g.stroke();
         }
-      }
+      },
+      // ---- Midnight, natural 3D: a moonlit valley drawn in depth (ridges one behind another, mist, a still lake with the
+      // moon's reflection, stars), the camera drifting slowly forward. It opens up on arrival: the dark parts like lids and
+      // the hills rise into place, nearest last.
+      midnight: function (t) { midnightScene(t, false); },
+      // ---- Technical drawing in depth: a blueprint sheet with a floor grid running to the horizon, wireframe parts turning
+      // in 3D, dimension lines, centre marks and notes, the lines drawn in as it opens and a slow scan passing over.
+      blueprint: function (t) { blueprintScene(t, 1, true); },
+      // ---- Both together: the moonlit valley, with the technical drawing laid over it in light lines.
+      midnightdraft: function (t) { midnightScene(t, true); }
     };
+    /** How far the opening has got (0 to 1, eased), from the first moving frame; always open when standing still. */
+    function opened(t) { if (RM || o.still) return 1; if (OPEN.t0 == null || t < OPEN.t0) OPEN.t0 = t; var p = Math.min(1, (t - OPEN.t0) / 3.2); return 1 - Math.pow(1 - p, 3); }
+    function midnightScene(t, draft) {
+      var p = opened(t), i, x, y;
+      var top = [5, 8, 22], low = MIX([12, 20, 46], c1, 0.12), glow = MIX([150, 175, 255], c1, 0.25);
+      var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, RGBA(top, 1)); sky.addColorStop(0.62, RGBA(low, 1)); sky.addColorStop(1, RGBA(MIX(low, [0, 0, 0], 0.5), 1));
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      var px = M.on ? (M.x - 0.5) : 0, py = M.on ? (M.y - 0.5) : 0;
+      // stars, twinkling, a little behind the pointer
+      var ns = Math.max(80, Math.min(260, Math.round(W * H / (D * D) / 6000)));
+      for (i = 0; i < ns; i++) {
+        x = (h2(i, 501) * W - px * 10 * D + W) % W; y = h2(i, 502) * H * 0.62 - py * 6 * D;
+        var tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (0.6 + h2(i, 503) * 1.6) + h2(i, 504) * 6.28));
+        g.fillStyle = RGBA(i % 7 ? [235, 240, 255] : glow, (0.15 + h2(i, 505) * 0.6) * tw * p); g.fillRect(x, y, D * (h2(i, 506) > 0.93 ? 2 : 1), D * (h2(i, 506) > 0.93 ? 2 : 1));
+      }
+      // the moon, its halo, rising as it opens
+      var mx = W * (0.74 - px * 0.02), my = H * (0.2 + (1 - p) * 0.25 - py * 0.02), mr = Math.max(14, Math.min(W, H) * 0.045);
+      var halo = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 7); halo.addColorStop(0, RGBA(glow, 0.28 * p)); halo.addColorStop(1, RGBA(glow, 0));
+      g.fillStyle = halo; g.fillRect(0, 0, W, H);
+      g.fillStyle = RGBA([238, 242, 255], 0.92 * p); g.beginPath(); g.arc(mx, my, mr, 0, 6.2832); g.fill();
+      g.fillStyle = RGBA(low, 0.18 * p); g.beginPath(); g.arc(mx - mr * 0.3, my - mr * 0.15, mr * 0.28, 0, 6.2832); g.fill(); g.beginPath(); g.arc(mx + mr * 0.25, my + mr * 0.3, mr * 0.18, 0, 6.2832); g.fill();
+      var lake = H * 0.78;
+      // ridges, far to near: each its own height, haze and drift (the camera moving forward)
+      var L = 5, k;
+      for (k = 0; k < L; k++) {
+        var f = k / (L - 1), base = H * (0.46 + f * 0.3), amp = H * (0.2 - f * 0.08), sc = 0.0016 / D * (1 + f * 1.4), drift = t * (0.01 + f * 0.035) * W, rise = (1 - p) * H * (0.25 + f * 0.55) * (1 - Math.min(1, Math.max(0, p * 1.4 - f * 0.4)));
+        var col = MIX(MIX(low, glow, 0.32 - f * 0.28), [4, 6, 14], f * 0.75);
+        g.fillStyle = RGBA(col, 1); g.beginPath(); g.moveTo(0, H);
+        for (x = 0; x <= W; x += 6 * D) { y = base - fbm((x + drift - px * 30 * D * (f + 0.2)) * sc + k * 9.7, k * 3.1) * amp + rise; g.lineTo(x, Math.min(H, y)); }
+        g.lineTo(W, H); g.closePath(); g.fill();
+        // pines along the nearer ridges
+        if (k >= L - 2) {
+          g.fillStyle = RGBA(MIX(col, [0, 0, 0], 0.25), 1);
+          for (x = (-drift * 1.0) % (22 * D) - 22 * D; x <= W + 22 * D; x += 22 * D) {
+            var xi = Math.round((x + drift) / (22 * D)); if (h2(xi, k + 40) < 0.45) continue;
+            var ty = base - fbm((x + drift - px * 30 * D * (f + 0.2)) * sc + k * 9.7, k * 3.1) * amp + rise, th = (14 + h2(xi, k + 41) * 26) * D * (k === L - 1 ? 1.4 : 1), tw2 = th * 0.32;
+            g.beginPath(); g.moveTo(x, ty - th); g.lineTo(x + tw2, ty + 2 * D); g.lineTo(x - tw2, ty + 2 * D); g.closePath(); g.fill();
+          }
+        }
+        // moonlit rim on each ridge
+        g.strokeStyle = RGBA(glow, (0.16 - f * 0.1) * p); g.lineWidth = D; g.beginPath();
+        for (x = 0; x <= W; x += 6 * D) { y = base - fbm((x + drift - px * 30 * D * (f + 0.2)) * sc + k * 9.7, k * 3.1) * amp + rise; if (x) g.lineTo(x, y); else g.moveTo(x, y); }
+        g.stroke();
+        // mist between the ridges
+        if (k < L - 1) { var mist = g.createLinearGradient(0, base - amp * 0.2 + rise, 0, base + H * 0.06 + rise); mist.addColorStop(0, RGBA(glow, 0)); mist.addColorStop(0.6, RGBA(glow, 0.07 * p)); mist.addColorStop(1, RGBA(glow, 0)); g.fillStyle = mist; g.fillRect(0, base - amp * 0.2 + rise, W, H * 0.1); }
+      }
+      // the lake: dark water with the moon's reflection breaking into ripples
+      var wy = lake + (1 - p) * H * 0.3;
+      var water = g.createLinearGradient(0, wy, 0, H); water.addColorStop(0, RGBA(MIX(low, [0, 0, 0], 0.35), 0.96)); water.addColorStop(1, RGBA([2, 3, 9], 1));
+      g.fillStyle = water; g.fillRect(0, wy, W, H - wy);
+      for (i = 0; i < 40; i++) {
+        var ry = wy + (i / 40) * (H - wy), rw = mr * (1.4 + i * 0.18) * (0.7 + 0.3 * Math.sin(t * 1.3 + i * 0.9)), rx = mx + Math.sin(t * 0.8 + i * 1.7) * mr * 0.4;
+        g.fillStyle = RGBA(glow, (0.34 - i * 0.008) * p); g.fillRect(rx - rw / 2, ry, rw, Math.max(1, D * 1.2));
+      }
+      if (draft) blueprintScene(t, 0.7, false, wy);
+      // fireflies over the water
+      for (i = 0; i < 18; i++) {
+        x = (h2(i, 601) * W + Math.sin(t * 0.3 + i) * 40 * D) % W; y = wy - H * 0.06 + Math.cos(t * 0.4 + i * 2.1) * H * 0.04 + h2(i, 602) * H * 0.08;
+        var a = (0.3 + 0.7 * Math.abs(Math.sin(t * 1.1 + i))) * p; g.fillStyle = RGBA(MIX([255, 230, 150], c2, 0.3), 0.75 * a); g.beginPath(); g.arc(x, y, D * 1.6, 0, 6.2832); g.fill();
+      }
+      // opening: two dark lids part from the middle
+      if (p < 1) { var lid = (H / 2) * (1 - p); g.fillStyle = RGBA([2, 3, 9], 1); g.fillRect(0, 0, W, lid); g.fillRect(0, H - lid, W, lid); g.fillStyle = RGBA(glow, 0.5 * (1 - p)); g.fillRect(0, lid - D, W, D); g.fillRect(0, H - lid, W, D); }
+    }
+    /** The technical drawing. `a`: how strong its lines are; `sheet`: draw its own blueprint paper; `floor`: where its grid floor starts. */
+    function blueprintScene(t, a, sheet, floor) {
+      var p = opened(t), i, j, x, y;
+      var ink2 = MIX([200, 228, 255], c1, 0.3), A = function (v) { return RGBA(ink2, Math.max(0, Math.min(1, v * a))); };
+      if (sheet) {
+        var paper = g.createRadialGradient(W * 0.5, H * 0.4, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.8); paper.addColorStop(0, RGBA(MIX([14, 42, 92], c1, 0.25), 1)); paper.addColorStop(1, RGBA(MIX([5, 14, 38], c1, 0.12), 1));
+        g.fillStyle = paper; g.fillRect(0, 0, W, H);
+        // the sheet's fine square grid
+        var s = 24 * D; g.lineWidth = 1; g.strokeStyle = A(0.06);
+        g.beginPath(); for (x = (t * 4 * D) % s; x < W; x += s) { g.moveTo(x, 0); g.lineTo(x, H); } for (y = 0; y < H; y += s) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+        g.strokeStyle = A(0.12); g.beginPath(); for (x = (t * 4 * D) % (s * 5); x < W; x += s * 5) { g.moveTo(x, 0); g.lineTo(x, H); } for (y = 0; y < H; y += s * 5) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+      }
+      // a floor grid running to the horizon, coming slowly towards the viewer
+      var hz = floor != null ? floor : H * 0.58, cx = W * (0.5 + (M.on ? (M.x - 0.5) * 0.08 : 0)), depth = H - hz;
+      g.lineWidth = D; var rows = 18;
+      for (i = 0; i < rows; i++) { var z = ((i + (t * 0.35) % 1) / rows); y = hz + Math.pow(z, 2.2) * depth; g.strokeStyle = A((0.05 + z * 0.3) * p); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      for (i = -14; i <= 14; i++) { g.strokeStyle = A(0.16 * p); g.beginPath(); g.moveTo(cx + i * W * 0.012, hz); g.lineTo(cx + i * W * 0.16, H); g.stroke(); }
+      // wireframe parts, turning in 3D, their lines drawn in as it opens
+      var R = Math.min(W, H) * 0.12, cam = 3.2;
+      var proj = function (v, ox, oy, sz) { var f = cam / (cam + v[2]); return [ox + v[0] * sz * f, oy + v[1] * sz * f]; };
+      var rot = function (v, ay, ax) { var c = Math.cos(ay), s2 = Math.sin(ay), x1 = v[0] * c - v[2] * s2, z1 = v[0] * s2 + v[2] * c, c2a = Math.cos(ax), s3 = Math.sin(ax); return [x1, v[1] * c2a - z1 * s3, v[1] * s3 + z1 * c2a]; };
+      var draw3 = function (pts, edges, ox, oy, sz, ay, ax, al) {
+        var P = pts.map(function (v) { return proj(rot(v, ay, ax), ox, oy, sz); });
+        g.setLineDash([]); g.lineWidth = Math.max(1, D * 1.1);
+        edges.forEach(function (e, n) { var q = Math.max(0, Math.min(1, p * edges.length * 1.15 - n * 0.9)); if (!q) return; var a0 = P[e[0]], b0 = P[e[1]]; g.strokeStyle = A(al); g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a0[0] + (b0[0] - a0[0]) * q, a0[1] + (b0[1] - a0[1]) * q); g.stroke(); });
+        return P;
+      };
+      // a cube with a hole through it
+      var cube = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], ce = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+      var c0x = W * 0.24, c0y = (floor != null ? hz - R * 1.6 : H * 0.36), P1 = draw3(cube, ce, c0x, c0y, R * 0.8, t * 0.25, 0.5, 0.6);
+      var ring = [], re = [], N = 24; for (i = 0; i < N; i++) { var an = i / N * 6.2832; ring.push([Math.cos(an) * 0.45, Math.sin(an) * 0.45, -1]); ring.push([Math.cos(an) * 0.45, Math.sin(an) * 0.45, 1]); re.push([i * 2, ((i + 1) % N) * 2], [i * 2 + 1, ((i + 1) % N) * 2 + 1]); if (i % 4 === 0) re.push([i * 2, i * 2 + 1]); }
+      draw3(ring, re, c0x, c0y, R * 0.8, t * 0.25, 0.5, 0.35);
+      // a gear-like wheel
+      var gear = [], ge = [], T = 16; for (i = 0; i < T * 2; i++) { var ga = i / (T * 2) * 6.2832 + t * 0.35, gr = i % 2 ? 0.78 : 1; gear.push([Math.cos(ga) * gr, Math.sin(ga) * gr, -0.18]); gear.push([Math.cos(ga) * gr, Math.sin(ga) * gr, 0.18]); }
+      for (i = 0; i < T * 2; i++) { ge.push([i * 2, ((i + 1) % (T * 2)) * 2]); ge.push([i * 2 + 1, ((i + 1) % (T * 2)) * 2 + 1]); if (i % 2 === 0) ge.push([i * 2, i * 2 + 1]); }
+      var g0x = W * 0.76, g0y = (floor != null ? hz - R * 1.9 : H * 0.42); draw3(gear, ge, g0x, g0y, R * 0.95, 0.55 + Math.sin(t * 0.2) * 0.25, 0.85, 0.55);
+      // a pyramid in the distance
+      var pyr = [[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1], [0, -1, 0]], pe = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 4], [3, 4]];
+      draw3(pyr, pe, W * 0.52, (floor != null ? hz - R * 0.9 : H * 0.5), R * 0.5, -t * 0.18, 0.35, 0.4);
+      // centre marks, dimension lines and notes
+      g.font = Math.round(10 * D) + "px ui-monospace, SFMono-Regular, Menlo, monospace"; g.fillStyle = A(0.55 * p);
+      g.setLineDash([6 * D, 4 * D, 1.5 * D, 4 * D]); g.strokeStyle = A(0.35 * p); g.lineWidth = D;
+      g.beginPath(); g.moveTo(g0x - R * 1.4, g0y); g.lineTo(g0x + R * 1.4, g0y); g.moveTo(g0x, g0y - R * 1.4); g.lineTo(g0x, g0y + R * 1.4); g.stroke();
+      g.setLineDash([]); g.beginPath(); g.arc(g0x, g0y, R * 1.15, 0, 6.2832 * p); g.stroke();
+      g.fillText("\u00d8 " + Math.round(120 + Math.sin(t * 0.5) * 2) + ".00", g0x + R * 0.9, g0y - R * 1.2);
+      var dy = c0y + R * 1.5, dx0 = c0x - R * 0.9, dx1 = c0x + R * 0.9;
+      g.beginPath(); g.moveTo(dx0, dy - 6 * D); g.lineTo(dx0, dy + 6 * D); g.moveTo(dx1, dy - 6 * D); g.lineTo(dx1, dy + 6 * D); g.moveTo(dx0, dy); g.lineTo(dx0 + (dx1 - dx0) * p, dy); g.stroke();
+      g.beginPath(); g.moveTo(dx0 + 7 * D, dy - 3 * D); g.lineTo(dx0, dy); g.lineTo(dx0 + 7 * D, dy + 3 * D); g.moveTo(dx1 - 7 * D, dy - 3 * D); g.lineTo(dx1, dy); g.lineTo(dx1 - 7 * D, dy + 3 * D); g.stroke();
+      g.fillText("240", (dx0 + dx1) / 2 - 10 * D, dy - 6 * D);
+      if (P1 && P1[6]) { g.beginPath(); g.moveTo(P1[6][0], P1[6][1]); g.lineTo(P1[6][0] + 40 * D, P1[6][1] - 30 * D); g.lineTo(P1[6][0] + 90 * D, P1[6][1] - 30 * D); g.stroke(); g.fillText("SECTION A-A", P1[6][0] + 44 * D, P1[6][1] - 34 * D); }
+      if (sheet) {
+        // the title block, bottom right
+        var bw = Math.min(260 * D, W * 0.34), bh = 54 * D, bx = W - bw - 18 * D, by = H - bh - 18 * D;
+        g.strokeStyle = A(0.4 * p); g.strokeRect(bx, by, bw, bh); g.beginPath(); g.moveTo(bx, by + bh / 2); g.lineTo(bx + bw, by + bh / 2); g.moveTo(bx + bw * 0.62, by); g.lineTo(bx + bw * 0.62, by + bh); g.stroke();
+        g.fillText("DRAWN \u00b7 DIY STUDIO", bx + 8 * D, by + 18 * D); g.fillText("SCALE 1:1", bx + bw * 0.62 + 8 * D, by + 18 * D); g.fillText("SHEET 1 / 1", bx + bw * 0.62 + 8 * D, by + bh - 9 * D); g.fillText("REV " + String.fromCharCode(65 + Math.floor(t / 6) % 6), bx + 8 * D, by + bh - 9 * D);
+        // a slow scan passing over the sheet
+        var sx = ((t * 0.06) % 1.2 - 0.1) * W, sg = g.createLinearGradient(sx - 60 * D, 0, sx + 60 * D, 0); sg.addColorStop(0, A(0)); sg.addColorStop(0.5, A(0.08)); sg.addColorStop(1, A(0)); g.fillStyle = sg; g.fillRect(sx - 60 * D, 0, 120 * D, H);
+      }
+      g.setLineDash([]);
+    }
     var draw = DRAW[kind] || DRAW.motion, raf = 0, seen = true, alive = true, t0 = performance.now(), last = 0;
     function frame(now) {
       raf = 0; if (!alive) return;
@@ -1467,8 +1601,24 @@
         }
       }
       var dim = Math.max(0, Math.min(95, Number(k.dim) || 0));
-      var ov = null, veil = function (white, a) { if (a <= 0) { if (ov) { ov.remove(); ov = null; } return; } if (!ov) { ov = document.createElement("i"); box.appendChild(ov); } ov.style.background = (white ? "rgba(255,255,255," : "rgba(0,0,0,") + Math.round(a * 100) / 100 + ")"; };
-      veil(k.shade ? k.shade === "light" : k.text === "dark", dim / 100);
+      var ov = null, veil = function (white, a, soft) {
+        if (a <= 0) { if (ov) { ov.remove(); ov = null; } return; } if (!ov) { ov = document.createElement("i"); box.appendChild(ov); }
+        var c = white ? "255,255,255" : "6,9,15", r = function (x) { return Math.round(x * 100) / 100; };
+        // soft: a frosted layer, the colour a little deeper at the edges, and the moving picture blurred under it as it gets stronger
+        if (soft) { ov.style.background = "radial-gradient(120% 90% at 50% 40%,rgba(" + c + "," + r(a * 0.78) + "),rgba(" + c + "," + r(Math.min(0.95, a * 1.12)) + "))"; var bl = Math.round(1 + a * 8) + "px"; ov.style.backdropFilter = ov.style.webkitBackdropFilter = "blur(" + bl + ") saturate(1.08)"; }
+        else ov.style.background = "rgba(" + (white ? "255,255,255" : "0,0,0") + "," + r(a) + ")";
+      };
+      // The night scenes are dark pictures of their own: a white backdrop would only wash them out, so (unless a light backdrop
+      // was chosen on purpose) any backdrop is a dark one, lighter than asked, and the text over them is light.
+      // A backdrop is only offered for a picture, slideshow or video: one kept from an earlier choice (a light 70% backdrop, say)
+      // is not laid over an animated background or a pattern, which would only wash it out.
+      var scene = kind === "anim" && (k.anim === "midnight" || k.anim === "blueprint" || k.anim === "midnightdraft");
+      if (kind === "anim" || kind === "pattern") {
+        var lightVeil = k.shade === "light" && dim > 0;
+        veil(lightVeil, dim / 100, true);
+        if (!k.text && (scene || dim > 0)) el.setAttribute("data-sbg-text", lightVeil ? "dark" : "light");
+      }
+      else veil(k.shade ? k.shade === "light" : k.text === "dark", dim / 100);
       // Text left on automatic over a picture, slideshow or video: the picture decides. A dark or mid-toned one gets light text, a bright
       // one dark text, and (with the backdrop on automatic too) just enough backdrop is laid over it for the text to read well. Until the
       // picture has been looked at, or when it can't be (a video, a picture from another site), it is treated as mid-toned.

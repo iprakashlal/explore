@@ -19,6 +19,7 @@
     ".sm-text ul,.sm-text ol{display:inline-block;text-align:left;margin:0 0 .9em;padding-left:1.3em}.sm-text ul{list-style:disc}.sm-text ol{list-style:decimal}.sm-text h2,.sm-text h3{font:700 1.15em/1.3 var(--fd,inherit);margin:1.1em 0 .4em;color:inherit}",
     ".sm-back{display:inline-block;margin:10px 0 0;padding:7px 16px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);font-size:14px;font-weight:600}",
     ".sm-btn{display:inline-block;margin:26px 0 0;padding:13px 26px;border-radius:min(var(--r,12px),14px);background:var(--m-ac);color:#fff;font-weight:700;text-decoration:none;font-size:15.5px}",
+    ".sm-pass{margin:26px auto 0;max-width:360px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--m-soft)}.sm-pass span{display:flex;gap:8px}.sm-pass input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;color:inherit;font:inherit;font-size:14px}.sm-pass button{padding:10px 16px;border-radius:10px;border:0;background:var(--m-ac);color:#fff;font-weight:700;cursor:pointer}.sm-pass small{min-height:1em;color:#e5484d}",
     ".sm-contact{margin:22px 0 0;font-size:14.5px;color:var(--m-soft)}.sm-contact a{color:inherit;text-decoration:underline;text-underline-offset:3px}",
     ".sm-flag{position:fixed;top:10px;left:50%;transform:translateX(-50%);font:700 12px/1.3 system-ui,sans-serif;padding:6px 12px;border-radius:99px;background:#fff3cd;color:#6b4b00;z-index:1;display:flex;align-items:center;gap:10px;max-width:calc(100% - 20px)}",
     ".sm-flag button{font:700 12px/1 system-ui,sans-serif;padding:5px 10px;border-radius:99px;border:1px solid #6b4b00;background:transparent;color:#6b4b00;cursor:pointer;white-space:nowrap}",
@@ -27,6 +28,8 @@
   function css() { if (document.getElementById("site-maint-css")) return; var s = document.createElement("style"); s.id = "site-maint-css"; s.textContent = CSS; document.head.appendChild(s); }
   function conf(C) { var m = (C && C.maintenance) || {}, o = {}; for (var k in DEF) o[k] = m[k] == null ? DEF[k] : m[k]; o.button = { label: (m.button && m.button.label) || "", url: (m.button && m.button.url) || "" }; return o; }
   var PEEK = "site-peek";
+  /** The hashes of the emails let through (content.maintenance.allowH, as visitors get the content). */
+  function pass(C) { var h = ((C && C.maintenance) || {}).allowH; return Array.isArray(h) ? h.filter(function (x) { return typeof x === "string" && /^[0-9a-f]{64}$/.test(x); }) : []; }
   function peeking() {
     try {
       var q = new URLSearchParams(location.search);
@@ -71,7 +74,19 @@
       '<div class="sm-text">' + rich(m.text) + "</div>" +
       (m.back ? '<p class="sm-back">' + esc(m.back) + "</p>" : "") +
       (btn ? '<div><a class="sm-btn" href="' + esc(m.button.url) + '"' + (/^https?:/i.test(m.button.url) ? ' target="_blank" rel="noopener"' : "") + ">" + esc(m.button.label) + "</a></div>" : "") +
-      (m.contact ? '<p class="sm-contact">' + linkify(m.contact).replace(/\n/g, "<br>") + "</p>" : "") + "</div>";
+      (m.contact ? '<p class="sm-contact">' + linkify(m.contact).replace(/\n/g, "<br>") + "</p>" : "") +
+      // Team: an email the owner listed next to the switch lets this tab through (compared as a hash; the list isn't public).
+      (!o.preview && pass(C).length ? '<form class="sm-pass" data-sm-pass><label for="sm-pass-in">Team? Enter your email to see the site.</label><span><input id="sm-pass-in" type="email" autocomplete="email" placeholder="you@example.com" required><button type="submit">Open</button></span><small role="alert"></small></form>' : "") + "</div>";
+    var pf = el.querySelector("[data-sm-pass]");
+    if (pf) pf.onsubmit = function (e) {
+      e.preventDefault(); var v = String(pf.querySelector("input").value || "").trim().toLowerCase(), out = pf.querySelector("small");
+      if (!(window.crypto && crypto.subtle)) { out.textContent = "This browser can't check it."; return; }
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode("pz-maint:" + v)).then(function (b) {
+        var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        if (pass(C).indexOf(h) >= 0) { try { sessionStorage.setItem(PEEK, "1"); } catch (x) { /* private mode */ } location.reload(); }
+        else out.textContent = "That email isn't on the list.";
+      });
+    };
     var sb = el.querySelector("[data-sm-site]");
     if (sb) sb.onclick = function () { previewSite = true; hide(); o.again(); };
     document.title = String(m.title || "").replace(/\s+/g, " ") + (o.name ? " · " + o.name : "");
