@@ -7,7 +7,7 @@ Made with Site Studio. A single-page portfolio with its own content manager.
 | `index.html` | The website |
 | `content.json` | All text, colours, shapes and image paths |
 | `assets/uploads/` | Images |
-| `studio.html` + `cms/` | The site's own CMS |
+| `studio.html` + `cms/` | The site's own Picaffectz Web Studio |
 
 ## Publish on GitHub Pages
 1. Upload every file to a public repository (keep the folders).
