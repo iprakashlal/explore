@@ -1080,10 +1080,10 @@ html[data-cards=lined] .kw-q{padding-top:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/badge.js?v=620dc8c"></script><script src="assets/fx.js?v=620dc8c"></script><script src="assets/natural.js?v=620dc8c"></script><script src="assets/herogfx.js?v=620dc8c"></script>
-<script src="assets/motifs.js?v=620dc8c"></script>
-<script src="assets/layouts.js?v=620dc8c"></script>
-<script src="assets/pages.js?v=620dc8c"></script>
+<script src="assets/badge.js?v=957068a"></script><script src="assets/fx.js?v=957068a"></script><script src="assets/natural.js?v=957068a"></script><script src="assets/herogfx.js?v=957068a"></script>
+<script src="assets/motifs.js?v=957068a"></script>
+<script src="assets/layouts.js?v=957068a"></script>
+<script src="assets/pages.js?v=957068a"></script>
 <script id="main-js">
 (()=>{
 "use strict";
@@ -1242,7 +1242,10 @@ function heroHTML(c){
   const sol=H.solids.length?H.solids:[{type:"sphere",color:"c1"},{type:"cube",color:"c2"},{type:"pyramid",color:"c3"}];
   const moStage=`<div class="mo-stage" aria-hidden="true"><div class="mo-halo"></div>${sol.slice(0,6).map((s,i)=>{const p=MOPOS[i];return `<span class="mo-it" data-depth="${p[3]}" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;--i:${i}">${shp(s.type,colVar(s.color),0)}</span>`}).join("")}</div>`;
   const photo="";
-  const G=H.graphic&&H.graphic!=="elements"&&GFX[H.graphic]?H.graphic:"";
+  // "theme": a different graphic for each theme (spread over all of them by the theme's id; ones that need a picture are skipped without one)
+  const hasWork=((c.work&&c.work.items)||[]).some(w=>w&&w.image&&w.image.url);
+  const HG=H.graphic==="theme"&&window.SiteHeroGfx?SiteHeroGfx.themePick(t.preset||t.layout,["monogram","cards","terminal","chart","photo"],[...(heroPic(c)?[]:["photo","polaroids"]),...(hasWork?[]:["cards"])]):H.graphic==="theme"?"monogram":H.graphic;
+  const G=HG&&HG!=="elements"&&GFX[HG]?HG:"";
   const stageIn=G?GFX[G](c):(moOn()?moStage:fall),stageAttr=G?` data-gfx="${G}"`:"",ph=G==="photo"?"":photo;
   if(HX[t.layout])return HX[t.layout](c,{H,t,art:`<div class="stage-wrap"><div id="stage" data-edit="hero.graphic"${stageAttr} aria-label="${G?"Hero graphic":moOn()?"Illustrated composition":"3D composition of geometric solids"}">${stageIn}</div>${ph}${discHTML(c)}</div>`});
   return `<div class="hero" id="hero">${t.showNetwork?'<canvas id="net" aria-hidden="true"></canvas>':""}<div class="wrap"><div class="hero-grid"><div class="h-text">
@@ -1968,7 +1971,7 @@ if(PREVIEW){
   });
   window.parent.postMessage({type:"cms:ready",page:"index.html"+(window.SitePages&&SitePages.here()?"?p="+encodeURIComponent(SitePages.here()):MNT_Q?"?maintenance=1":"")},location.origin);
 }
-if(PREVIEW){if(!(SC&&SC.wait())){DREW=true;renderSite(saved)}}
+if(PREVIEW){/* the Studio sends the project's content at once: drawing the template's default first would flash another theme */setTimeout(()=>{if(!DREW&&!(SC&&SC.wait())){DREW=true;renderSite(saved)}},2500)}
 else(async()=>{let got=null;if(window.SiteSkeleton)SiteSkeleton.show(document.getElementById("siteRoot"));/* the page's outline while the content is fetched */try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),5000);if(HOST&&HOST.api){const r=await fetch(HOST.api+"/p/"+encodeURIComponent(HOST.site)+"/content.json",{cache:"no-store",signal:ac.signal});if(r.ok)got=await r.json()}else if(HOST){const r=await fetch(HOST.db+"/rest/v1/site_content?select=content&site=eq."+encodeURIComponent(HOST.site),{cache:"no-store",signal:ac.signal,headers:{apikey:HOST.key,...(/^sb_/.test(HOST.key)?{}:{Authorization:"Bearer "+HOST.key})}});if(r.ok){const j=await r.json();if(j&&j[0]&&j[0].content)got=j[0].content}}}catch(e){}
   try{if(!got){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),5000);const r=await fetch("content.json",{cache:"no-store",signal:ac.signal});clearTimeout(tm);if(r.ok)got=await r.json()}}catch(e){}
   if(got&&SC&&SC.take(got,{...SCO,text:JSON.stringify(got)}))return;

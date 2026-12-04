@@ -334,5 +334,13 @@
     new MutationObserver(function () { if (!queued) { queued = 1; (G.requestAnimationFrame || setTimeout)(kick); } }).observe(document.documentElement, { childList: true, subtree: true });
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kick); else kick();
   }
-  G.SiteHeroGfx = { list: LIST, has: has, render: render, mount: mount, pick: pick, block: block };
+  /** The graphic a theme opens with, so every theme shows a different one: spread over all of them by the theme's id.
+   *  `first`: graphics a template has of its own (the portfolio's five). `skip`: ones that can't be drawn now (no picture). */
+  function themePick(themeId, first, skip) {
+    var pool = (first || []).concat(LIST.map(function (x) { return x[0]; })), id = String(themeId || ""), h = 0;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    for (var k = 0; k < pool.length; k++) { var g = pool[(h + k) % pool.length]; if (!skip || skip.indexOf(g) < 0) return g; }
+    return pool[0] || "";
+  }
+  G.SiteHeroGfx = { list: LIST, has: has, render: render, mount: mount, pick: pick, block: block, themePick: themePick };
 })();
