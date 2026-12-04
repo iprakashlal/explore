@@ -161,7 +161,7 @@
     s.addEventListener("click", onOpen);
     // the section's own background and text (Background & text of this section), drawn by fx.js: the wall is filled after the
     // page's effects ran, so they are asked again for this one section once it stands in the page
-    var bg = function () { var B = C && C.sectionBg && C.sectionBg.wall; if (B && (B.on || B.align) && window.SiteFX && window.SiteFX.bgs && s.parentNode) window.SiteFX.bgs({ bgs: { wall: B }, asset: o.imgUrl }, s.parentNode); };
+    var bg = function () { var B = C && C.sectionBg && C.sectionBg.wall; if (B && window.SiteFX && window.SiteFX.bgs && s.parentNode) window.SiteFX.bgs({ bgs: { wall: B }, asset: o.imgUrl }, s.parentNode); };
     if (slot) { bg(); return s; }
     var place = W.place || "bottom", m = list.length, before = place === "end" ? null : place === "bottom" ? list[m - 1] : place === "middle" ? list[Math.max(1, Math.ceil(m / 2))] || null : list[1] || null;
     if (before && m > 1) parent.insertBefore(s, before); else if (list[m - 1].nextSibling) parent.insertBefore(s, list[m - 1].nextSibling); else parent.appendChild(s);

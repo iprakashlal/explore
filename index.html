@@ -76,6 +76,18 @@ img{max-width:100%}
 .solids .shp{position:absolute;opacity:.85;will-change:transform}
 /* classic page only: the Motion layouts position their own header (fixed menus) and canvas */
 html:is([data-kit=classic],:not([data-kit])) #siteRoot :is(main,footer,header:not(.nav):not(.vx-hdr)){position:relative;z-index:2}
+/* Classic (the portfolio layout most themes use): its own entrance, once, when the page first opens: the words rise in
+   turn and the hero graphic drifts up into place. Transform and opacity only, and none with reduced motion. */
+@media (prefers-reduced-motion:no-preference){
+  html:not(.lp-done):not(.fx-loading):is([data-kit=classic],:not([data-kit])) .hero .h-text>*{animation:lpRise .9s cubic-bezier(.2,.75,.15,1) both;animation-delay:calc(var(--lpi,0) * 90ms + 120ms)}
+  .hero .h-text>:nth-child(2){--lpi:1}.hero .h-text>:nth-child(3){--lpi:2}.hero .h-text>:nth-child(4){--lpi:3}.hero .h-text>:nth-child(n+5){--lpi:4}
+  html:not(.lp-done):not(.fx-loading):is([data-kit=classic],:not([data-kit])) .hero .stage-wrap{animation:lpDrift 1.4s cubic-bezier(.2,.75,.15,1) .35s both}
+}
+@keyframes lpRise{from{opacity:0;transform:translateY(26px)}}
+@keyframes lpDrift{from{opacity:0;transform:translateY(40px) rotate(-2deg) scale(.96)}}
+/* While the intro screen is up, the hero waits hidden and makes its entrance as the intro leaves. */
+@media (prefers-reduced-motion:no-preference){html.fx-loading:not(.lp-done) .hero :is(.hero-text,.htx,.h-text)>*,html.fx-loading:not(.lp-done) .hero :is(.hero-media:not(.none),.art,.stage-wrap){opacity:0}}
+
 .shp{display:block}
 .shp.circle{border-radius:50%}
 .shp.mo{background:none!important;border:0!important;flex:none}
@@ -278,6 +290,8 @@ html[data-layout=center] .disc,html[data-layout=stacked] .disc{width:38%}
 .mailbox{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:18px;border-radius:18px;background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 20%,transparent)}
 .mailbox code{font-family:var(--fm);font-size:clamp(14px,2vw,18px);user-select:all;word-break:break-all}
 .mailbox .b{padding:10px 16px;font-size:13px;box-shadow:3px 3px 0 var(--c3);border-color:var(--c3)}
+/* The contact box is inverted (dark on a light page): its button keeps a solid face so a transparent button style stays readable. */
+.contact-box .mailbox .b{background:var(--surface)!important;color:var(--text)!important;border-color:var(--c3)!important;padding:10px 16px!important}
 .out{display:flex;flex-direction:column;gap:10px}
 .out a{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-radius:16px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);text-decoration:none;font-weight:700;font-size:17px;transition:background .25s,color .25s,transform .25s}
 .out a:hover{background:var(--text);color:var(--on-text);transform:translateX(6px)}
@@ -303,7 +317,8 @@ html[data-layout=stacked] #stage{height:340px}
 html[data-layout=minimal] .hero{min-height:min(780px,100svh)}
 html[data-layout=minimal] .h-name{font-size:clamp(48px,14cqw,190px)}
 html[data-layout=minimal] .stage-wrap{order:-1;position:static}
-html[data-layout=minimal] #stage{display:none}
+html[data-layout=minimal] #stage:not([data-gfx]),html[data-layout=minimal] #stage[data-gfx=none]{display:none}
+html[data-layout=minimal] .stage-wrap:has(#stage[data-gfx]:not([data-gfx=none])){order:0;width:min(100%,520px);margin-inline:auto}
 html[data-layout=minimal] .photo,html[data-layout=minimal] .photo.on-cube{display:block;position:relative;left:auto;bottom:auto;width:132px;margin-bottom:8px}
 /* menu */
 /* Menu when scrolling */
@@ -787,6 +802,8 @@ html[data-nav=side][data-menu=hide].menu-away .nav{transform:none}}
 html[data-cards=gradient] :is(.tile,.proj,.edu .t):not(.stat){border:1.5px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,var(--c1),color-mix(in srgb,var(--c3) 70%,transparent) 55%,var(--line)) border-box}
 html[data-cards=inset] :is(.tile,.proj,.edu .t){border-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 9%,transparent),inset 0 22px 44px -34px color-mix(in srgb,var(--text) 34%,transparent)}
 html[data-cards=lined] :is(.tile,.proj,.edu .t):not(.stat){border:0;border-top:2px solid var(--c1);border-radius:0;background:transparent;padding-inline:2px}
+/* The quote tile has no dark panel with lined cards: its words take the page's text colour. */
+html[data-cards=lined] .tile.quote{color:var(--text)}
 html[data-cards=lined] .proj .pv{border-radius:calc(var(--r)*.6)}
 html[data-cards=lined] .card{border-radius:calc(var(--r)*.4)}
 html:is([data-cards=gradient],[data-cards=inset],[data-cards=lined],[data-cards=elevated],[data-cards=glass],[data-cards=soft]) :is(.proj:hover,.edu .t:hover){box-shadow:0 26px 52px -30px rgba(0,0,0,.5);transform:translateY(-5px)}
@@ -957,6 +974,29 @@ html[data-hero-art=none] .stage-wrap #stage:not([data-gfx]){display:none}
 .gx-card b{font-family:var(--fd);font-size:clamp(18px,2vw,26px);line-height:1.1}
 .gx-card .m{font-family:var(--fm);font-size:11px;letter-spacing:.1em;opacity:.8;margin-bottom:auto}
 .gx-open .gx-card{transform:rotate(calc((var(--i) - 1) * 14deg)) translateX(calc((var(--i) - 1) * 26%)) translateY(calc(var(--i) * -10px))}
+/* Hero art shape (Theme → Hero art shape) frames whichever graphic the hero shows: the picture graphic takes the shape
+   itself; the others sit inside it. "None" leaves the graphic out (the disc, if on, stays). */
+html[data-hero-art=circle] #stage[data-gfx]:not([data-gfx=photo]),html[data-hero-art=arch] #stage[data-gfx]:not([data-gfx=photo]){overflow:hidden;background:color-mix(in srgb,var(--c1) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
+html[data-hero-art=circle] #stage[data-gfx]:not([data-gfx=photo]){border-radius:50%}
+html[data-hero-art=circle] #stage[data-gfx]:not([data-gfx=photo]) .gx{transform:scale(.7)}
+html[data-hero-art=arch] #stage[data-gfx]:not([data-gfx=photo]){border-radius:999px 999px 22px 22px;aspect-ratio:4/5}
+html[data-hero-art=arch] #stage[data-gfx]:not([data-gfx=photo]) .gx{transform:scale(.78) translateY(7%)}
+html[data-hero-art=tilt] #stage[data-gfx]{transform:rotate(-3deg)}
+html[data-hero-art=frame] #stage[data-gfx]:not([data-gfx=photo]){background:var(--surface);outline:1px solid var(--line);outline-offset:10px;border-radius:2px}
+html[data-hero-art=frame] #stage[data-gfx]:not([data-gfx=photo]) .gx{transform:scale(.9)}
+html[data-hero-art=circle] .gx-ph-arch{border-radius:50%;aspect-ratio:1;width:66%}
+html[data-hero-art=frame] .gx-ph-arch{border-radius:2px;outline:1px solid var(--line);outline-offset:10px}
+html[data-hero-art=tilt] .gx-ph-arch{border-radius:var(--r);box-shadow:14px 14px 0 var(--c1)}
+html[data-hero-art=none] #stage[data-gfx],#stage[data-gfx=none]{display:none}
+html[data-hero-art=none] .stage-wrap:has(.disc) #stage[data-gfx],.stage-wrap:has(.disc) #stage[data-gfx=none]{display:block;visibility:hidden}
+/* After the first screen, a graphic drawn again (an edit in the admin page, a language switch) shows at once instead of typing
+   or drawing itself in again. */
+.gx-done .gx-ln{animation:none;opacity:1}.gx-done .gx-ch-line polyline{animation:none;stroke-dashoffset:0}.gx-done .gx-bar i{animation:none;transform:none}
+/* "No graphic": with no disc either, the hero text stands alone in the middle */
+.hero-grid:has(#stage[data-gfx=none]):not(:has(.disc)){grid-template-columns:1fr!important}
+.hero-grid:has(#stage[data-gfx=none]):not(:has(.disc)) .stage-wrap{display:none}
+.hero-grid:has(#stage[data-gfx=none]):not(:has(.disc)) .h-text{text-align:center;margin-inline:auto;width:100%;max-width:900px;display:flex;flex-direction:column;align-items:center}
+.hero-grid:has(#stage[data-gfx=none]):not(:has(.disc)) :is(.h-cta,.h-meta){justify-content:center}
 /* terminal */
 .gx-term{inset:8% 2%;height:auto;width:auto;background:color-mix(in srgb,var(--deep) 92%,#000);color:#E6E8EE;border-radius:14px;box-shadow:0 40px 80px -40px rgba(0,0,0,.7);border:1px solid color-mix(in srgb,var(--text) 14%,transparent);overflow:hidden;font:500 clamp(12px,1.25vw,15px)/1.7 var(--fm);display:flex;flex-direction:column}
 .gx-term-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;background:rgba(255,255,255,.05)}
@@ -964,9 +1004,9 @@ html[data-hero-art=none] .stage-wrap #stage:not([data-gfx]){display:none}
 .gx-term-bar span{margin-left:10px;opacity:.6;font-size:12px}
 .gx-term-body{padding:16px 18px}
 .gx-ln{opacity:0;animation:gxin .01s forwards;animation-delay:calc(var(--i) * .55s + .3s);white-space:pre-wrap;word-break:break-word}
-.gx-ln em{font-style:normal;color:var(--c1)}
+#siteRoot .gx-ln em{font-style:normal;color:color-mix(in srgb,var(--c1) 72%,#fff)}
 .gx-ln:not(.cmd){color:#B9C0D4}
-.gx-cur u{display:inline-block;width:.6em;height:1.1em;background:var(--c1);vertical-align:-.2em;animation:gxblink 1s steps(1) infinite}
+.gx-cur u{display:inline-block;width:.6em;height:1.1em;background:color-mix(in srgb,var(--c1) 72%,#fff);vertical-align:-.2em;animation:gxblink 1s steps(1) infinite}
 @keyframes gxin{to{opacity:1}}@keyframes gxblink{50%{opacity:0}}
 /* chart */
 .gx-chart{inset:10% 4%;width:auto;height:auto;background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--r) + 6px);padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 40px 80px -45px rgba(0,0,0,.6)}
@@ -1040,10 +1080,10 @@ html[data-cards=lined] .kw-q{padding-top:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/badge.js?v=497d371"></script><script src="assets/fx.js?v=497d371"></script>
-<script src="assets/motifs.js?v=497d371"></script>
-<script src="assets/layouts.js?v=497d371"></script>
-<script src="assets/pages.js?v=497d371"></script>
+<script src="assets/badge.js?v=58e9268"></script><script src="assets/fx.js?v=58e9268"></script><script src="assets/natural.js?v=58e9268"></script><script src="assets/herogfx.js?v=58e9268"></script>
+<script src="assets/motifs.js?v=58e9268"></script>
+<script src="assets/layouts.js?v=58e9268"></script>
+<script src="assets/pages.js?v=58e9268"></script>
 <script id="main-js">
 (()=>{
 "use strict";
@@ -1063,7 +1103,7 @@ const PRESETS=[
   {name:"Terracotta sun",t:{bg:"#F4EDE6",surface:"#FFF9F3",deep:"#2B1D17",text:"#2B1D17",soft:"#7A6458",line:"#DCCBBE",c1:"#C8553D",c2:"#2D6A6A",c3:"#F2B134",glow:"#C8553D"}},
   {name:"Mono steel",t:{bg:"#111315",surface:"#1A1D21",deep:"#08090A",text:"#EDEFF2",soft:"#9AA1AB",line:"#33383F",c1:"#EDEFF2",c2:"#7C8591",c3:"#C9CED6",glow:"#EDEFF2"}}
 ];
-const FONTS={"Unbounded": "Unbounded:wght@400;600;800", "Bricolage Grotesque": "Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800", "Syne": "Syne:wght@400;600;800",  "Sora": "Sora:wght@400;600;800", "Fraunces": "Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800", "Archivo Black": "Archivo+Black", "DM Serif Display": "DM+Serif+Display",  "Playfair Display": "Playfair+Display:ital,wght@0,400;0,600;0,800;1,400", "Space Grotesk": "Space+Grotesk:wght@400;600;700", "Outfit": "Outfit:wght@400;500;600;800",  "Oswald": "Oswald:wght@400;600;700", "Bebas Neue": "Bebas+Neue", "Cormorant Garamond": "Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400", "Libre Baskerville": "Libre+Baskerville:ital,wght@0,400;0,700;1,400",  "Abril Fatface": "Abril+Fatface", "Righteous": "Righteous", "Lexend": "Lexend:wght@400;500;600;800", "Rubik": "Rubik:wght@400;500;700;800", "Instrument Serif": "Instrument+Serif:ital@0;1",  "Young Serif": "Young+Serif", "Anton": "Anton", "Chakra Petch": "Chakra+Petch:wght@400;600;700", "Orbitron": "Orbitron:wght@400;600;800", "Silkscreen": "Silkscreen:wght@400;700",  "Caveat": "Caveat:wght@400;700", "Josefin Sans": "Josefin+Sans:wght@400;600;700", "Poppins": "Poppins:wght@400;500;600;800", "Alfa Slab One": "Alfa+Slab+One",  "Manrope": "Manrope:wght@400;500;600;700;800", "Instrument Sans": "Instrument+Sans:wght@400;500;600;700", "IBM Plex Sans": "IBM+Plex+Sans:wght@400;500;600;700", "DM Sans": "DM+Sans:wght@400;500;700",  "Work Sans": "Work+Sans:wght@400;500;600;700", "Inter": "Inter:wght@400;500;600;700;800", "Nunito Sans": "Nunito+Sans:wght@400;600;700", "Karla": "Karla:wght@400;500;700",  "Lora": "Lora:ital,wght@0,400;0,500;0,600;0,700;1,400", "Source Serif 4": "Source+Serif+4:wght@400;600;700", "Figtree": "Figtree:wght@400;500;600;700", "Plus Jakarta Sans": "Plus+Jakarta+Sans:wght@400;500;600;700",  "Space Mono": "Space+Mono:wght@400;700", "JetBrains Mono": "JetBrains+Mono:wght@400;500;700", "Quicksand": "Quicksand:wght@400;500;600;700", "Mulish": "Mulish:wght@400;600;700",};
+const FONTS={"Unbounded": "Unbounded:wght@400;600;800", "Bricolage Grotesque": "Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800", "Syne": "Syne:wght@400;600;800",  "Sora": "Sora:wght@400;600;800", "Fraunces": "Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800", "Archivo Black": "Archivo+Black", "DM Serif Display": "DM+Serif+Display",  "Playfair Display": "Playfair+Display:ital,wght@0,400;0,600;0,800;1,400", "Space Grotesk": "Space+Grotesk:wght@400;600;700", "Outfit": "Outfit:wght@400;500;600;800",  "Oswald": "Oswald:wght@400;600;700", "Bebas Neue": "Bebas+Neue", "Cormorant Garamond": "Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400", "Libre Baskerville": "Libre+Baskerville:ital,wght@0,400;0,700;1,400",  "Abril Fatface": "Abril+Fatface", "Righteous": "Righteous", "Lexend": "Lexend:wght@400;500;600;800", "Rubik": "Rubik:wght@400;500;700;800", "Instrument Serif": "Instrument+Serif:ital@0;1",  "Young Serif": "Young+Serif", "Anton": "Anton", "Chakra Petch": "Chakra+Petch:wght@400;600;700", "Orbitron": "Orbitron:wght@400;600;800", "Silkscreen": "Silkscreen:wght@400;700",  "Caveat": "Caveat:wght@400;700", "Josefin Sans": "Josefin+Sans:wght@400;600;700", "Poppins": "Poppins:wght@400;500;600;800", "Alfa Slab One": "Alfa+Slab+One",  "Manrope": "Manrope:wght@400;500;600;700;800", "Instrument Sans": "Instrument+Sans:wght@400;500;600;700", "IBM Plex Sans": "IBM+Plex+Sans:wght@400;500;600;700", "DM Sans": "DM+Sans:wght@400;500;700",  "Work Sans": "Work+Sans:wght@400;500;600;700", "Inter": "Inter:wght@400;500;600;700;800", "Nunito Sans": "Nunito+Sans:wght@400;600;700", "Karla": "Karla:wght@400;500;700",  "Lora": "Lora:ital,wght@0,400;0,500;0,600;0,700;1,400", "Source Serif 4": "Source+Serif+4:wght@400;600;700", "Figtree": "Figtree:wght@400;500;600;700", "Plus Jakarta Sans": "Plus+Jakarta+Sans:wght@400;500;600;700",  "Rozha One": "Rozha+One", "Yatra One": "Yatra+One", "Eczar": "Eczar:wght@400;500;600;700;800", "Kalam": "Kalam:wght@400;700", "Baloo 2": "Baloo+2:wght@400;500;600;700;800", "Martel": "Martel:wght@400;600;700;800", "Mukta": "Mukta:wght@400;500;600;700;800", "Hind": "Hind:wght@400;500;600;700", "Space Mono": "Space+Mono:wght@400;700", "JetBrains Mono": "JetBrains+Mono:wght@400;500;700", "Quicksand": "Quicksand:wght@400;500;600;700", "Mulish": "Mulish:wght@400;600;700",};
 const FONTS_D=FONTS,FONTS_B=FONTS;
 const COLORS=[["c1","Primary"],["c2","Secondary"],["c3","Tertiary"],["text","Text"],["surface","Surface"],["deep","Deep"],["glow","Glow"]];
 const SHAPES=[["circle","Circle"],["square","Square"],["triangle","Triangle"],["diamond","Diamond"],["ring","Ring"],["hexagon","Hexagon"],["half","Half circle"],["pill","Pill"]];
@@ -1094,7 +1134,7 @@ function merge(def,val){
 }
 function hexRgb(h){h=String(h||"#000").replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");const n=parseInt(h,16)||0;return[(n>>16)&255,(n>>8)&255,n&255]}
 function lum(h){const[r,g,b]=hexRgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b}
-function onColor(h){return lum(h)>.42?"#0A1830":"#FFFFFF"}
+function onColor(h){return lum(h)>.3?"#0A1830":"#FFFFFF"}
 const colVar=k=>`var(--${k||"c1"})`;
 function colHex(t,k){return t[k]||t.c1}
 // Hosted outside GitHub: the Studio adds a "site-host" JSON script tag saying where the live content and photos are.
@@ -1103,7 +1143,7 @@ function imgUrl(img){if(!img)return "";if(img.path)return ASSETS[img.path]||(HOS
 /* Theme element pack (assets/motifs.js): each shape name picks an illustrated element instead. */
 let MOTIF="geometric",CT={},KIT="classic";
 /* Page layout (assets/layouts.js): a theme's own layout, a chosen one, or the classic page. */
-function resolveKit(t){const L=window.SiteLayouts;if(!L)return "classic";if(t.kit==="classic")return "classic";if(t.kit&&L.has(t.kit))return t.kit;return L.has(t.preset)?t.preset:"classic"}
+function resolveKit(t){const L=window.SiteLayouts;if(!L)return "classic";if(t.kit==="classic"||/^pl-/.test(t.kit||""))return "classic";/* (a page layout built from parts is the classic page, restyled) */if(t.kit&&L.has(t.kit))return t.kit;return L.has(t.preset)?t.preset:"classic"}
 const PACK=()=>MOTIF==="geometric"||!window.SiteMotifs?"tech":MOTIF;
 function pimg(k,alt,w,cls){return window.SiteMotifs?SiteMotifs.img(PACK(),k,alt,w,cls):""}
 function itemImg(item,k,alt,w,cls){return item&&item.image?`<img src="${esc(imgUrl(item.image))}" alt="${esc(alt||"")}" loading="lazy" class="${cls||""}">`:pimg(k,alt,w,cls)}
@@ -1143,6 +1183,7 @@ const siteRoot=$("#siteRoot");
    THEME
    ============================================================ */
 function applyTheme(t){
+  if(window.SiteNatural)t=SiteNatural.theme(t);
   const r=document.documentElement.style;
   r.background=t.bg;r.colorScheme=onColor(t.bg)==="#FFFFFF"?"dark":"light";
   if(!PREVIEW)try{localStorage.setItem("site-bg:"+location.pathname.replace(/[^/]*$/,""),t.bg)}catch(e){}
@@ -1160,8 +1201,8 @@ function applyTheme(t){
     let l=document.getElementById(id);if(!l){l=document.createElement("link");l.id=id;l.rel="stylesheet";document.head.appendChild(l)}
     const href=f&&FOK?"https://fonts.googleapis.com/css2?family="+f+"&display=swap":"";if(href&&l.getAttribute("href")!==href)l.setAttribute("href",href);if(!FOK)l.removeAttribute("href")});
   if(!PREVIEW)try{localStorage.setItem("site-fonts:"+location.pathname.replace(/[^/]*$/,""),JSON.stringify(["fontlink","fontlink2"].map(id=>[id,(document.getElementById(id)||{}).href||""])))}catch(e){}
-  CT=t;MOTIF=window.SiteMotifs?SiteMotifs.resolve(t,"tech"):"geometric";
-  KIT=resolveKit(t);document.documentElement.dataset.kit=KIT;
+  CT=t;MOTIF=window.SiteMotifs?(SiteMotifs.use?SiteMotifs.use(t,imgUrl,"tech"):SiteMotifs.resolve(t,"tech")):"geometric";
+  KIT=resolveKit(t);document.documentElement.dataset.kit=KIT;if(window.SiteLayouts&&SiteLayouts.plApply)SiteLayouts.plApply(document.documentElement,t);
   const d=document.documentElement.dataset;d.motif=moOn()?MOTIF:"geometric";
   for(const k of ["layout","heroArt","nav","cards","buttons","motionStyle","pattern","ornament","heading","shead","width","about","skills","work","cursor","loader","textfx","hoverfx","scrollfx","overlay","herofx","loaderOn"])d[k]=String(t[k]||"");
   d.menu=String(t.navMode||"");d.menumob=String(t.navModeMob||"");
@@ -1233,8 +1274,8 @@ const HX={
       <div class="hx-t hx-role">${P.role}</div>
       ${m.map(x=>`<div class="hx-t hx-stat"><b>${esc(x.value)}</b><span class="m">${esc(x.label)}</span></div>`).join("")}
       <div class="hx-t hx-go">${P.cta}</div></div></div></div>`},
-  orbit(c,{H,t,art}){const P=hxParts(c,H),ring=(esc(H.firstName+" "+H.lastName)+" · "+esc(String(H.eyebrow||"").replace(/\n/g," "))+" · ").repeat(3);
-    return `<div class="hero hx hx-orbit" id="hero">${hxNet(t)}<div class="wrap"><div class="hx-orb"><svg class="hx-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="hxc" d="M100,100 m-88,0 a88,88 0 1,1 176,0 a88,88 0 1,1 -176,0"/></defs><text><textPath href="#hxc">${ring}</textPath></text></svg>${art}</div>
+  orbit(c,{H,t,art}){const P=hxParts(c,H),ring=(H.firstName+" "+H.lastName+" · "+String(H.eyebrow||"").replace(/\n/g," ")+" · ");
+    return `<div class="hero hx hx-orbit" id="hero">${hxNet(t)}<div class="wrap"><div class="hx-orb"><svg class="hx-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="hxc" d="M100,100 m-88,0 a88,88 0 1,1 176,0 a88,88 0 1,1 -176,0"/></defs><text><textPath href="#hxc" ${ringFit(ring,88,7.2)}</textPath></text></svg>${art}</div>
       <div class="h-text hx-mid">${P.name}${P.role}${P.cta}</div></div></div>`},
   index(c,{H,t,art}){const P=hxParts(c,H),vis=c.sections.filter(s=>s.visible&&s.id!=="contact"&&!XTRA.test(s.id)&&(s.id!=="projects"||c.projects.items.length));
     return `<div class="hero hx hx-index" id="hero">${hxNet(t)}<div class="wrap"><div class="hx-cols"><div class="h-text">${P.eb}${P.name}${P.role}${P.cta}${art}</div>
@@ -1250,6 +1291,8 @@ const HX={
 /* Hero graphics: alternatives to the floating elements, drawn in the theme's own colours. */
 const initials=H=>((String(H.firstName||"").trim()[0]||"")+(String(H.lastName||"").trim()[0]||"")).toUpperCase()||"✦";
 const plain=s=>String(s||"").replace(/\*/g,"").replace(/\s*\n\s*/g," ");
+/* Ring text that fits its circle once round: as many whole copies as fit, spread over the whole circle (no overlap where it meets). */
+function ringFit(s,r,adv){const C=2*Math.PI*r,n=Math.max(1,Math.floor(C/adv/Math.max(1,s.length)));return `textLength="${(C-1).toFixed(1)}" lengthAdjust="spacing">${esc(s.repeat(n))}`}
 const GFX={
   orb(c){return `<div class="gx gx-orb" aria-hidden="true"><div class="gx-orb-glow"></div><div class="gx-orb-ring"></div><div class="gx-orb-b"><i></i></div><div class="gx-orb-sh"></div></div>`},
   rings(c){const H=c.hero;return `<svg class="gx gx-rings" viewBox="0 0 400 400" aria-hidden="true">
@@ -1258,7 +1301,7 @@ const GFX={
   dots(c){return `<canvas class="gx gx-dots" aria-hidden="true"></canvas>`},
   blob(c){return `<svg class="gx gx-blob" viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="gxbl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset=".55" stop-color="var(--c3)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient><filter id="gxgr"><feTurbulence baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .18 0"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><path class="gx-blob-p" fill="url(#gxbl)"/><path class="gx-blob-p" filter="url(#gxgr)"/></svg>`},
   monogram(c){const H=c.hero,ring=(plain(H.eyebrow)||plain(H.firstName+" "+H.lastName))+" · ";
-    return `<div class="gx gx-mono" aria-hidden="true"><svg class="gx-mono-ring" viewBox="0 0 200 200"><defs><path id="gxm" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs><text><textPath href="#gxm">${esc(ring.repeat(Math.max(1,Math.ceil(70/ring.length))))}</textPath></text></svg><span class="gx-mono-o">${esc(initials(H))}</span><span class="gx-mono-f">${esc(initials(H))}</span></div>`},
+    return `<div class="gx gx-mono" aria-hidden="true"><svg class="gx-mono-ring" viewBox="0 0 200 200"><defs><path id="gxm" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs><text><textPath href="#gxm" ${ringFit(ring,86,9)}</textPath></text></svg><span class="gx-mono-o">${esc(initials(H))}</span><span class="gx-mono-f">${esc(initials(H))}</span></div>`},
   cards(c){const it=(c.work.items.length?c.work.items:[{title:"Your role",org:"Company",period:"Now",color:"c1"}]).slice(0,3),t=c.theme;
     return `<div class="gx gx-cards" aria-hidden="true">${it.map((w,i)=>{const bg=colHex(t,w.color||"c1");return `<div class="gx-card" style="--i:${i};background:${bg};color:${onColor(bg)}"><span class="m">${esc(w.period||"")}</span><b>${esc(w.title||"")}</b><span>${esc(w.org||"")}</span></div>`}).reverse().join("")}</div>`},
   terminal(c){const H=c.hero,sk=c.skills.items.slice(0,4).map(s=>s.title),loc=(H.meta.find(m=>/based|city|location/i.test(m.label))||H.meta[H.meta.length-1]||{}).value;
@@ -1270,9 +1313,14 @@ const GFX={
       <svg class="gx-ch-line" viewBox="0 0 280 100" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--c1)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="gx-ch-bars">${m.map((x,i)=>`<div class="gx-bar"><i style="--h:${nums[i]?Math.max(.18,nums[i]/mx):.35};--d:${i};background:var(--c${(i%3)+1})"></i><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("")}</div></div>`},
   photo(c){const H=c.hero,ring=(plain(H.eyebrow)||"Portfolio")+" · ";
-    return `<div class="gx gx-photo" aria-hidden="true"><div class="gx-ph-arch">${heroPic(c)?`<img src="${esc(imgUrl(heroPic(c)))}" alt="">`:`<span>${esc(initials(H))}</span>`}</div><svg class="gx-ph-ring" viewBox="0 0 200 200"><defs><path id="gxp" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#gxp">${esc(ring.repeat(Math.max(1,Math.ceil(60/ring.length))))}</textPath></text></svg><span class="gx-ph-star">✦</span></div>`},
+    return `<div class="gx gx-photo" aria-hidden="true"><div class="gx-ph-arch">${heroPic(c)?`<img src="${esc(imgUrl(heroPic(c)))}" alt="">`:`<span>${esc(initials(H))}</span>`}</div><svg class="gx-ph-ring" viewBox="0 0 200 200"><defs><path id="gxp" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#gxp" ${ringFit(ring,80,10.8)}</textPath></text></svg><span class="gx-ph-star">✦</span></div>`},
+  none(c){return ""},
   lines(c){return `<svg class="gx gx-lines" viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="gxln" x1="0" x2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c3)"/></linearGradient></defs>${Array.from({length:9},(_,i)=>{const y=70+i*30,a=40+i*9;return `<path d="M-20 ${y} C 100 ${y-a}, 180 ${y+a}, 260 ${y} S 380 ${y-a/2}, 430 ${y}" fill="none" stroke="url(#gxln)" stroke-width="${1.2+i%3*.6}" style="--i:${i}"/>`}).join("")}<circle cx="260" cy="190" r="10" fill="var(--c2)"/></svg>`},
 };
+// The shared hero graphics (assets/herogfx.js): drawn from your name, skills and highlights.
+const pfGfxData=c=>{const H=c.hero||{},m=H.meta||[];return{name:plain((H.firstName||"")+" "+(H.lastName||"")),role:plain(H.role),eyebrow:plain(H.eyebrow),items:(c.skills&&c.skills.items||[]).map(s=>s.title),stats:m.map(x=>({value:x.value,label:x.label})),image:heroPic(c)?imgUrl(heroPic(c)):"",city:(m.find(x=>/based|city|location/i.test(x.label))||{}).value||""}};
+if(window.SiteHeroGfx)for(const [id] of SiteHeroGfx.list)if(!GFX[id])GFX[id]=c=>SiteHeroGfx.render(id,pfGfxData(c));
+let gfxShown=0;
 function initGfx(c,stage,my,motion){
   const g=stage.dataset.gfx,t=c.theme;
   if(g==="dots"){const cv=$(".gx-dots",stage);if(!cv)return;const x=cv.getContext("2d");let W,H,mx=-999,my2=-999,t0=performance.now();
@@ -1289,6 +1337,7 @@ function initGfx(c,stage,my,motion){
   if(g==="orb"&&motion){const b=$(".gx-orb-b",stage);stage.addEventListener("pointermove",e=>{const r=stage.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;b.style.setProperty("--lx",(30+px*40)+"%");b.style.setProperty("--ly",(26+py*40)+"%");b.style.transform=`rotateX(${-py*10}deg) rotateY(${px*10}deg)`})}
   if(g==="cards"&&motion){const cs=$$(".gx-card",stage);stage.addEventListener("pointerenter",()=>stage.classList.add("gx-open"));stage.addEventListener("pointerleave",()=>stage.classList.remove("gx-open"))}
   if(!motion)stage.classList.add("gx-still");
+  if(gfxShown)stage.classList.add("gx-done");gfxShown=1;
 }
 const head=(s,lede)=>`<div class="head rv"><div><p class="m">${ml(s.eyebrow)}</p><h2 class="s-h2 fit">${rich(s.title)}</h2></div>${lede?`<p class="lede">${ml(lede)}</p>`:""}</div>`;
 /* Three sections are rows in the list like the rest: the social photo wall, kind words (testimonials) and the message form.
@@ -1582,6 +1631,7 @@ function soloView(c){
   return {...c,sections:c.sections.map(s=>cur?{...s,visible:s.id===cur}:out.has(s.id)?{...s,visible:false}:s)};
 }
 function renderSite(c){
+  if(window.SiteNatural)SiteNatural.content(c);
   if(langGate(c))return;
   c=soloView(c);if(!c)return;
   teardown();applyTheme(c.theme);
@@ -1594,7 +1644,8 @@ function renderSite(c){
   if(K){renderKit(c,K)}else{
   siteRoot.innerHTML=`<div id="siteInner">${siteHTML(c)}</div>`;
   if(SC&&SC.drawn)SC.drawn(siteRoot,c);
-  initSite(c);}
+  initSite(c);
+  if(window.SiteLayouts&&SiteLayouts.plMount)try{SiteLayouts.plMount(siteRoot,c.theme)}catch(e){}}
   heroSlides(c);heroLogo(c);video(c);wall(c);social(c);spLinks(c);menu(c);lang(c);consent(c);addons(c);extras(c);festival(c);
   if(window.SiteFX)try{window.SiteFX.init({root:$("#siteInner"),brand:c.theme.introTitle||c.brand.logoText,badge:c.poweredBy,bgs:c.sectionBg,asset:imgUrl,fonts:FONTS,c:c,policy:"",again:()=>renderSite(saved)})}catch(e){}
   setIcon(c);fitLines();

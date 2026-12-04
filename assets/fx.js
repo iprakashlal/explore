@@ -316,7 +316,11 @@
     if (c.loaderOn === "load" && !PREVIEW) { try { return sessionStorage.getItem("fx-intro-seen") === "1"; } catch (x) {} }
     return false;
   }
+  function letterSpans(brand) { return chars(String(brand || "")).slice(0, 24).map(function (ch, i) { return '<span style="--i:' + i + '">' + (ch === " " ? "&nbsp;" : escHtml(ch)) + "</span>"; }).join(""); }
   function playLoader(kind, brand) {
+    st.loaderBrand = String(brand || "");
+    // In a preview, a newer intro replaces one still running (the sample's, drawn before the theme's content arrived).
+    if (PREVIEW) Array.prototype.forEach.call(document.querySelectorAll(".fx-load"), function (n) { n.remove(); });
     var c = colors();
     var letters = chars(String(brand || "")).slice(0, 24).map(function (ch, i) { return '<span style="--i:' + i + '">' + (ch === " " ? "&nbsp;" : escHtml(ch)) + "</span>"; }).join("");
     var html = kind === "split" ? '<div class="fx-p fx-pt"></div><div class="fx-p fx-pb"></div>' : kind === "columns" ? [0, 1, 2, 3, 4].map(function (n) { return '<div class="fx-p" style="--n:' + n + '"></div>'; }).join("") : '<div class="fx-p"></div>';
@@ -334,7 +338,9 @@
     }
     document.body.appendChild(box);
     var hold = kind === "counter" ? 1200 : 1050, done = false, started = false;
-    function out() { if (done) return; done = true; box.classList.add("out"); setTimeout(function () { box.remove(); }, kind === "columns" ? 1400 : 1100); }
+    // While the intro is up, the layouts' entrance waits (html.fx-loading): it plays as the intro leaves, not unseen beneath it.
+    document.documentElement.classList.add("fx-loading"); lpDelay();
+    function out() { if (done) return; done = true; box.classList.add("out"); document.documentElement.classList.remove("fx-loading"); lpDelay(); setTimeout(function () { box.remove(); }, kind === "columns" ? 1400 : 1100); }
     // Start once the font is ready (at most 800 ms), so the name never appears in a fallback font and then jumps.
     function start() {
       if (started) return; started = true;
@@ -788,6 +794,73 @@
         S + ".fx-salm{margin-left:" + x[1] + "!important;margin-right:" + x[2] + "!important}" +
         S + ":is(.fx-salg,.fx-salf){justify-content:" + x[3] + "!important}" +
         S + ".fx-salc{align-items:" + x[3] + "!important}"; }).join("");
+  // ---- A section's own shape, card design, corners, colours, headings and spacing (content.sectionBg[key]: shape, cards,
+  // corners, accent, cardColor, heading, space). They work by themselves, with or without a background of its own.
+  var svgUrl = function (svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'; };
+  var EDGE = {
+    wave: [svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 0H160V22C140 22 140 40 120 40S100 22 80 22 60 40 40 40 20 22 0 22Z"/></svg>'), "160px 40px", "repeat-x", 40],
+    curve: [svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100V8Q50 112 0 8Z"/></svg>'), "100% 64px", "no-repeat", 64],
+    zigzag: [svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 24" preserveAspectRatio="none"><path d="M0 0H40V6L30 24 20 6 10 24 0 6Z"/></svg>'), "40px 24px", "repeat-x", 24]
+  };
+  var SLOOK_CSS = ".has-slook{--sacc:var(--c1,var(--accent,#5B7CFF))}" +
+    "[data-sspace=compact]{padding-block:clamp(30px,4.5vw,60px)!important}[data-sspace=roomy]{padding-block:clamp(84px,11vw,160px)!important}" +
+    "[data-scorner=square]{--r:0px}[data-scorner=soft]{--r:8px}[data-scorner=round]{--r:18px}[data-scorner=xl]{--r:30px}[data-scorner] .fx-scard{border-radius:var(--r)!important}" +
+    // shapes of the section itself
+    "[data-sshape=panel]{margin:clamp(8px,1.2vw,16px) clamp(10px,2.4vw,36px)!important;border-radius:clamp(18px,2.6vw,36px)!important;overflow:hidden}[data-sshape][data-sshape-tint]{background-color:color-mix(in srgb,var(--text) 6%,var(--bg))}" +
+    "[data-sshape=slant]{clip-path:polygon(0 clamp(18px,3vw,46px),100% 0,100% calc(100% - clamp(18px,3vw,46px)),0 100%);padding-block:max(clamp(48px,6vw,90px),var(--spb,0px))!important}" +
+    "[data-sshape=arch]{border-radius:50% 50% 0 0/clamp(36px,7vw,110px) clamp(36px,7vw,110px) 0 0!important;overflow:hidden}" +
+    "[data-sshape=notch]{clip-path:polygon(28px 0,calc(100% - 28px) 0,100% 28px,100% calc(100% - 28px),calc(100% - 28px) 100%,28px 100%,0 calc(100% - 28px),0 28px)}" +
+    Object.keys(EDGE).map(function (k) { var e = EDGE[k], m = "linear-gradient(#000 0 0) top/100% calc(100% - " + (e[3] - 1) + "px) no-repeat," + e[0] + " bottom/" + e[1] + " " + e[2];
+      return "[data-sshape=" + k + "]{-webkit-mask:" + m + ";mask:" + m + ";padding-bottom:calc(" + e[3] + "px + clamp(36px,5vw,72px))!important}"; }).join("") +
+    // the design of the cards in it
+    "[data-scard] .fx-scard{transition:box-shadow .25s,transform .25s}:is([data-scard],[data-scard-c]) .fx-scard.fx-scard-px{padding-inline:clamp(18px,2.2vw,28px)!important}:is([data-scard],[data-scard-c]) .fx-scard.fx-scard-py{padding-block:clamp(16px,2vw,26px)!important}" +
+    "[data-scard=flat] .fx-scard{background:var(--scard,color-mix(in srgb,var(--text) 6%,transparent))!important;border-color:transparent!important;box-shadow:none!important}" +
+    "[data-scard=outline] .fx-scard{background:var(--scard,transparent)!important;border:1.5px solid color-mix(in srgb,var(--text) 26%,transparent)!important;box-shadow:none!important}" +
+    "[data-scard=raised] .fx-scard{background:var(--scard,var(--surface,var(--bg)))!important;border-color:transparent!important;box-shadow:0 2px 6px rgba(0,0,0,.06),0 24px 46px -22px rgba(0,0,0,.4)!important}" +
+    "[data-scard=glass] .fx-scard{background:var(--scard,color-mix(in srgb,var(--surface,var(--bg)) 52%,transparent))!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border:1px solid color-mix(in srgb,#fff 38%,transparent)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 18px 40px -22px rgba(0,0,0,.45)!important}" +
+    "[data-scard=tint] .fx-scard{background:var(--scard,color-mix(in srgb,var(--sacc) 12%,var(--surface,var(--bg))))!important;border:1px solid color-mix(in srgb,var(--sacc) 30%,transparent)!important;box-shadow:none!important}" +
+    "[data-scard=bar] .fx-scard{background:var(--scard,var(--surface,var(--bg)))!important;border:0!important;border-left:4px solid var(--sacc)!important;box-shadow:none!important}" +
+    "[data-scard=brutal] .fx-scard{background:var(--scard,var(--surface,var(--bg)))!important;border:2px solid var(--text)!important;box-shadow:6px 6px 0 var(--sacc)!important}" +
+    "[data-scard=gradient] .fx-scard{background:linear-gradient(150deg,color-mix(in srgb,var(--sacc) 22%,var(--surface,var(--bg))),var(--scard,var(--surface,var(--bg))) 70%)!important;border:1px solid color-mix(in srgb,var(--sacc) 22%,transparent)!important}" +
+    "[data-scard-c]:not([data-scard]) .fx-scard{background:var(--scard)!important}" +
+    "[data-scard-c=light] .fx-scard{--text:#fff;--soft:rgba(255,255,255,.8);--line:rgba(255,255,255,.22);color:#fff}[data-scard-c=light] .fx-scard :is(h1,h2,h3,h4,h5,h6,p,li,span,b,strong,small,dt,dd,blockquote,figcaption){color:inherit}" +
+    "[data-scard-c=dark] .fx-scard{--text:#14161a;--soft:rgba(20,22,26,.72);--line:rgba(20,22,26,.16);color:#14161a}[data-scard-c=dark] .fx-scard :is(h1,h2,h3,h4,h5,h6,p,li,span,b,strong,small,dt,dd,blockquote,figcaption){color:inherit}" +
+    // its headings (outside the cards)
+    "[data-shead] :is(h1,h2):not(.fx-scard *){text-decoration-skip-ink:none}" +
+    "[data-shead=underline] :is(h1,h2):not(.fx-scard *){text-decoration:underline;text-decoration-color:var(--sacc);text-decoration-thickness:.08em;text-underline-offset:.2em}" +
+    "[data-shead=marker] :is(h1,h2):not(.fx-scard *){text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--sacc) 40%,transparent);text-decoration-thickness:.36em;text-underline-offset:-.2em}" +
+    "[data-shead=accent] :is(h1,h2):not(.fx-scard *),[data-shead=accent] :is(h1,h2):not(.fx-scard *) *{color:var(--sacc)!important}" +
+    "[data-shead=caps] :is(h1,h2):not(.fx-scard *){text-transform:uppercase;letter-spacing:.03em}";
+  var LOOKS = { shape: ["sshape", /^(panel|slant|wave|curve|zigzag|arch|notch)$/], cards: ["scard", /^(flat|outline|raised|glass|tint|bar|brutal|gradient)$/], corners: ["scorner", /^(square|soft|round|xl)$/], heading: ["shead", /^(underline|marker|accent|caps)$/], space: ["sspace", /^(compact|roomy)$/] };
+  function hasLook(k) { return !!(k && (Object.keys(LOOKS).some(function (x) { return LOOKS[x][1].test(k[x] || ""); }) || okCol(k.accent) || okCol(k.cardColor))); }
+  function okCol(v) { v = String(v || "").trim(); return /^(#[0-9a-f]{3,8}|rgba?\([0-9., %]+\))$/i.test(v) ? v : ""; }
+  // how light a colour is (0 black … 1 white), read the way the browser reads it
+  function lumOf(c, where) { var p = document.createElement("i"); p.style.color = c; p.style.display = "none"; (where || document.body).appendChild(p); var v = cssRgb(getComputedStyle(p).color); p.remove(); if (!v) return 0.5; var n = [v.r, v.g, v.b]; var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n[0]) + 0.7152 * f(n[1]) + 0.0722 * f(n[2]); }
+  var CARDISH = ".card,[class*=card]:not([class*=cards]):not([class*=card-grid]),article,.box,.tile,.cat,.plan,.price,.pkg,.dish,.offer,.quote,.faq-item,.qa-i,.stat,.proj,.step,.member,.person,.feature,.svc,.service,.item,.wcard,.ocard,.pcard,.hp-card,.rv-c,.post,details,blockquote";
+  /** The cards of a section: the repeated blocks side by side or one under another, whatever the theme calls them. */
+  function markCards(el) {
+    Array.prototype.forEach.call(el.querySelectorAll(".fx-scard"), function (n) { n.classList.remove("fx-scard", "fx-scard-px", "fx-scard-py"); });
+    var all = Array.prototype.filter.call(el.querySelectorAll(CARDISH), function (n) { return n !== el && !n.closest(".fx-skip,.sbg,nav,header.nav,.nav") && !n.matches("section"); });
+    all.forEach(function (n) {
+      if (n.parentElement && n.parentElement.closest(".fx-scard")) return;
+      var sib = Array.prototype.filter.call(n.parentElement ? n.parentElement.children : [], function (x) { return x !== n && x.matches(CARDISH); });
+      var r = n.getBoundingClientRect(), wr = el.getBoundingClientRect();
+      if (sib.length || (r.width > 0 && r.width < wr.width * 0.86)) { n.classList.add("fx-scard"); var pc = getComputedStyle(n); n.classList.toggle("fx-scard-px", parseFloat(pc.paddingLeft) < 10); n.classList.toggle("fx-scard-py", parseFloat(pc.paddingTop) < 10); }
+    });
+  }
+  function sectionLook(el, k) {
+    if (!document.getElementById("fx-slook")) { var st3 = document.createElement("style"); st3.id = "fx-slook"; st3.textContent = SLOOK_CSS; document.head.appendChild(st3); }
+    Object.keys(LOOKS).forEach(function (x) { var a = "data-" + LOOKS[x][0], v = String(k[x] || ""); if (LOOKS[x][1].test(v)) el.setAttribute(a, v); else el.removeAttribute(a); });
+    el.removeAttribute("data-sshape-tint");
+    var on = hasLook(k); el.classList.toggle("has-slook", on); if (!on) return;
+    if (LOOKS.shape[1].test(k.shape || "")) { var bc = cssRgb(getComputedStyle(el).backgroundColor), pgc = cssRgb(getComputedStyle(document.body).backgroundColor); if (!pgc || pgc.a < 0.05) pgc = cssRgb(getComputedStyle(document.documentElement).backgroundColor);
+      // a shape only shows against a different colour: a section the same colour as the page is given a light tint
+      if (!bc || bc.a < 0.05 || (pgc && Math.abs(bc.r - pgc.r) + Math.abs(bc.g - pgc.g) + Math.abs(bc.b - pgc.b) < 12)) el.setAttribute("data-sshape-tint", ""); }
+    var acc = okCol(k.accent), cc = okCol(k.cardColor);
+    if (acc) { var onc = lumOf(acc, el) > 0.45 ? "#14161a" : "#ffffff"; ["--c1", "--accent", "--sacc"].forEach(function (v) { el.style.setProperty(v, acc); }); el.style.setProperty("--on-c1", onc); el.style.setProperty("--on-accent", onc); }
+    if (cc) { el.style.setProperty("--scard", cc); el.setAttribute("data-scard-c", lumOf(cc, el) < 0.4 ? "light" : "dark"); } else el.removeAttribute("data-scard-c");
+    if (k.cards || cc || k.corners) { try { markCards(el); } catch (e) { /* the cards keep the theme's look */ } }
+  }
   /** Alignment: marks, outside the section's cards, the blocks narrower than their place (so they can be moved as a
    *  whole) and the rows and grids (so what they hold can be moved), whatever the theme calls them. */
   function sectionAlign(el) {
@@ -947,8 +1020,8 @@
   // ---- Moving backgrounds and patterns, drawn here with no library: for a section (sectionBg[key].kind "anim" or
   // "pattern") and for the page or its hero (theme.animBg). They take the theme's colours, pause when out of sight
   // or when the tab is hidden, and stay still for visitors who ask their device for less motion.
-  var ANIMS = { motion: 1, sand: 1, dunes: 1, sandlogo: 1, synth: 1, liquid: 1, terrain: 1, aurora: 1, stars: 1, flow: 1, silk: 1, bubbles: 1, rain: 1, fireflies: 1, ripple: 1, petals: 1, hex: 1, orbit: 1, warp: 1, midnight: 1, blueprint: 1, midnightdraft: 1 };
-  var PATTERNS = { dots: 1, grid: 1, lines: 1, columns: 1, diagonal: 1, cross: 1, waves: 1, rings: 1, topo: 1, gingham: 1, stripes: 1, mesh: 1, grain: 1 };
+  var ANIMS = { motion: 1, sand: 1, dunes: 1, sandlogo: 1, synth: 1, liquid: 1, terrain: 1, aurora: 1, stars: 1, flow: 1, silk: 1, bubbles: 1, rain: 1, fireflies: 1, ripple: 1, petals: 1, hex: 1, orbit: 1, warp: 1, midnight: 1, blueprint: 1, midnightdraft: 1, fibers: 1, dotwave: 1, wavelines: 1, ribbons: 1 };
+  var PATTERNS = { dots: 1, grid: 1, lines: 1, columns: 1, diagonal: 1, cross: 1, waves: 1, rings: 1, topo: 1, gingham: 1, stripes: 1, mesh: 1, grain: 1, blockprint: 1, madhubani: 1, warli: 1, kolam: 1, paisley: 1, jaali: 1, temple: 1, truckart: 1, bandhani: 1 };
   function rgbOf(str) { var m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?/.exec(String(str || "")); if (!m) return null; var a = m[4] == null ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4]; return a < 0.05 ? null : [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])]; }
   /** The colours to draw with: the theme's two accents, and the colour behind `el` (its own, else the nearest one above it). */
   function animCols(el, fixed) {
@@ -964,6 +1037,22 @@
   }
   var RGBA = function (c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
   var MIX = function (a, b, t) { return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]; };
+  /** A colour turned round the colour wheel by deg (kept as light and as strong). */
+  function SPIN(c, deg) {
+    var r = c[0] / 255, gg = c[1] / 255, b = c[2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn, h = 0, sa = 0;
+    if (d) { sa = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; h *= 60; }
+    h = ((h + deg) % 360 + 360) % 360; var C = (1 - Math.abs(2 * l - 1)) * sa, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2, q = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+    return [Math.round((q[0] + m) * 255), Math.round((q[1] + m) * 255), Math.round((q[2] + m) * 255)];
+  }
+  /** Several colours from the theme's two accents (themselves, between them, and turned round the wheel): a spectrum to draw with. */
+  function PALETTE(c1, c2) {
+    // grey or near-white accents (a black-and-white theme) give no colours to spread: a vivid set of its own instead
+    var sat = function (c) { var mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]); return mx ? (mx - mn) / mx : 0; };
+    if (sat(c1) < 0.2 && sat(c2) < 0.2) return [[124, 92, 255], [255, 79, 163], [255, 178, 63], [46, 196, 241], [54, 211, 154], [178, 102, 255]];
+    return [c1, MIX(c1, c2, 0.5), c2, SPIN(c2, 48), SPIN(c1, -52), SPIN(MIX(c1, c2, 0.5), 150)];
+  }
+  /** A colour along a palette (0 to 1, wrapping), blended between its stops. */
+  function ALONG(pal, f) { f = ((f % 1) + 1) % 1 * pal.length; var i = Math.floor(f); return MIX(pal[i], pal[(i + 1) % pal.length], f - i); }
   // smooth noise (value noise, three octaves): the same every time, so a still frame is always the same picture
   function h2(x, y) { var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
   function vn(x, y) { var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return (h2(xi, yi) * (1 - u) + h2(xi + 1, yi) * u) * (1 - v) + (h2(xi, yi + 1) * (1 - u) + h2(xi + 1, yi + 1) * u) * v; }
@@ -1182,6 +1271,84 @@
             g.stroke();
           }
         }
+      },
+      // a stream of fine fibres in many colours, gathered on one side and fanning out across the page, with light running along them
+      fibers: function (t) {
+        g.clearRect(0, 0, W, H);
+        var pal = PALETTE(c1, c2), n = Math.max(34, Math.min(70, Math.round(W / (D * 22)))), step = Math.max(6 * D, W / 90), i, x, mx = M.x * W, my = M.y * H, sg = W * 0.1;
+        if (dark) g.globalCompositeOperation = "lighter";
+        var Y = function (i, x) {
+          var u = x / W, z = i / (n - 1), spread = 0.1 + 0.62 * Math.pow(u, 0.85);
+          var y = H * (0.52 + Math.sin(u * 2.2 + t * 0.18) * 0.08) + (z - 0.5) * H * spread + Math.sin(u * 5.3 + t * 0.55 + z * 4.1) * H * 0.035 * (0.4 + u) + Math.sin(u * 11 - t * 0.8 + z * 9) * H * 0.006;
+          if (M.on) y += Math.exp(-((x - mx) * (x - mx)) / (2 * sg * sg)) * (my - y) * 0.22;
+          return y;
+        };
+        g.lineCap = "round";
+        for (i = 0; i < n; i++) {
+          var z = i / (n - 1), col = ALONG(pal, z * 0.85 + t * 0.012);
+          g.lineWidth = Math.max(1, D * (0.8 + 0.6 * Math.sin(z * 9.4) * Math.sin(z * 9.4)));
+          g.strokeStyle = RGBA(col, dark ? 0.32 : 0.36); g.beginPath();
+          for (x = -step; x <= W + step; x += step) { var y = Y(i, x); if (x <= -step + 0.01) g.moveTo(x, y); else g.lineTo(x, y); }
+          g.stroke();
+          // a pulse of light travelling down the fibre
+          var head = ((t * (0.07 + h2(i, 61) * 0.06) + h2(i, 62)) % 1.25 - 0.1) * W, len = W * (0.06 + h2(i, 63) * 0.06);
+          var gr = g.createLinearGradient(head - len, 0, head, 0); gr.addColorStop(0, RGBA(col, 0)); gr.addColorStop(1, RGBA(dark ? MIX(col, [255, 255, 255], 0.45) : col, dark ? 0.95 : 0.85));
+          g.strokeStyle = gr; g.lineWidth = Math.max(1.6, D * 2); g.beginPath();
+          for (x = Math.max(-step, head - len); x <= head; x += step / 2) { var y2 = Y(i, x); if (x <= Math.max(-step, head - len) + 0.01) g.moveTo(x, y2); else g.lineTo(x, y2); }
+          g.stroke();
+        }
+        g.globalCompositeOperation = "source-over";
+      },
+      // a sea of dots running to the horizon, rising and falling in smooth waves of colour; the pointer sends out a ripple
+      dotwave: function (t) {
+        g.clearRect(0, 0, W, H);
+        var pal = PALETTE(c1, c2), rows = 30, cols = Math.max(34, Math.min(64, Math.round(W / (D * 22)))), hz = H * 0.22, r, c, mx = M.x * W, my = M.y * H;
+        for (r = 0; r < rows; r++) {
+          var z = (r + 1) / rows, zz = Math.pow(z, 1.7), y0 = hz + zz * (H - hz) * 1.02, spread = W * (0.55 + 1.5 * z);
+          for (c = 0; c <= cols; c++) {
+            var u = c / cols, x = W / 2 + (u - 0.5) * spread;
+            if (x < -10 || x > W + 10) continue;
+            var w = Math.sin(u * 7.5 + t * 1.1 - z * 6) * Math.cos(u * 3.1 - t * 0.55 + z * 4), y = y0 - w * H * 0.06 * (0.3 + z);
+            if (M.on) { var dx = x - mx, dy = y - my, dd = Math.sqrt(dx * dx + dy * dy); y -= Math.sin(dd / (26 * D) - t * 5) * Math.exp(-dd / (170 * D)) * 14 * D; }
+            var rad = D * (0.8 + 2.8 * z) * (0.75 + 0.35 * w), col = ALONG(pal, u * 0.6 + w * 0.12 + t * 0.02);
+            g.fillStyle = RGBA(col, Math.min(1, (0.32 + 0.68 * z) * (0.75 + 0.3 * w))); g.beginPath(); g.arc(x, y, Math.max(0.6, rad), 0, 6.2832); g.fill();
+          }
+        }
+      },
+      // soft bands of colour flowing one over another, each edged with a fine line of light
+      wavelines: function (t) {
+        g.clearRect(0, 0, W, H);
+        var pal = PALETTE(c1, c2), L = 6, k, x, step = Math.max(6 * D, W / 80), mx = M.x * W, my = M.y * H, sg = W * 0.12;
+        for (k = 0; k < L; k++) {
+          var z = k / (L - 1), Yk = function (x) { var u = x / W, y = H * (0.34 + z * 0.5) + Math.sin(u * (2.4 + k * 0.5) + t * (0.32 + k * 0.05) + k * 1.7) * H * 0.07 + Math.sin(u * 6.2 - t * 0.27 + k) * H * 0.02; if (M.on) y += Math.exp(-((x - mx) * (x - mx)) / (2 * sg * sg)) * (my - y) * 0.12 * (1 - z * 0.5); return y; };
+          var gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, RGBA(ALONG(pal, z * 0.5 + t * 0.015), dark ? 0.12 : 0.1)); gr.addColorStop(0.5, RGBA(ALONG(pal, z * 0.5 + 0.18 + t * 0.015), dark ? 0.16 : 0.13)); gr.addColorStop(1, RGBA(ALONG(pal, z * 0.5 + 0.36 + t * 0.015), dark ? 0.12 : 0.1));
+          g.fillStyle = gr; g.beginPath(); g.moveTo(-2, H + 2);
+          for (x = -step; x <= W + step; x += step) g.lineTo(x, Yk(x));
+          g.lineTo(W + 2, H + 2); g.closePath(); g.fill();
+          g.strokeStyle = RGBA(dark ? MIX(ALONG(pal, z * 0.5 + 0.18), [255, 255, 255], 0.35) : ALONG(pal, z * 0.5 + 0.18), dark ? 0.55 : 0.45); g.lineWidth = Math.max(1, D * 1.2); g.beginPath();
+          for (x = -step; x <= W + step; x += step) { var yy = Yk(x); if (x <= -step + 0.01) g.moveTo(x, yy); else g.lineTo(x, yy); }
+          g.stroke();
+        }
+      },
+      // three ribbons of fine threads, each twisting as it flows across, shading from one colour into the next
+      ribbons: function (t) {
+        g.clearRect(0, 0, W, H);
+        var pal = PALETTE(c1, c2), R = 3, L = 22, k, j, x, step = Math.max(6 * D, W / 80);
+        if (dark) g.globalCompositeOperation = "lighter";
+        for (k = 0; k < R; k++) {
+          var cy = H * (0.3 + k * 0.22), amp = H * (0.1 + k * 0.02), wid = H * (0.09 + 0.02 * k);
+          var gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, RGBA(ALONG(pal, k / R + t * 0.02), dark ? 0.34 : 0.3)); gr.addColorStop(0.5, RGBA(ALONG(pal, k / R + 0.2 + t * 0.02), dark ? 0.4 : 0.34)); gr.addColorStop(1, RGBA(ALONG(pal, k / R + 0.4 + t * 0.02), dark ? 0.34 : 0.3));
+          g.strokeStyle = gr; g.lineWidth = Math.max(1, D * 0.9);
+          for (j = 0; j < L; j++) {
+            var o = j / (L - 1) - 0.5; g.beginPath();
+            for (x = -step; x <= W + step; x += step) {
+              var u = x / W, tw = Math.cos(u * 4.2 + t * 0.45 + k * 2.1), y = cy + Math.sin(u * 3.3 + t * 0.38 + k * 1.9) * amp + o * wid * tw + Math.sin(u * 8 - t * 0.6 + k) * H * 0.008;
+              if (x <= -step + 0.01) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.stroke();
+          }
+        }
+        g.globalCompositeOperation = "source-over";
       },
       // sheets of fine lines that roll like silk; they lift toward the pointer
       silk: function (t) {
@@ -1478,7 +1645,8 @@
       case "mesh": return "radial-gradient(60% 90% at 12% 8%," + RGBA(K.c1, K.dark ? 0.5 : 0.32) + ",transparent 62%),radial-gradient(55% 80% at 92% 96%," + c + ",transparent 60%),radial-gradient(40% 60% at 70% 20%," + RGBA(K.c2, 0.16) + ",transparent 60%)";
       case "grain": return svg(160, 160, "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 " + (K.dark ? 1 : 0) + " 0 0 0 0 " + (K.dark ? 1 : 0) + " 0 0 0 0 " + (K.dark ? 1 : 0) + " 0 0 0 " + (K.dark ? 0.22 : 0.3) + " 0'/></filter><rect width='160' height='160' filter='url(#n)'/>");
     }
-    return "";
+    // India's own crafts (block print, Madhubani, Warli, kolam…), drawn by assets/natural.js
+    var N = window.SiteNatural; return N && N.art ? N.art(name, s, op + 0.12) : "";
   }
   /** The page's own moving background (Theme & layout → Style): in the hero, or fixed behind the whole page. */
   var pageAnim = null;
@@ -1534,14 +1702,21 @@
   function sectionBgs(opts, root) {
     var map = opts.bgs; if (!map || typeof map !== "object") return;
     var url = opts.asset || function (v) { return v && (v.url || v.path) || ""; };
-    if (!Object.keys(map).some(function (x) { return map[x] && (map[x].on || map[x].align); })) return;
+    if (!Object.keys(map).some(function (x) { return map[x] && (map[x].on || map[x].align || hasLook(map[x])); })) return;
     if (!document.getElementById("fx-sbg")) { var st2 = document.createElement("style"); st2.id = "fx-sbg"; st2.textContent = SBG_CSS; document.head.appendChild(st2); }
+    // Keys that stand for several blocks, or for blocks without an id of their own: the inner pages' headings, every policy…
+    var MANY = { page: ".phead,.page-h", product: ".pd-wrap,[data-sec=\"product\"]", policies: '[data-sec="policies"]', portfolio: '[data-sec="portfolio"]' };
     Object.keys(map).forEach(function (key) {
-      var k = map[key]; if (!k || !(k.on || k.align)) return;
-      var el = null; try { el = root.querySelector("#" + (window.CSS && CSS.escape ? CSS.escape(key) : key)) || root.querySelector('[data-sec="' + key + '"]'); } catch (e) { /* odd key */ }
-      if (!el && key === "hero") el = root.querySelector("section.hero,.hero,#top");
-      if (!el && key === "footer") el = root.querySelector("footer");
-      if (!el) return;
+      var k = map[key]; if (!k || !(k.on || k.align || hasLook(k))) return;
+      var els = [];
+      try { els = MANY[key] ? Array.prototype.slice.call(root.querySelectorAll(MANY[key])) : [root.querySelector("#" + (window.CSS && CSS.escape ? CSS.escape(key) : key)) || root.querySelector('[data-sec="' + key + '"]')]; } catch (e) { /* odd key */ }
+      els = els.filter(Boolean);
+      if (!els.length && key === "hero") els = [root.querySelector("section.hero:not([data-sec]),.hero:not([data-sec]),#top")].filter(Boolean);
+      if (!els.length && key === "footer") els = [root.querySelector("footer")].filter(Boolean);
+      els.forEach(function (el) { oneSectionBg(el, k); });
+    });
+    function oneSectionBg(el, k) {
+      try { sectionLook(el, k); } catch (e) { /* the section keeps the theme's look */ }
       if (/^(left|center|right)$/.test(k.align || "")) { el.setAttribute("data-salign", k.align); try { sectionAlign(el); } catch (e) { /* the text is still aligned */ } }
       if (!k.on) return;
       var pics = k.kind === "slides" && Array.isArray(k.slides) ? k.slides.map(function (x) { return url(x); }).filter(Boolean) : [];
@@ -1676,7 +1851,7 @@
       if (kind === "anim") box.__ab = animMount(box, k.anim, { speed: k.animSpeed, strength: k.animStrength, bg: col });
       else if (kind === "pattern") { var pt = document.createElement("i"); pt.setAttribute("data-pattern", k.pattern); pt.style.background = patternCss(k.pattern, animCols(box, col)); box.insertBefore(pt, box.firstChild); }
       if (k.fixed && kind !== "anim" && !RM) { try { stillBg(box); } catch (e) { /* it scrolls with the section */ } }
-    });
+    }
   }
   // ---- Legal & privacy (content.legal, content.privacy)
   /** Has the visitor allowed this consent category? Read straight from the saved choice, so it works before consent.js loads. */
@@ -1725,6 +1900,72 @@
     // fonts held back: draw again with them once the visitor allows it
     if (opts.again && !legalBits.on) { legalBits.on = true; addEventListener("site:consent", function () { var c2 = legalBits.c; if (c2 && c2.privacy && (c2.privacy.blockFonts || c2.privacy.blockMaps) && fontsWere === false && allowed(c2, "preferences")) { fontsWere = true; try { legalBits.again(); } catch (e) { /* next page load */ } } }); }
     legalBits.c = c; legalBits.again = opts.again;
+  }
+  // ---- Readable text, whatever the theme and the owner's colours: text that has almost the same colour as what lies
+  // behind it (a dark heading on a dark band, light text on a light card) is given light or dark text instead.
+  // It only looks at text on a plain colour: over a picture, video, gradient or pattern the template's own backdrop decides.
+  // content.theme.autoContrast = false switches it off.
+  function cssRgb(c) { c = String(c || ""); var m = /rgba?\(([^)]+)\)/.exec(c), v;
+    if (m) { v = m[1].split(/[,\/ ]+/).filter(Boolean).map(parseFloat); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; }
+    m = /color\(srgb\s+([^)]+)\)/.exec(c); if (m) { v = m[1].split(/[\s\/]+/).filter(Boolean).map(parseFloat); return { r: v[0] * 255, g: v[1] * 255, b: v[2] * 255, a: v.length > 3 ? v[3] : 1 }; }
+    return null; }
+  var cg = { t: 0, off: false, mo: null, busy: false };
+  function contrastSoon(delay) { if (cg.off) return; clearTimeout(cg.t); cg.t = setTimeout(function () { var run = function () { try { contrastGuard(); } catch (e) { /* the text keeps the theme's colours */ } }; if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 900 }); else run(); }, delay == null ? 250 : delay); }
+  function contrastGuard() {
+    if (cg.off || !document.body) return;
+    cg.busy = true;
+    // what an earlier pass changed is put back first: the colours may have changed since
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fx-cf]"), function (e) { var o = e.getAttribute("data-fx-cf"); if (o === "-") e.style.removeProperty("color"); else { var bits = o.split("|"); e.style.setProperty("color", bits[0], bits[1] || ""); } e.removeAttribute("data-fx-cf"); });
+    var parse = cssRgb;
+    var lum = function (c) { var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+    var ratio = function (a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    var info = new Map();
+    var of = function (e) { var x = info.get(e); if (x) return x; var cs = getComputedStyle(e); x = { img: !!(cs.backgroundImage && cs.backgroundImage !== "none"), bg: parse(cs.backgroundColor), covers: null, pseudo: false, filter: cs.filter !== "none" || cs.mixBlendMode !== "normal" };
+      for (var ps = 0; ps < 2; ps++) { var pc = getComputedStyle(e, ps ? "::after" : "::before"); if (pc && pc.content && pc.content !== "none" && (pc.position === "absolute" || pc.position === "fixed") && !(parseFloat(pc.height) < 16 || parseFloat(pc.width) < 16) && ((pc.backgroundImage && pc.backgroundImage !== "none") || ((parse(pc.backgroundColor) || { a: 0 }).a > 0.05))) x.pseudo = true; }
+      info.set(e, x); return x; };
+    // pictures, videos and laid-over blocks inside an element, read once
+    var covers = function (e) { var x = of(e); if (x.covers) return x.covers; var out = [];
+      Array.prototype.forEach.call(e.querySelectorAll("img,video,canvas,iframe,picture"), function (m) { var r = m.getBoundingClientRect(); if (r.width > 40 && r.height > 20) out.push({ n: m, r: r }); });
+      for (var i = 0; i < e.children.length && i < 30; i++) { var ch = e.children[i], cc = getComputedStyle(ch); if ((cc.position === "absolute" || cc.position === "fixed") && cc.display !== "none") { var r2 = ch.getBoundingClientRect(); if (r2.width > 40 && r2.height > 20) out.push({ n: ch, r: r2 }); } }
+      x.covers = out; return out; };
+    var behind = function (el) { var q = el.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+      for (var e = el; e && e.nodeType === 1; e = e.parentElement) { var x = of(e); if (x.img || x.filter) return null;
+        if (e !== el) { if (x.pseudo) return null; var cv = covers(e); for (var i = 0; i < cv.length; i++) { var c = cv[i]; if (c.n === el || c.n.contains(el)) continue; if (cx >= c.r.left && cx <= c.r.right && cy >= c.r.top && cy <= c.r.bottom) return null; } }
+        if (e.getAttribute("data-sbg") && e.getAttribute("data-sbg") !== "color") return null;
+        if (x.bg && x.bg.a > 0.95) return x.bg; if (x.bg && x.bg.a > 0.05) return null; }
+      return parse(getComputedStyle(document.documentElement).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 }; };
+    var probe = document.createElement("i"); probe.style.display = "none";
+    var colOf = function (v, where) { if (!v) return null; probe.style.color = ""; probe.style.color = v; if (!probe.style.color) return null; where.appendChild(probe); var c = parse(getComputedStyle(probe).color); probe.remove(); return c; };
+    var list = document.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,a,button,label,span,td,th,small,summary,blockquote,figcaption,dt,dd,b,strong,em,i,div");
+    var fixes = [], n = 0;
+    for (var i = 0; i < list.length && n < 4000; i++) {
+      var el = list[i];
+      var own = false; for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /[\p{L}\p{N}]/u.test(c.nodeValue)) { own = true; break; } if (!own) continue;
+      if (el.closest(".fx-skip,.sbg,[aria-hidden=true],#site-consent,#site-code-bar,.hg,[data-no-contrast],svg,[contenteditable=true]")) continue;
+      if (!el.getClientRects().length) continue; n++;
+      var cs = getComputedStyle(el); if (cs.visibility === "hidden") continue;
+      var fg = parse(cs.color); if (!fg || fg.a < 0.5 || (cs.webkitTextFillColor && /rgba?\([^)]*,\s*0\)|transparent/.test(cs.webkitTextFillColor)) || cs.backgroundClip === "text" || cs.webkitBackgroundClip === "text") continue;
+      if (cs.textShadow && cs.textShadow !== "none" && /\d+px\s+\d+px\s+(1[0-9]|[2-9]\d)px/.test(cs.textShadow)) continue;
+      var bg = behind(el); if (!bg) continue;
+      var lf = lum(fg), lb = lum(bg), size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.5 && parseInt(cs.fontWeight, 10) >= 700);
+      // only text that has all but disappeared: a muted accent label (an orange at 2.8:1, say) is the theme's own choice
+      if (ratio(lf, lb) >= (big ? 2.1 : 2.4)) continue;
+      // light or dark text: the theme's own text or background colour when it reads well, else near-black or white
+      var best = null, cands = [cs.getPropertyValue("--text").trim(), cs.getPropertyValue("--bg").trim(), cs.getPropertyValue("--on-deep").trim(), "#14161a", "#ffffff"];
+      for (var j = 0; j < cands.length; j++) { var cc = colOf(cands[j], el.parentElement || document.body); if (!cc) continue; var r = ratio(lum(cc), lb); if (r >= 4.5) { best = "rgb(" + cc.r + "," + cc.g + "," + cc.b + ")"; break; } }
+      if (!best) best = lb > 0.18 ? "#14161a" : "#ffffff";
+      fixes.push([el, best]);
+    }
+    // written all at once, after reading, so the page is laid out only once
+    fixes.forEach(function (f) { var e = f[0], o = e.style.getPropertyValue("color"); e.setAttribute("data-fx-cf", o ? o + "|" + e.style.getPropertyPriority("color") : "-"); e.style.setProperty("color", f[1], "important"); });
+    cg.busy = false;
+    if (!cg.mo && "MutationObserver" in window) {
+      // content drawn later (a gallery from the database, reviews, a language change) and a switch to dark mode
+      cg.mo = new MutationObserver(function (recs) { if (cg.busy) return; var onlyText = function (l) { for (var q = 0; q < l.length; q++) if (l[q].nodeType === 1) return false; return true; }; for (var k = 0; k < recs.length; k++) { var t = recs[k].target; if (recs[k].type === "childList" && onlyText(recs[k].addedNodes) && onlyText(recs[k].removedNodes)) continue; if (recs[k].type === "attributes" ? t === document.documentElement : !(t.closest && t.closest(".fx-skip,.sbg,.hg,canvas"))) { contrastSoon(400); return; } } });
+      cg.mo.observe(document.body, { childList: true, subtree: true });
+      cg.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-mode", "data-theme", "data-dark", "style"] });
+      addEventListener("resize", function () { contrastSoon(600); });
+    }
   }
   // ---- Accessibility check, asked for by the editor: looks at the page as drawn and answers with what it found.
   function a11yScan() {
@@ -1783,8 +2024,13 @@
     if (!document.getElementById("fx-glass")) { var g = document.createElement("style"); g.id = "fx-glass"; g.textContent = GLASS_CSS; document.head.appendChild(g); }
     doc.setAttribute("data-glass", isDark() ? "dark" : "light");
   }
+  // The layouts' entrance plays once, when the page first opens: after that (a preview redrawn as you type, a theme
+  // tried on in the gallery) the page appears at once. Templates' CSS keys their entrances on html:not(.lp-done).
+  var lpTimer = 0;
+  function lpDelay() { clearTimeout(lpTimer); lpTimer = setTimeout(function () { if (!document.documentElement.classList.contains("fx-loading")) document.documentElement.classList.add("lp-done"); }, 2600); }
   function init(opts) {
     opts = opts || {};
+    if (!lpTimer) lpDelay();
     var root = opts.root || document.body;
     try { legalBits(opts, root); } catch (e) { /* never worth a broken page */ }
     try { sectionBgs(opts, root); } catch (e) { /* a background is never worth a broken page */ }
@@ -1793,6 +2039,7 @@
     try { pageBg(opts, root); } catch (e) { /* a background is never worth a broken page */ }
     try { logoMotion(opts, root); } catch (e) { /* nor is a moving logo */ }
     try { glassMode(); } catch (e) {}
+    cg.off = !!(opts.c && opts.c.theme && opts.c.theme.autoContrast === false); contrastSoon();
     ensureStyle(); wire();
     try { badge(opts.badge); } catch (e) {}
     var c = cfg(), sig = JSON.stringify(c), changed = sig !== st.sig;
@@ -1820,6 +2067,9 @@
     // entrance: page cover from the previous page, or the theme's loader
     // The entrance plays once per page load: a later render of the same page (after the database answers, a sign-in, a language change) keeps what is already shown instead of playing it again.
     var animate = !RM && (PREVIEW ? changed : !st.animated), delay = 0; if (animate && !PREVIEW) st.animated = true;
+    // A preview first draws the template's sample (its name: Horizon Summit, Picaffectz…) and the chosen theme's content a moment
+    // later: the intro still on screen takes the new name instead of finishing with the sample's.
+    if (PREVIEW) { var nb = String(opts.brand || document.title), lb = document.querySelector(".fx-load:not(.out) .fx-brand"); if (lb && nb && st.loaderBrand !== nb) { lb.innerHTML = letterSpans(nb); st.loaderBrand = nb; } }
     if (cover && c.loader !== "none" && !RM) {
       // Arriving from another page of the site: the panels are already closed, so play the site's full intro
       // (the name rises in letter by letter, then the panels open) exactly as on the first visit.
@@ -2178,5 +2428,5 @@
     if (!stickOn) { stickOn = true; var tick = false, go = function () { if (tick) return; tick = true; requestAnimationFrame(function () { tick = false; stickMeasure(); }); }; addEventListener("scroll", go, { passive: true }); addEventListener("resize", go); addEventListener("load", go); }
     stickMeasure(); setTimeout(stickMeasure, 400);
   }
-  window.SiteFX = { init: init, bgs: function (opts, root) { try { sectionBgs(opts || {}, root || document.body); } catch (e) { /* never worth a broken page */ } }, version: 1, fontsOk: fontsOk, allowed: allowed, stick: stick };
+  window.SiteFX = { init: init, bgs: function (opts, root) { try { sectionBgs(opts || {}, root || document.body); } catch (e) { /* never worth a broken page */ } contrastSoon(); }, contrast: function () { contrastSoon(0); }, version: 1, fontsOk: fontsOk, allowed: allowed, stick: stick };
 })();

@@ -168,6 +168,16 @@
       ["Toolbox", '<path d="M36 30v-8a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v8" ' + st(CUR, 6) + '/><rect x="8" y="30" width="84" height="58" rx="6" ' + F + '/><path d="M8 50h84" ' + st("rgba(0,0,0,.3)", 3) + '/><rect x="42" y="44" width="16" height="12" rx="2" ' + AC + '/><path d="M16 38h30" ' + st(LIGHT, 3) + '/><rect x="16" y="62" width="8" height="18" rx="2" ' + SH + '/><rect x="76" y="62" width="8" height="18" rx="2" ' + SH + "/>"],
       ["Bricks", [[6, 14, 40], [50, 14, 44], [6, 36, 20], [30, 36, 40], [74, 36, 20], [6, 58, 40], [50, 58, 44], [6, 80, 20], [30, 80, 40], [74, 80, 20]].map(function (b, i) { return '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="18" rx="2" ' + F + "/>" + (i % 3 === 1 ? '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="18" rx="2" ' + SH + "/>" : "") + '<path d="M' + (b[0] + 3) + " " + (b[1] + 4) + "h" + (b[2] * 0.5) + '" ' + st(LIGHT, 2) + ' opacity=".5"/>'; }).join("") + '<rect x="30" y="36" width="40" height="18" rx="2" ' + AC + ' opacity=".85"/>'],
     ] },
+    indian: { name: "Indian festive", items: [
+      ["Diya", '<path d="M50 10c12 15 13 29 0 41-13-12-12-26 0-41z" fill="#FFB938"/><path d="M50 25c6 8 6 16 0 22-6-6-6-14 0-22z" fill="#FFF4C2"/><path d="M8 54h84c-4 19-21 30-42 30S12 73 8 54z" ' + F + '/><path d="M8 54h84l-2.5 6h-79z" ' + HL + ' opacity=".5"/><path d="M20 66c9 7 19 10 30 10" ' + st(LIGHT, 3) + '/>' + each(5, function (i) { return '<circle cx="' + (30 + i * 10) + '" cy="68" r="2.6" ' + AC + "/>"; }) + '<rect x="37" y="83" width="26" height="8" rx="3" ' + F + '/><rect x="37" y="83" width="26" height="8" rx="3" ' + SH + "/>"],
+      ["Kalash", each(5, function (i) { return leafAt(50 + (i - 2) * 9, 24 - Math.abs(i - 2) * -3, 16, 5, -90 + (i - 2) * 26, i % 2 ? AC : 'fill="#3E9B4F"'); }) + '<circle cx="50" cy="20" r="11" fill="#9A6431"/><path d="M42 16a9 9 0 0 1 7-5" ' + st("rgba(255,255,255,.45)", 3) + '/><rect x="38" y="30" width="24" height="10" rx="3" ' + F + '/><circle cx="50" cy="64" r="28" ' + F + '/><path d="M24 58c9 6 17 6 26 0s17-6 26 0" ' + st(ACC, 4) + '/>' + each(4, function (i) { return '<circle cx="' + (35 + i * 10) + '" cy="72" r="2.6" ' + WH + "/>"; }) + '<path d="M30 50a24 24 0 0 1 12-10" ' + st(LIGHT, 4) + '/><path d="M50 92a28 28 0 0 0 26-18" ' + st("rgba(0,0,0,.22)", 6) + "/>"],
+      ["Toran", '<path d="M2 16Q50 34 98 16" ' + st(CUR, 4) + '/>' + each(7, function (i) { var x = 10 + i * 13.3, y = 20 + Math.sin(i / 6 * Math.PI) * 8; return leafAt(x, y + 18, 16, 5.5, 90, i % 2 ? 'fill="#3E9B4F"' : F) + '<path d="M' + r2(x) + " " + r2(y + 4) + "v26" + '" ' + st("rgba(0,0,0,.2)", 1.5) + '/>' + (i % 2 ? "" : '<circle cx="' + r2(x) + '" cy="' + r2(y + 2) + '" r="5" fill="#FF9F1C"/><circle cx="' + r2(x) + '" cy="' + r2(y + 2) + '" r="2" fill="#FFD166"/>'); })],
+      ["Lotus", '<path d="M50 76C28 76 12 66 6 52c20-3 36 8 44 24z" ' + F + '/><path d="M50 76c22 0 38-10 44-24-20-3-36 8-44 24z" ' + F + '/><path d="M50 76C34 68 24 52 26 32c15 6 23 22 24 44z" ' + F + '/><path d="M50 76c16-8 26-24 24-44-15 6-23 22-24 44z" ' + F + '/><path d="M50 76C34 68 24 52 26 32c15 6 23 22 24 44z" ' + SH + '/><path d="M50 16c11 15 13 36 0 60-13-24-11-45 0-60z" ' + F + '/><path d="M50 22c6 12 7 28 0 46" ' + st(LIGHT, 3) + '/><path d="M50 16c11 15 13 36 0 60-13-24-11-45 0-60z" ' + AC + ' opacity=".35"/><path d="M8 86c10-5 20-5 30 0s20 5 30 0 16-4 24 0" ' + st(ACC, 4) + "/>"],
+      ["Elephant", '<ellipse cx="58" cy="54" rx="30" ry="21" ' + F + '/><circle cx="28" cy="46" r="17" ' + F + '/><path d="M15 50c-7 10-7 23 2 30" ' + st(CUR, 8) + '/><rect x="34" y="64" width="10" height="22" rx="4" ' + F + '/><rect x="50" y="66" width="10" height="20" rx="4" ' + F + '/><rect x="66" y="66" width="10" height="20" rx="4" ' + F + '/><rect x="78" y="62" width="9" height="24" rx="4" ' + F + '/><ellipse cx="37" cy="45" rx="10" ry="13" ' + SH + '/><path d="M44 34h32a6 6 0 0 1 6 6v14q-22 10-44 0V40a6 6 0 0 1 6-6z" ' + AC + '/>' + each(4, function (i) { return '<circle cx="' + (49 + i * 8) + '" cy="50" r="2" ' + WH + "/>"; }) + '<circle cx="23" cy="42" r="2.4" ' + DK + '/><path d="M20 56q-4 6 2 10" ' + st(WH.slice(6, -1), 3) + '/><path d="M88 50q8 4 6 14" ' + st(CUR, 3) + '/><path d="M18 32q10-8 22-2" ' + st(LIGHT, 3) + "/>"],
+      ["Rangoli", each(8, function (i) { return leafAt(50 + 24 * Math.cos(i * Math.PI / 4), 50 + 24 * Math.sin(i * Math.PI / 4), 15, 8, i * 45, i % 2 ? F : AC); }) + '<circle cx="50" cy="50" r="15" ' + F + '/><circle cx="50" cy="50" r="15" ' + SH + '/>' + each(8, function (i) { return '<circle cx="' + r2(50 + 9 * Math.cos(i * Math.PI / 4 + 0.4)) + '" cy="' + r2(50 + 9 * Math.sin(i * Math.PI / 4 + 0.4)) + '" r="2.2" ' + WH + "/>"; }) + '<circle cx="50" cy="50" r="5" ' + AC + '/>' + each(16, function (i) { return '<circle cx="' + r2(50 + 45 * Math.cos(i * Math.PI / 8)) + '" cy="' + r2(50 + 45 * Math.sin(i * Math.PI / 8)) + '" r="2" ' + (i % 2 ? AC : F) + "/>"; })],
+      ["Peacock feather", '<path d="M52 96Q47 62 50 12" ' + st(CUR, 3) + '/>' + each(9, function (i) { var y = 56 + i * 4.5; return '<path d="M50 ' + y + "l-" + (16 - i) + " -" + (9 - i * 0.6) + "M50 " + y + "l" + (16 - i) + " -" + (9 - i * 0.6) + '" ' + st(CUR, 1.6) + ' opacity=".65"/>'; }) + '<ellipse cx="50" cy="34" rx="20" ry="26" ' + F + '/><ellipse cx="50" cy="36" rx="13" ry="17" fill="#1FA39A"/><ellipse cx="50" cy="38" rx="8" ry="10" ' + AC + '/><ellipse cx="50" cy="40" rx="4.5" ry="5.5" fill="#1B2F7A"/><path d="M36 24a16 20 0 0 1 10-10" ' + st(LIGHT, 3) + "/>"],
+      ["Paisley", '<path d="M46 94C22 92 10 74 14 55 18 35 38 21 60 17c14-3 24-8 28-14 4 14-2 28-16 38 8 12 4 34-10 44-5 5-10 9-16 9z" ' + F + '/><path d="M46 94C22 92 10 74 14 55 18 35 38 21 60 17c14-3 24-8 28-14 4 14-2 28-16 38 8 12 4 34-10 44-5 5-10 9-16 9z" ' + st("rgba(0,0,0,.25)", 2) + '/><path d="M42 80C24 74 20 58 26 46c8-15 26-20 36-12" ' + st(ACC, 4) + '/><path d="M44 70c-10-4-12-14-8-21 5-8 15-10 20-4" ' + st(WH.slice(6, -1), 3) + '/>' + each(5, function (i) { return '<circle cx="' + (30 + i * 5) + '" cy="' + (60 - i * 4) + '" r="2" ' + AC + "/>"; }) + '<path d="M22 56a24 24 0 0 1 10-18" ' + st(LIGHT, 3) + "/>"],
+    ] },
   };
 
   /** The element pack each catalogue theme uses (projects without a saved choice follow their theme). */
@@ -188,7 +198,7 @@
   /** The pack a theme object resolves to: its saved choice, else its preset's pack. "geometric" keeps plain shapes. */
   function resolve(theme, fallback) {
     var m = theme && theme.motif;
-    if (m === "geometric" || PACKS[m]) return m;
+    if (m === "geometric" || PACKS[m] || EMOJI[m] || MEDIA[m]) return m;
     return THEMES[theme && theme.preset] || fallback || "tech";
   }
 
@@ -208,8 +218,11 @@
     cyber: ["1601042879364-f3947d3f9c16", "1563863251222-11d3e3bd3b62", "1519608487953-e999c86e7455", "1575365717666-1a84be3fd104", "1515036551567-bf1198cccc35", "1764418658910-c00b609c089e"],
     build: ["1426927308491-6380b6a9936f", "1502343019212-cc6a09783255", "1610850760052-edbc52ef7618", "1761544775537-c024e7707477", "1760310936486-4dd450aab2a8", "1644185711758-7f7237b215b0"],
   };
+  PH.indian = PH.luxury; // gold, jewellery and lamps: the nearest of the curated sets (a site's own photos replace them)
   /** Photo URL for a pack: key picks one of its 6 photos (number or any seed string). */
   function photo(pack, key, w) {
+    // A photo or custom pack's own pictures come first (videos give their poster).
+    if ((MEDIA[pack]) && MEDIAQ.length) { var q = MEDIAQ.map(function (x) { return x.kind === "video" ? x.poster : x.url; }).filter(Boolean); if (q.length) { var hh = 0, ss = String(key); for (var z = 0; z < ss.length; z++) hh = (hh * 31 + ss.charCodeAt(z)) >>> 0; return q[hh % q.length]; } }
     var list = PH[pack] || PH.tech, i;
     if (typeof key === "number") i = ((key % list.length) + list.length) % list.length;
     else { var h = 0, s = String(key || ""); for (var j = 0; j < s.length; j++) h = (h * 31 + s.charCodeAt(j)) >>> 0; i = h % list.length; }
@@ -223,12 +236,23 @@
     var t = e.target;
     if (!t || t.tagName !== "IMG" || !t.getAttribute("data-mo")) return;
     var parts = t.getAttribute("data-mo").split(":"), span = document.createElement("span");
-    span.className = "mo-fallback"; span.innerHTML = svg(parts[0], +parts[1], 0, true);
+    span.className = "mo-fallback"; span.innerHTML = api.svg(parts[0], +parts[1], 0, true); // api.svg: the site's photo or a plain surface once assets/natural.js has run
     span.style.cssText = "display:grid;place-items:center;width:100%;height:100%;padding:12%";
     t.replaceWith(span);
   }, true);
 
-  var ORDER = ["tech", "celestial", "nature", "ocean", "luxury", "retro", "studio", "playful", "cafe", "cinema", "cyber", "build"];
+
+  /* ---- More packs: colourful animated emoji sets, photo sets, video-loop sets and the owner's own (custom). ----
+     Emoji packs draw 8 emoji as SVG text (the visitor's own colour emoji font, nothing loaded). Photo and video packs show the
+     media the Studio found for the pack (content.theme.motifMedia, searched with the Studio's Unsplash/Pexels key from the fixed
+     list in lib/photowords), and their emoji until it has. Custom shows the owner's uploads (theme.motifCustom). */
+  var EMOJI = {"e-bakery":{"name":"Bakery treats","anim":"bob","items":["🥐","🍰","🧁","🍪","🥖","🍩","🎂","☕"]},"e-chai":{"name":"Chai & snacks","anim":"float","items":["☕","🫖","🍪","🥟","🌶️","🍋","🧉","🍯"]},"e-fruit":{"name":"Fresh fruit","anim":"bob","items":["🍓","🍊","🍉","🍍","🥭","🍇","🍒","🍋"]},"e-veg":{"name":"Garden veggies","anim":"sway","items":["🥕","🥦","🌽","🍅","🥒","🫑","🧅","🥬"]},"e-spice":{"name":"Spice market","anim":"pulse","items":["🌶️","🧄","🧅","🫚","🍋","🌿","🥥","🫘"]},"e-sweets":{"name":"Mithai & sweets","anim":"bob","items":["🍬","🍭","🍫","🍮","🍯","🧁","🍩","🎂"]},"e-pizza":{"name":"Pizza & pasta","anim":"wiggle","items":["🍕","🍝","🧀","🍅","🌿","🫒","🍷","🥖"]},"e-asian":{"name":"Asian kitchen","anim":"float","items":["🍜","🍣","🍱","🥟","🍤","🥢","🍙","🍵"]},"e-drinks":{"name":"Drinks bar","anim":"sway","items":["🍹","🍸","🍷","🍺","🥂","🧃","🧋","🥤"]},"e-garden":{"name":"Garden & plants","anim":"sway","items":["🌱","🌿","🌵","🪴","🌻","🌷","🍀","🌸"]},"e-flowers":{"name":"Flowers","anim":"sway","items":["🌸","🌺","🌼","🌹","🌷","💐","🪷","🌻"]},"e-ocean":{"name":"Under the sea","anim":"float","items":["🐠","🐙","🐚","🦀","🐬","🐳","🪸","🌊"]},"e-pets":{"name":"Pets","anim":"wiggle","items":["🐶","🐱","🐰","🐹","🦜","🐢","🐠","🐾"]},"e-wild":{"name":"Wild animals","anim":"bob","items":["🦁","🐯","🐘","🦒","🦓","🐒","🦚","🐼"]},"e-space":{"name":"Space trip","anim":"spin","items":["🚀","🪐","🌙","⭐","☄️","🛸","🌍","🔭"]},"e-weather":{"name":"Sky & weather","anim":"float","items":["☀️","🌤️","⛅","🌈","❄️","⚡","🌙","☁️"]},"e-travel":{"name":"Travel","anim":"float","items":["✈️","🧳","🗺️","🏝️","🏔️","🚆","📷","🧭"]},"e-india":{"name":"India icons","anim":"bob","items":["🪔","🛺","🕌","🐘","🪷","🥭","🏏","🎆"]},"e-festive":{"name":"Festivals","anim":"pulse","items":["🪔","🎆","🎇","✨","🎊","🎁","🪅","🏮"]},"e-party":{"name":"Party time","anim":"wiggle","items":["🎉","🎈","🎊","🥳","🎂","🎁","🪩","🍾"]},"e-wedding":{"name":"Wedding","anim":"pulse","items":["💍","💐","👰","🤵","💒","🥂","💌","🕊️"]},"e-love":{"name":"Love notes","anim":"pulse","items":["❤️","💌","💕","🌹","💐","🍫","💞","✨"]},"e-baby":{"name":"Baby & kids","anim":"bob","items":["🍼","🧸","👶","🎈","🪁","🧩","🚂","🎠"]},"e-school":{"name":"School & study","anim":"bob","items":["📚","✏️","🎒","📐","🔬","🧮","🎓","🖍️"]},"e-science":{"name":"Science lab","anim":"spin","items":["🔬","🧪","🧬","⚗️","🔭","🧲","💡","🌡️"]},"e-tech":{"name":"Gadgets","anim":"float","items":["💻","📱","⌨️","🖱️","🎧","💾","📡","🔋"]},"e-code":{"name":"Code & bots","anim":"wiggle","items":["🤖","👾","💻","⚙️","🔧","🧠","🛰️","💡"]},"e-gaming":{"name":"Gaming","anim":"wiggle","items":["🎮","🕹️","👾","🏆","🎯","🎲","🃏","⚔️"]},"e-music":{"name":"Music","anim":"sway","items":["🎸","🎹","🥁","🎷","🎺","🎻","🎤","🎧"]},"e-film":{"name":"Film & camera","anim":"spin","items":["🎬","🎥","📽️","🎞️","🍿","📷","🎟️","⭐"]},"e-art":{"name":"Art studio","anim":"sway","items":["🎨","🖌️","🖍️","✂️","📐","🧵","🪡","🖼️"]},"e-books":{"name":"Books & writing","anim":"float","items":["📚","📖","✒️","📝","📜","🔖","🪶","☕"]},"e-sport":{"name":"Sports","anim":"bob","items":["⚽","🏏","🏀","🎾","🏸","🏐","🏓","🏆"]},"e-fitness":{"name":"Fitness","anim":"bob","items":["🏋️","💪","🧘","🚴","🏃","🥗","💧","⏱️"]},"e-yoga":{"name":"Yoga & calm","anim":"float","items":["🧘","🪷","🕯️","🌿","🍵","🌙","☮️","🌸"]},"e-health":{"name":"Health care","anim":"pulse","items":["🩺","💊","🩹","🦷","🩻","🧴","❤️‍🩹","🌡️"]},"e-beauty":{"name":"Beauty & salon","anim":"sway","items":["💄","💅","💇","🪞","🧴","🌸","💋","✨"]},"e-fashion":{"name":"Fashion","anim":"sway","items":["👗","👠","👜","🕶️","👒","🧣","👔","💍"]},"e-home":{"name":"Home & living","anim":"float","items":["🛋️","🪴","🕯️","🖼️","🛏️","🪟","🧺","🏠"]},"e-tools":{"name":"Tools & build","anim":"wiggle","items":["🔨","🔧","🪛","🪚","📏","🧰","⚙️","🏗️"]},"e-farm":{"name":"Farm life","anim":"sway","items":["🐄","🐓","🌾","🚜","🥚","🐑","🌽","🧑‍🌾"]},"e-money":{"name":"Money & business","anim":"pulse","items":["💰","📈","💼","🏦","💳","🪙","📊","🤝"]},"e-office":{"name":"Office","anim":"float","items":["💼","📎","🗂️","📅","🖇️","☎️","📌","🖊️"]},"e-shop":{"name":"Shopping","anim":"bob","items":["🛍️","🛒","🏷️","🎁","📦","💳","🧾","🏪"]},"e-cars":{"name":"Cars & bikes","anim":"wiggle","items":["🚗","🏍️","🚲","🛵","🚌","🚕","⛽","🏁"]},"e-camp":{"name":"Outdoors","anim":"sway","items":["🏕️","🔥","⛺","🌲","🎒","🥾","🌄","🦉"]},"e-magic":{"name":"Magic & sparkle","anim":"spin","items":["✨","🔮","🪄","⭐","🌟","💫","🦄","🌈"]},"e-faces":{"name":"Happy faces","anim":"wiggle","items":["😀","😍","🤩","😎","🥳","😊","🤗","😇"]}};
+  var MEDIA = {"p-coffee":{"name":"Coffee photos","kind":"photo","items":["☕","🥐","🫖","🍪","🍰","🥛","🧁","🍯"]},"p-food":{"name":"Food photos","kind":"photo","items":["🍛","🥘","🍲","🥗","🍝","🍜","🍣","🍕"]},"p-indian":{"name":"Indian food photos","kind":"photo","items":["🍛","🫓","🥘","🌶️","🍚","🥟","🫖","🍮"]},"p-bakes":{"name":"Bakery photos","kind":"photo","items":["🥐","🍰","🧁","🍪","🥖","🍩","🎂","🍞"]},"p-flowers":{"name":"Flower photos","kind":"photo","items":["🌸","🌺","🌼","🌹","🌷","💐","🪷","🌻"]},"p-plants":{"name":"Plant photos","kind":"photo","items":["🌱","🌿","🪴","🌵","🍃","🌻","🌾","🍀"]},"p-nature":{"name":"Nature photos","kind":"photo","items":["🏔️","🌲","🌊","🌄","🍂","🌾","🌅","🏞️"]},"p-ocean":{"name":"Ocean photos","kind":"photo","items":["🌊","🐚","🏝️","🐠","⛵","🌅","🐬","🪸"]},"p-city":{"name":"City photos","kind":"photo","items":["🏙️","🌃","🚕","🌉","🏢","🚇","🌆","🛺"]},"p-india":{"name":"India photos","kind":"photo","items":["🕌","🛺","🪔","🐘","🏰","🌅","🪷","🎆"]},"p-texture":{"name":"Texture photos","kind":"photo","items":["🟫","🟩","🟦","🟧","🟪","🟨","⬛","⬜"]},"p-colour":{"name":"Colour splash photos","kind":"photo","items":["🎨","🌈","🖌️","🟣","🔵","🟢","🟡","🔴"]},"p-tech":{"name":"Tech photos","kind":"photo","items":["💻","📱","⌨️","🖥️","🎧","🔌","💾","🛰️"]},"p-workspace":{"name":"Workspace photos","kind":"photo","items":["💼","🖥️","☕","📓","🪴","🖊️","📎","🗂️"]},"p-fashion":{"name":"Fashion photos","kind":"photo","items":["👗","👠","👜","🕶️","👒","🧣","👔","💍"]},"p-beauty":{"name":"Beauty photos","kind":"photo","items":["💄","💅","🧴","🪞","🌸","💋","✨","🧖"]},"p-fitness":{"name":"Fitness photos","kind":"photo","items":["🏋️","💪","🧘","🚴","🏃","🥗","💧","⏱️"]},"p-sport":{"name":"Sports photos","kind":"photo","items":["⚽","🏏","🏀","🎾","🏸","🏐","🏆","🏃"]},"p-music":{"name":"Music photos","kind":"photo","items":["🎸","🎹","🥁","🎷","🎤","🎧","🎻","🎺"]},"p-art":{"name":"Art photos","kind":"photo","items":["🎨","🖌️","🖼️","🖍️","✂️","🧵","🪡","📐"]},"p-craft":{"name":"Craft photos","kind":"photo","items":["🧶","🪡","🧵","🏺","🕯️","🪵","🧺","✂️"]},"p-home":{"name":"Interior photos","kind":"photo","items":["🛋️","🪴","🕯️","🖼️","🛏️","🪟","🧺","🏠"]},"p-travel":{"name":"Travel photos","kind":"photo","items":["✈️","🧳","🗺️","🏝️","🏔️","🚆","📷","🧭"]},"p-wedding":{"name":"Wedding photos","kind":"photo","items":["💍","💐","👰","🤵","💒","🥂","💌","🕊️"]},"v-coffee":{"name":"Coffee clips","kind":"video","items":["☕","🥐","🫖","🍪","🍰","🥛","🧁","🍯"]},"v-cooking":{"name":"Cooking clips","kind":"video","items":["🍳","🥘","🔥","🧄","🌶️","🍲","🥄","🧂"]},"v-nature":{"name":"Nature clips","kind":"video","items":["🌲","🍃","🌸","🌿","🦋","🌾","🌄","🍂"]},"v-ocean":{"name":"Ocean clips","kind":"video","items":["🌊","🐚","🏝️","🐠","⛵","🌅","🐬","🪸"]},"v-sky":{"name":"Sky & clouds clips","kind":"video","items":["☁️","🌤️","🌅","🌙","⭐","🌈","🌄","✈️"]},"v-city":{"name":"City night clips","kind":"video","items":["🏙️","🌃","🚕","🌉","🏢","🚇","🌆","🚦"]},"v-ink":{"name":"Ink & colour clips","kind":"video","items":["🎨","🌈","🖌️","💧","🟣","🔵","🟢","🔴"]},"v-light":{"name":"Light & bokeh clips","kind":"video","items":["✨","💡","🌟","💫","🎆","🎇","🔆","⭐"]},"v-abstract":{"name":"Abstract motion clips","kind":"video","items":["🌀","🔷","🔶","🟣","🔵","🟢","🟠","⚪"]},"v-fire":{"name":"Fire & candles clips","kind":"video","items":["🔥","🕯️","🪔","🎇","✨","🌋","🧨","🎆"]},"v-rain":{"name":"Rain clips","kind":"video","items":["🌧️","☔","💧","🌂","🌊","⛈️","🌦️","💦"]},"v-tech":{"name":"Tech clips","kind":"video","items":["💻","📱","⌨️","🖥️","🔌","💾","🛰️","🤖"]},"v-fitness":{"name":"Workout clips","kind":"video","items":["🏋️","💪","🧘","🚴","🏃","🥗","💧","⏱️"]},"v-flowers":{"name":"Flower clips","kind":"video","items":["🌸","🌺","🌼","🌹","🌷","💐","🪷","🌻"]}};
+  MEDIA.custom = { name: "Your own images and clips", kind: "custom", items: ["✨", "⭐", "💫", "🌟", "✨", "⭐", "💫", "🌟"] };
+  /** How each drawn pack moves (every element bobs, sways, spins… gently, and answers the pointer). */
+  var DRAWN_ANIM = { tech: "float", celestial: "spin", nature: "sway", ocean: "float", luxury: "pulse", retro: "wiggle", studio: "sway", playful: "bob", cafe: "bob", cinema: "spin", cyber: "pulse", build: "wiggle", indian: "sway" };
+  var MEDIAQ = [];
+  var ORDER = ["tech", "celestial", "nature", "ocean", "luxury", "retro", "studio", "playful", "cafe", "cinema", "cyber", "build", "indian"].concat(Object.keys(EMOJI), Object.keys(MEDIA));
   var SLOT = { circle: 0, square: 1, triangle: 2, diamond: 3, ring: 4, hexagon: 5, half: 6, pill: 7, sphere: 0, cube: 1, pyramid: 2, torus: 4, icosahedron: 5, octahedron: 3, cylinder: 7 };
 
   function slotOf(key) {
@@ -241,19 +265,64 @@
   var uid = 0;
   /** SVG markup for a pack element. key: shape/solid name, index, or any seed string.
       gloss: add 3D-style lighting (a highlight and shade masked to the element's outline). */
+  function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  /** An emoji element: the visitor's own colour emoji, as SVG text, moving the pack's way. */
+  function emojiSvg(ch, anim, title) {
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" class="mo-emoji mo-anim mo-a-' + anim + '"' + (title ? ' data-name="' + esc(ch) + '"' : "") + '><text x="50" y="54" font-size="74" text-anchor="middle" dominant-baseline="middle">' + esc(ch) + "</text></svg>";
+  }
+  /** Photo and clip elements fill their shape; a clip plays muted and looped, and shows its poster (or the emoji) when the visitor saves data. */
+  function mediaEl(it, i, fallback) {
+    var save = typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData;
+    if (it.kind === "video" && !save) return '<video class="mo-media mo-anim mo-a-zoom" src="' + esc(it.url) + '"' + (it.poster ? ' poster="' + esc(it.poster) + '"' : "") + ' autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>';
+    var u = it.kind === "video" ? it.poster : it.url;
+    return u ? '<img class="mo-media mo-anim mo-a-zoom" src="' + esc(u) + '" alt="" loading="lazy" decoding="async">' : fallback;
+  }
   function svg(pack, key, title, gloss) {
+    var e = EMOJI[pack], md = MEDIA[pack];
+    if (e) return emojiSvg(e.items[slotOf(key)], e.anim, title);
+    if (md) { var i = slotOf(key), fb = emojiSvg(md.items[i], "float", title); return MEDIAQ.length ? mediaEl(MEDIAQ[i % MEDIAQ.length], i, fb) : fb; }
     var p = PACKS[pack]; if (!p) return "";
     var it = p.items[slotOf(key)], body = it[1];
     if (gloss) {
       var id = "mg" + (++uid);
       body = '<defs><linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient><mask id="' + id + 'm" style="mask-type:alpha"><g>' + body + '</g></mask></defs>' + body + '<rect x="-10" y="-10" width="120" height="120" fill="url(#' + id + 'g)" mask="url(#' + id + 'm)"/>';
     }
-    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"' + (gloss ? ' class="mo3d"' : "") + (title ? ' data-name="' + it[0] + '"' : "") + ">" + body + "</svg>";
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" class="mo-anim mo-a-' + (DRAWN_ANIM[pack] || "float") + (gloss ? ' mo3d"' : '"') + (title ? ' data-name="' + it[0] + '"' : "") + ">" + body + "</svg>";
   }
-  function has(pack) { return !!PACKS[pack]; }
-  function names(pack) { return PACKS[pack] ? PACKS[pack].items.map(function (i) { return i[0]; }) : []; }
+  function has(pack) { return !!(PACKS[pack] || EMOJI[pack] || MEDIA[pack]); }
+  function names(pack) { var e = EMOJI[pack] || MEDIA[pack]; return e ? e.items.slice() : PACKS[pack] ? PACKS[pack].items.map(function (i) { return i[0]; }) : []; }
+  function nameOf(pack) { var p = PACKS[pack] || EMOJI[pack] || MEDIA[pack]; return p ? p.name : ""; }
+  function kindOf(pack) { return PACKS[pack] ? "drawn" : EMOJI[pack] ? "emoji" : MEDIA[pack] ? MEDIA[pack].kind : ""; }
+  /** The media a photo, clip or custom pack shows on this page: call after resolve, with the template's own picture-address reader. */
+  function use(theme, toUrl, fallback) {
+    var m = resolve(theme, fallback), list = [];
+    try {
+      if (m === "custom") {
+        (theme.motifCustom || []).forEach(function (im) { var u = toUrl ? toUrl(im) : (im && im.url) || ""; if (u) list.push({ url: u, kind: /\.(mp4|webm)(\?|#|$)/i.test(u) ? "video" : "img" }); });
+        var v = theme.motifCustomVideo, vu = v ? (toUrl ? toUrl(v) : v.url) : ""; if (vu) list.push({ url: vu, kind: "video" });
+      } else if (MEDIA[m] && theme.motifMedia && theme.motifMedia.pack === m) list = (theme.motifMedia.items || []).filter(function (x) { return x && /^https:\/\//.test(String(x.url || "")); }).slice(0, 8);
+    } catch (e) { list = []; }
+    MEDIAQ = list;
+    return m;
+  }
 
-  var api = { packs: PACKS, order: ORDER, themes: THEMES, resolve: resolve, photo: photo, img: img, photos: PH, svg: svg, has: has, names: names, slotOf: slotOf };
+  var api = { packs: PACKS, emoji: EMOJI, media: MEDIA, order: ORDER, themes: THEMES, resolve: resolve, use: use, photo: photo, img: img, photos: PH, svg: svg, has: has, names: names, nameOf: nameOf, kindOf: kindOf, slotOf: slotOf };
+  /* Every element moves gently its pack's way and answers the pointer; all still for visitors who ask for less motion. */
+  if (typeof document !== "undefined" && !document.getElementById("mo-anim-css")) {
+    var ac = document.createElement("style"); ac.id = "mo-anim-css";
+    ac.textContent = ".mo-emoji{overflow:visible}.mo-emoji text{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}" +
+      ".mo-media{display:block;width:100%;height:100%;object-fit:cover;border-radius:24%;background:color-mix(in srgb,currentColor 14%,transparent)}" +
+      "@media (prefers-reduced-motion:no-preference){" +
+      ".mo-anim{transform-box:fill-box;transform-origin:50% 60%;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}" +
+      ".mo-a-float{animation:moFloat 5.5s ease-in-out infinite}.mo-a-bob{animation:moBob 2.8s ease-in-out infinite}.mo-a-sway{animation:moSway 4.2s ease-in-out infinite;transform-origin:50% 95%}" +
+      ".mo-a-spin{animation:moSpin 24s linear infinite;transform-origin:50% 50%}.mo-a-pulse{animation:moPulse 3.2s ease-in-out infinite}.mo-a-wiggle{animation:moWiggle 3.6s ease-in-out infinite}.mo-a-zoom{animation:moZoom 9s ease-in-out infinite alternate}" +
+      ":is(a,button,.tile,.card,li,div,span):hover>.mo-anim,.mo-anim:hover{animation-play-state:paused;transform:scale(1.12) rotate(-6deg)}" +
+      "}" +
+      "@keyframes moFloat{50%{transform:translateY(-7%)}}@keyframes moBob{0%,100%{transform:translateY(0)}40%{transform:translateY(-9%) scaleY(1.03)}60%{transform:translateY(1%) scaleY(.97)}}" +
+      "@keyframes moSway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}@keyframes moSpin{to{transform:rotate(360deg)}}@keyframes moPulse{50%{transform:scale(1.08)}}" +
+      "@keyframes moWiggle{0%,100%{transform:rotate(0)}10%{transform:rotate(-9deg)}20%{transform:rotate(7deg)}30%{transform:rotate(-4deg)}40%,90%{transform:rotate(0)}}@keyframes moZoom{to{transform:scale(1.08)}}";
+    (document.head || document.documentElement).appendChild(ac);
+  }
   /* Clay-like 3D extrusion for glossed elements. */
   if (typeof document !== "undefined" && !document.getElementById("mo3d-css")) {
     var css = document.createElement("style"); css.id = "mo3d-css";
