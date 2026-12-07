@@ -1081,10 +1081,10 @@ html[data-cards=lined] .kw-q{padding-top:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/badge.js?v=2e64a1f"></script><script src="assets/fx.js?v=2e64a1f"></script><script src="assets/natural.js?v=2e64a1f"></script><script src="assets/herogfx.js?v=2e64a1f"></script>
-<script src="assets/motifs.js?v=2e64a1f"></script>
-<script src="assets/layouts.js?v=2e64a1f"></script>
-<script src="assets/pages.js?v=2e64a1f"></script>
+<script src="assets/badge.js?v=59da675"></script><script src="assets/fx.js?v=59da675"></script><script src="assets/natural.js?v=59da675"></script><script src="assets/herogfx.js?v=59da675"></script>
+<script src="assets/motifs.js?v=59da675"></script>
+<script src="assets/layouts.js?v=59da675"></script>
+<script src="assets/pages.js?v=59da675"></script>
 <script id="main-js">
 (()=>{
 "use strict";
@@ -1730,10 +1730,10 @@ let fsP;
    Not in the three layouts that have no page end to put it at: Horizontal reel, Drag canvas, Cinema scenes. */
 let ssP;
 function social(c){
-  const S=c.social||{};if(S.on===false&&!window.SiteSocial)return;if(!S.on&&!(Array.isArray(S.items)&&S.items.some(x=>x&&String(x.url||"").trim()))&&!window.SiteSocial)return;
+  const S=c.social||{};if(!S.on&&!window.SiteSocial)return;
   (ssP||(ssP=new Promise((ok,no)=>{if(window.SiteSocial)return ok();const s=document.createElement("script");s.src="assets/social.js";s.onload=()=>ok();s.onerror=no;document.head.appendChild(s)})))
-    // Links added while the switch was never set are shown (adding links is asking for them); switched off stays off.
-    .then(()=>{const on=S.on===true||(S.on!==false&&Array.isArray(S.items)&&S.items.some(x=>x&&String(x.url||"").trim()));SiteSocial.mount(/^(kinetic-noir|gallery|velvet-cinema)$/.test(KIT)?{}:{...c,social:{...S,on}},{footer:"footer",imgUrl})}).catch(()=>{})}
+    // no small heading and no site-wide badge graphic on a portfolio (each link keeps its own graphic)
+    .then(()=>SiteSocial.mount(/^(kinetic-noir|gallery|velvet-cinema)$/.test(KIT)?{}:{...c,social:{...S,title:"",graphics:"icons"}},{footer:"footer",imgUrl})).catch(()=>{})}
 /* the video section (assets/video.js): one video placed among the page's sections (not in the four layouts that
    have no ordinary page: Horizontal reel, Terminal, Drag canvas, Cinema scenes) */
 let svP;
