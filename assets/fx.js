@@ -739,6 +739,9 @@
     b = b || {};
     var a = document.querySelector(".fx-badge");
     if (b.show === false) { if (a) a.remove(); return; }
+    // Only the Studio's own badge: from the site's assets/badge.js (published) or the Studio's preview. No look of its
+    // own is filled in here, so a page without either shows none.
+    if (!window.SITE_BADGE && !b.design) { if (a) a.remove(); return; }
     var g = {}, k, w = window.SITE_BADGE || {};
     for (k in BADGE) g[k] = BADGE[k];
     for (k in w) if (w[k] != null && w[k] !== "") g[k] = w[k];
@@ -1020,7 +1023,7 @@
   // ---- Moving backgrounds and patterns, drawn here with no library: for a section (sectionBg[key].kind "anim" or
   // "pattern") and for the page or its hero (theme.animBg). They take the theme's colours, pause when out of sight
   // or when the tab is hidden, and stay still for visitors who ask their device for less motion.
-  var ANIMS = { motion: 1, sand: 1, dunes: 1, sandlogo: 1, synth: 1, liquid: 1, terrain: 1, aurora: 1, stars: 1, flow: 1, silk: 1, bubbles: 1, rain: 1, fireflies: 1, ripple: 1, petals: 1, hex: 1, orbit: 1, warp: 1, midnight: 1, blueprint: 1, midnightdraft: 1, fibers: 1, dotwave: 1, wavelines: 1, ribbons: 1 };
+  var ANIMS = { grainorbs: 1, spotgrid: 1, beams: 1, meteors: 1, edgeglow: 1, blob: 1, motion: 1, sand: 1, dunes: 1, sandlogo: 1, synth: 1, liquid: 1, terrain: 1, aurora: 1, stars: 1, flow: 1, silk: 1, bubbles: 1, rain: 1, fireflies: 1, ripple: 1, petals: 1, hex: 1, orbit: 1, warp: 1, midnight: 1, blueprint: 1, midnightdraft: 1, fibers: 1, dotwave: 1, wavelines: 1, ribbons: 1 };
   var PATTERNS = { dots: 1, grid: 1, lines: 1, columns: 1, diagonal: 1, cross: 1, waves: 1, rings: 1, topo: 1, gingham: 1, stripes: 1, mesh: 1, grain: 1, blockprint: 1, madhubani: 1, warli: 1, kolam: 1, paisley: 1, jaali: 1, temple: 1, truckart: 1, bandhani: 1 };
   function rgbOf(str) { var m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?/.exec(String(str || "")); if (!m) return null; var a = m[4] == null ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4]; return a < 0.05 ? null : [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])]; }
   /** The colours to draw with: the theme's two accents, and the colour behind `el` (its own, else the nearest one above it). */
@@ -1061,7 +1064,7 @@
   function animMount(host, kind, o) {
     o = o || {};
     var cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); cv.className = "fx-anim"; cv.setAttribute("data-anim", kind);
-    cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block" + (kind === "liquid" ? ";filter:blur(26px) saturate(1.25);transform:scale(1.12)" : kind === "aurora" ? ";filter:blur(14px);transform:scale(1.06)" : "");
+    cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block" + (kind === "liquid" ? ";filter:blur(26px) saturate(1.25);transform:scale(1.12)" : kind === "aurora" ? ";filter:blur(14px);transform:scale(1.06)" : kind === "blob" ? ";filter:blur(28px) saturate(1.2)" : kind === "edgeglow" ? ";filter:blur(10px) saturate(1.2)" : "");
     host.insertBefore(cv, host.firstChild);
     var g = cv.getContext("2d"); if (!g) return { stop: function () {} };
     var K = animCols(host, o.bg), c1 = K.c1, c2 = K.c2, bg = K.bg, dark = K.dark, ink = dark ? [255, 255, 255] : [20, 22, 26];
@@ -1349,6 +1352,93 @@
           }
         }
         g.globalCompositeOperation = "source-over";
+      },
+      // ---- Grainy gradient orbs: big soft orbs of the theme's colours drifting and blending, under a fine film grain
+      grainorbs: function (t) {
+        g.clearRect(0, 0, W, H);
+        var pal = PALETTE(c1, c2), i, R = Math.max(W, H);
+        if (!S.grain) { var gc = document.createElement("canvas"); gc.width = gc.height = 128; var gx = gc.getContext("2d"), im = gx.createImageData(128, 128); for (i = 0; i < im.data.length; i += 4) { var v = h2(i, 91) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } gx.putImageData(im, 0, 0); S.grain = g.createPattern(gc, "repeat"); }
+        g.globalCompositeOperation = dark ? "lighter" : "source-over";
+        for (i = 0; i < 4; i++) {
+          var x = W * (0.5 + Math.sin(t * 0.11 * (1 + i * 0.23) + i * 1.7) * 0.36), y = H * (0.5 + Math.cos(t * 0.09 * (1 + i * 0.31) + i * 2.3) * 0.34), r = R * (0.38 + 0.08 * Math.sin(t * 0.2 + i));
+          var gr = g.createRadialGradient(x, y, 0, x, y, r), col = pal[i % pal.length];
+          gr.addColorStop(0, RGBA(col, dark ? 0.42 : 0.5)); gr.addColorStop(0.55, RGBA(col, dark ? 0.12 : 0.16)); gr.addColorStop(1, RGBA(col, 0));
+          g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        }
+        g.globalCompositeOperation = dark ? "overlay" : "soft-light"; g.globalAlpha = dark ? 0.09 : 0.1;
+        g.save(); g.translate(-(Math.floor(t * 24) % 7) * 9, -(Math.floor(t * 24) % 5) * 11); g.fillStyle = S.grain; g.fillRect(0, 0, W + 128, H + 128); g.restore();
+        g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+      },
+      // ---- Spotlight grid: a fine grid that a soft spotlight sweeps over (it follows the pointer), the lines lit where it falls
+      spotgrid: function (t) {
+        g.clearRect(0, 0, W, H);
+        var step = 44 * D, x, y, sx = M.on ? M.x * W : W * (0.5 + Math.sin(t * 0.23) * 0.32), sy = M.on ? M.y * H : H * (0.45 + Math.cos(t * 0.17) * 0.25), R = Math.max(W, H) * 0.42;
+        S.sx = S.sx == null ? sx : S.sx + (sx - S.sx) * 0.08; S.sy = S.sy == null ? sy : S.sy + (sy - S.sy) * 0.08;
+        g.lineWidth = Math.max(1, D);
+        g.strokeStyle = RGBA(ink, dark ? 0.06 : 0.05); g.beginPath();
+        for (x = (W / 2) % step; x < W; x += step) { g.moveTo(x, 0); g.lineTo(x, H); }
+        for (y = (H / 2) % step; y < H; y += step) { g.moveTo(0, y); g.lineTo(W, y); }
+        g.stroke();
+        var lit = g.createRadialGradient(S.sx, S.sy, 0, S.sx, S.sy, R); lit.addColorStop(0, RGBA(c1, dark ? 0.75 : 0.6)); lit.addColorStop(0.5, RGBA(c2, dark ? 0.25 : 0.18)); lit.addColorStop(1, RGBA(c2, 0));
+        g.strokeStyle = lit; g.beginPath();
+        for (x = (W / 2) % step; x < W; x += step) { g.moveTo(x, 0); g.lineTo(x, H); }
+        for (y = (H / 2) % step; y < H; y += step) { g.moveTo(0, y); g.lineTo(W, y); }
+        g.stroke();
+        var glow = g.createRadialGradient(S.sx, S.sy, 0, S.sx, S.sy, R * 0.8); glow.addColorStop(0, RGBA(c1, dark ? 0.14 : 0.1)); glow.addColorStop(1, RGBA(c1, 0));
+        g.fillStyle = glow; g.fillRect(0, 0, W, H);
+        // a few crossings light up and fade, one after another
+        for (var k = 0; k < 6; k++) { var ph = (t * 0.35 + k / 6) % 1, cx = Math.floor(h2(k, Math.floor(t * 0.35 + k / 6)) * W / step) * step + (W / 2) % step, cy = Math.floor(h2(k + 9, Math.floor(t * 0.35 + k / 6)) * H / step) * step + (H / 2) % step;
+          g.fillStyle = RGBA(c2, (Math.sin(ph * Math.PI) * (dark ? 0.7 : 0.55)).toFixed(3)); g.fillRect(cx - 2 * D, cy - 2 * D, 4 * D, 4 * D); }
+      },
+      // ---- Light beams: thin beams of light sliding down faint guide lines, each with a soft glowing head
+      beams: function (t) {
+        g.clearRect(0, 0, W, H);
+        var n = Math.max(6, Math.min(14, Math.round(W / (D * 110)))), i;
+        for (i = 0; i < n; i++) {
+          var x = (i + 0.5) / n * W + Math.sin(i * 2.3) * W / n * 0.25;
+          g.fillStyle = RGBA(ink, dark ? 0.05 : 0.045); g.fillRect(x, 0, Math.max(1, D), H);
+          var sp = 0.12 + h2(i, 71) * 0.14, ph = ((t * sp + h2(i, 72)) % 1.4) - 0.2, y = ph * H, len = H * (0.18 + h2(i, 73) * 0.22), col = i % 2 ? c1 : c2;
+          var gr = g.createLinearGradient(0, y - len, 0, y); gr.addColorStop(0, RGBA(col, 0)); gr.addColorStop(1, RGBA(col, dark ? 0.95 : 0.8));
+          g.fillStyle = gr; g.fillRect(x - D, y - len, 3 * D, len);
+          var hd = g.createRadialGradient(x, y, 0, x, y, 26 * D); hd.addColorStop(0, RGBA(col, dark ? 0.55 : 0.4)); hd.addColorStop(1, RGBA(col, 0));
+          g.fillStyle = hd; g.fillRect(x - 26 * D, y - 26 * D, 52 * D, 52 * D);
+        }
+      },
+      // ---- Meteor shower: bright streaks crossing on a slant, each with a fading tail, on a faint field of stars
+      meteors: function (t) {
+        g.clearRect(0, 0, W, H);
+        var i, ns = Math.max(40, Math.min(160, Math.round(W * H / (D * D) / 9000)));
+        for (i = 0; i < ns; i++) { var tw = 0.3 + 0.7 * Math.abs(Math.sin(t * (0.4 + h2(i, 52)) + i)); g.fillStyle = RGBA(ink, ((dark ? 0.35 : 0.22) * tw).toFixed(3)); g.fillRect(h2(i, 50) * W, h2(i, 51) * H, Math.max(1, D * 1.2), Math.max(1, D * 1.2)); }
+        var n = 9, ang = 0.62, dx = Math.cos(ang), dy = Math.sin(ang);
+        g.lineCap = "round";
+        for (i = 0; i < n; i++) {
+          var cyc = 3.2 + h2(i, 61) * 4, ph = ((t + h2(i, 62) * cyc) % cyc) / cyc; if (ph > 0.55) continue;
+          var p = ph / 0.55, sx = (h2(i, 63) * 1.3 - 0.15) * W, sy = -H * 0.1 + h2(i, 64) * H * 0.4, dist = Math.hypot(W, H) * 0.7, x = sx + dx * dist * p, y = sy + dy * dist * p, len = (120 + h2(i, 65) * 160) * D, col = i % 2 ? c1 : c2;
+          var gr = g.createLinearGradient(x - dx * len, y - dy * len, x, y); gr.addColorStop(0, RGBA(col, 0)); gr.addColorStop(1, RGBA(dark ? MIX(col, [255, 255, 255], 0.5) : col, (0.9 * Math.sin(p * Math.PI)).toFixed(3)));
+          g.strokeStyle = gr; g.lineWidth = Math.max(1, D * (dark ? 1.6 : 2.2)); g.beginPath(); g.moveTo(x - dx * len, y - dy * len); g.lineTo(x, y); g.stroke();
+          g.fillStyle = RGBA(dark ? [255, 255, 255] : col, (0.9 * Math.sin(p * Math.PI)).toFixed(3)); g.beginPath(); g.arc(x, y, 1.6 * D, 0, 6.2832); g.fill();
+        }
+      },
+      // ---- Glowing edges: a soft band of colour running round the edges and turning slowly, like a device listening
+      edgeglow: function (t) {
+        g.clearRect(0, 0, W, H);
+        var pal = PALETTE(c1, c2), a = t * 0.5, cx = W / 2, cy = H / 2, gr;
+        if (g.createConicGradient) { gr = g.createConicGradient(a, cx, cy); for (var i = 0; i <= 6; i++) gr.addColorStop(i / 6, RGBA(pal[i % pal.length], 1)); }
+        else { gr = g.createLinearGradient(cx + Math.cos(a) * W, cy + Math.sin(a) * H, cx - Math.cos(a) * W, cy - Math.sin(a) * H); gr.addColorStop(0, RGBA(c1, 1)); gr.addColorStop(0.5, RGBA(c2, 1)); gr.addColorStop(1, RGBA(c1, 1)); }
+        var breathe = 1 + Math.sin(t * 0.9) * 0.18;
+        [[46, 0.22], [22, 0.45], [7, 0.9]].forEach(function (b) { g.strokeStyle = gr; g.globalAlpha = b[1] * (dark ? 1 : 0.8); g.lineWidth = b[0] * D * breathe; var m = b[0] * D * breathe / 2 - 2 * D; g.beginPath(); if (g.roundRect) g.roundRect(m, m, W - 2 * m, H - 2 * m, 28 * D); else g.rect(m, m, W - 2 * m, H - 2 * m); g.stroke(); });
+        g.globalAlpha = 1;
+        var inner = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.6); inner.addColorStop(0, RGBA(c1, dark ? 0.07 : 0.05)); inner.addColorStop(1, RGBA(c1, 0)); g.fillStyle = inner; g.fillRect(0, 0, W, H);
+      },
+      // ---- Morphing blob: one large organic shape that slowly changes form and turns, filled with a shifting gradient
+      blob: function (t) {
+        g.clearRect(0, 0, W, H);
+        var cx = W * (0.62 + Math.sin(t * 0.07) * 0.08), cy = H * (0.5 + Math.cos(t * 0.06) * 0.08), R = Math.min(W, H) * 0.34, N = 96, i, pts = [];
+        for (i = 0; i < N; i++) { var a = i / N * 6.2832, r = R * (0.82 + 0.3 * fbm(Math.cos(a) * 1.3 + t * 0.12, Math.sin(a) * 1.3 + t * 0.09)); pts.push([cx + Math.cos(a + t * 0.05) * r, cy + Math.sin(a + t * 0.05) * r]); }
+        var gr = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R); gr.addColorStop(0, RGBA(c1, dark ? 0.6 : 0.38)); gr.addColorStop(0.5 + Math.sin(t * 0.3) * 0.2, RGBA(SPIN(MIX(c1, c2, 0.5), 40), dark ? 0.5 : 0.3)); gr.addColorStop(1, RGBA(c2, dark ? 0.6 : 0.38));
+        g.beginPath(); for (i = 0; i <= N; i++) { var p0 = pts[i % N], p1 = pts[(i + 1) % N], mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2; if (!i) g.moveTo(mx, my); else g.quadraticCurveTo(p0[0], p0[1], mx, my); }
+        g.closePath(); g.fillStyle = gr; g.fill();
+        
       },
       // sheets of fine lines that roll like silk; they lift toward the pointer
       silk: function (t) {
@@ -1909,31 +1999,52 @@
     if (m) { v = m[1].split(/[,\/ ]+/).filter(Boolean).map(parseFloat); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; }
     m = /color\(srgb\s+([^)]+)\)/.exec(c); if (m) { v = m[1].split(/[\s\/]+/).filter(Boolean).map(parseFloat); return { r: v[0] * 255, g: v[1] * 255, b: v[2] * 255, a: v.length > 3 ? v[3] : 1 }; }
     return null; }
-  var cg = { t: 0, off: false, mo: null, busy: false };
-  function contrastSoon(delay) { if (cg.off) return; clearTimeout(cg.t); cg.t = setTimeout(function () { var run = function () { try { contrastGuard(); } catch (e) { /* the text keeps the theme's colours */ } }; if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 900 }); else run(); }, delay == null ? 250 : delay); }
+  var cg = { t: 0, t2: 0, t3: 0, off: false, mo: null, busy: false };
+  // Run once things settle, and twice more a little later (fonts, late pictures, a hero graphic that sizes itself and a page
+  // that draws in steps change what the text sits on).
+  function contrastSoon(delay) {
+    if (cg.off) return; clearTimeout(cg.t); clearTimeout(cg.t2); clearTimeout(cg.t3);
+    var run = function () { var go = function () { try { contrastGuard(); } catch (e) { /* the text keeps the theme's colours */ } finally { var h = document.getElementById("fx-cg-hold"); if (h) h.remove(); cg.busy = false; } }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 900 }); else go(); };
+    cg.t = setTimeout(function () { run(); cg.t2 = setTimeout(run, 900); cg.t3 = setTimeout(run, 2600); }, delay == null ? 250 : delay);
+  }
   function contrastGuard() {
     if (cg.off || !document.body) return;
     cg.busy = true;
+    // colours are read as they end, not halfway through a change of theme or skin (transitions are held off while reading)
+    var hold = document.createElement("style"); hold.id = "fx-cg-hold"; hold.textContent = "*,*::before,*::after{transition:none!important}"; document.head.appendChild(hold);
     // what an earlier pass changed is put back first: the colours may have changed since
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fx-cs]"), function (e) { var o = e.getAttribute("data-fx-cs"); if (o === "-") e.style.removeProperty("text-shadow"); else e.style.setProperty("text-shadow", o); e.removeAttribute("data-fx-cs"); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-fx-cf]"), function (e) { var o = e.getAttribute("data-fx-cf"); if (o === "-") e.style.removeProperty("color"); else { var bits = o.split("|"); e.style.setProperty("color", bits[0], bits[1] || ""); } e.removeAttribute("data-fx-cf"); });
     var parse = cssRgb;
     var lum = function (c) { var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
     var ratio = function (a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
     var info = new Map();
-    var of = function (e) { var x = info.get(e); if (x) return x; var cs = getComputedStyle(e); x = { img: !!(cs.backgroundImage && cs.backgroundImage !== "none"), bg: parse(cs.backgroundColor), covers: null, pseudo: false, filter: cs.filter !== "none" || cs.mixBlendMode !== "normal" };
-      for (var ps = 0; ps < 2; ps++) { var pc = getComputedStyle(e, ps ? "::after" : "::before"); if (pc && pc.content && pc.content !== "none" && (pc.position === "absolute" || pc.position === "fixed") && !(parseFloat(pc.height) < 16 || parseFloat(pc.width) < 16) && ((pc.backgroundImage && pc.backgroundImage !== "none") || ((parse(pc.backgroundColor) || { a: 0 }).a > 0.05))) x.pseudo = true; }
+    // A gradient of plain colours (a button's sheen, a two-tone band) counts as the average of its colours; a picture does not.
+    var gradBg = function (bi) { if (!/gradient\(/.test(bi) || /url\(/.test(bi)) return null; var cs2 = bi.match(/rgba?\([^)]+\)|color\(srgb[^)]+\)/g) || [], n2 = 0, s2 = { r: 0, g: 0, b: 0 };
+      cs2.forEach(function (v) { var c2 = parse(v); if (c2 && c2.a > 0.6) { s2.r += c2.r; s2.g += c2.g; s2.b += c2.b; n2++; } }); return n2 && n2 === cs2.length ? { r: s2.r / n2, g: s2.g / n2, b: s2.b / n2, a: 1 } : null; };
+    var of = function (e) { var x = info.get(e); if (x) return x; var cs = getComputedStyle(e), sized = /^(auto|auto auto|100% 100%|cover)$/.test(cs.backgroundSize) || /,/.test(cs.backgroundSize), bi = cs.backgroundImage && cs.backgroundImage !== "none" ? cs.backgroundImage : "", gb = bi ? gradBg(bi) : null;
+      // Gradients only (no picture): drawn full size they are the backdrop (their average colour); a pattern, a thin underline
+      // or a see-through wash over a plain colour is decoration, and the plain colour is what the text sits on.
+      if (bi && /gradient\(/.test(bi) && !/url\(/.test(bi) && (!gb || !sized)) { bi = ""; gb = null; } x = { img: !!bi && !gb, bg: gb || parse(cs.backgroundColor), covers: null, pseudo: false, filter: cs.filter !== "none" || cs.mixBlendMode !== "normal" };
+      // a laid-over ::before / ::after counts only when it is seen and covers most of the element (a corner glow, a stripe or a
+      // hover shine that is hidden does not change what the text sits on)
+      var er = e.getBoundingClientRect();
+      for (var ps = 0; ps < 2; ps++) { var pc = getComputedStyle(e, ps ? "::after" : "::before"); if (pc && pc.content && pc.content !== "none" && (pc.position === "absolute" || pc.position === "fixed") && +pc.opacity > 0.15 && pc.visibility !== "hidden" && parseFloat(pc.height) >= Math.max(16, er.height * 0.6) && parseFloat(pc.width) >= Math.max(16, er.width * 0.6) && ((pc.backgroundImage && pc.backgroundImage !== "none") || ((parse(pc.backgroundColor) || { a: 0 }).a > 0.05))) x.pseudo = true; }
       info.set(e, x); return x; };
     // pictures, videos and laid-over blocks inside an element, read once
     var covers = function (e) { var x = of(e); if (x.covers) return x.covers; var out = [];
       Array.prototype.forEach.call(e.querySelectorAll("img,video,canvas,iframe,picture"), function (m) { var r = m.getBoundingClientRect(); if (r.width > 40 && r.height > 20) out.push({ n: m, r: r }); });
-      for (var i = 0; i < e.children.length && i < 30; i++) { var ch = e.children[i], cc = getComputedStyle(ch); if ((cc.position === "absolute" || cc.position === "fixed") && cc.display !== "none") { var r2 = ch.getBoundingClientRect(); if (r2.width > 40 && r2.height > 20) out.push({ n: ch, r: r2 }); } }
+      for (var i = 0; i < e.children.length && i < 30; i++) { var ch = e.children[i], cc = getComputedStyle(ch); if ((cc.position === "absolute" || cc.position === "fixed") && cc.display !== "none" && !ch.matches("#site-consent,#site-consent-open,#sf-ribbon,#sf-deco,.fx-skip")) { /* a cookie window or a greeting floats over the page for a moment: the text is judged as it will be seen */ var r2 = ch.getBoundingClientRect(); if (r2.width > 40 && r2.height > 20) out.push({ n: ch, r: r2 }); } }
       x.covers = out; return out; };
-    var behind = function (el) { var q = el.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+    var behind = function (el) { var q = el.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2, see = [];
       for (var e = el; e && e.nodeType === 1; e = e.parentElement) { var x = of(e); if (x.img || x.filter) return null;
         if (e !== el) { if (x.pseudo) return null; var cv = covers(e); for (var i = 0; i < cv.length; i++) { var c = cv[i]; if (c.n === el || c.n.contains(el)) continue; if (cx >= c.r.left && cx <= c.r.right && cy >= c.r.top && cy <= c.r.bottom) return null; } }
         if (e.getAttribute("data-sbg") && e.getAttribute("data-sbg") !== "color") return null;
-        if (x.bg && x.bg.a > 0.95) return x.bg; if (x.bg && x.bg.a > 0.05) return null; }
-      return parse(getComputedStyle(document.documentElement).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 }; };
+        if (x.bg && x.bg.a > 0.95) return blend(x.bg); if (x.bg && x.bg.a > 0.05) see.push(x.bg); }
+      return blend(parse(getComputedStyle(document.documentElement).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 });
+      // see-through layers (a frosted menu bar, a tinted card) laid over the solid colour found under them
+      function blend(base) { var c = { r: base.r, g: base.g, b: base.b, a: 1 }; for (var k = see.length - 1; k >= 0; k--) { var t = see[k]; c = { r: t.r * t.a + c.r * (1 - t.a), g: t.g * t.a + c.g * (1 - t.a), b: t.b * t.a + c.b * (1 - t.a), a: 1 }; } return c; } };
+    var strongShadow = function (ts) { var m = ts.match(/rgba?\([^)]+\)/g) || []; for (var q = 0; q < m.length; q++) { var c = parse(m[q]); if (c && c.a >= 0.6) return true; } return false; };
     var probe = document.createElement("i"); probe.style.display = "none";
     var colOf = function (v, where) { if (!v) return null; probe.style.color = ""; probe.style.color = v; if (!probe.style.color) return null; where.appendChild(probe); var c = parse(getComputedStyle(probe).color); probe.remove(); return c; };
     var list = document.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,a,button,label,span,td,th,small,summary,blockquote,figcaption,dt,dd,b,strong,em,i,div");
@@ -1941,15 +2052,18 @@
     for (var i = 0; i < list.length && n < 4000; i++) {
       var el = list[i];
       var own = false; for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /[\p{L}\p{N}]/u.test(c.nodeValue)) { own = true; break; } if (!own) continue;
-      if (el.closest(".fx-skip,.sbg,[aria-hidden=true],#site-consent,#site-code-bar,.hg,[data-no-contrast],svg,[contenteditable=true]")) continue;
+      if (el.closest(".fx-skip,.sbg,#site-consent,#site-code-bar,.hg-tl-in,[data-no-contrast],[data-ink],svg,[contenteditable=true],html[data-product=overlay] .pcard,.cat")) continue; /* (words laid over a photo keep their own light colour: a photo can't be read as a background) */ /* a colour the owner picked for this text (its A button) is theirs to keep */ /* text hidden from screen readers (a page behind an open cookie window, a ticker's copy) is still seen */
       if (!el.getClientRects().length) continue; n++;
       var cs = getComputedStyle(el); if (cs.visibility === "hidden") continue;
       var fg = parse(cs.color); if (!fg || fg.a < 0.5 || (cs.webkitTextFillColor && /rgba?\([^)]*,\s*0\)|transparent/.test(cs.webkitTextFillColor)) || cs.backgroundClip === "text" || cs.webkitBackgroundClip === "text") continue;
-      if (cs.textShadow && cs.textShadow !== "none" && /\d+px\s+\d+px\s+(1[0-9]|[2-9]\d)px/.test(cs.textShadow)) continue;
+      // A strong glow or shadow keeps light text readable on its own (words over a photo); a faint halo does not.
+      if (cs.textShadow && cs.textShadow !== "none" && /\d+px\s+\d+px\s+(1[0-9]|[2-9]\d)px/.test(cs.textShadow) && strongShadow(cs.textShadow)) continue;
       var bg = behind(el); if (!bg) continue;
       var lf = lum(fg), lb = lum(bg), size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.5 && parseInt(cs.fontWeight, 10) >= 700);
-      // only text that has all but disappeared: a muted accent label (an orange at 2.8:1, say) is the theme's own choice
-      if (ratio(lf, lb) >= (big ? 2.1 : 2.4)) continue;
+      // Buttons, chips and badges must read clearly (3:1, large or small); other text is changed only when it has all but
+      // disappeared: a muted accent label (an orange at 2.8:1, say) is the theme's own choice.
+      var press = !!el.closest("a.btn,button,.btn,[role=button],.chip,.badge,.tag,.pill,.cta,.sc-b,.sm-btn");
+      if (ratio(lf, lb) >= (press ? 3 : big ? 2.1 : 2.4)) continue;
       // light or dark text: the theme's own text or background colour when it reads well, else near-black or white
       var best = null, cands = [cs.getPropertyValue("--text").trim(), cs.getPropertyValue("--bg").trim(), cs.getPropertyValue("--on-deep").trim(), "#14161a", "#ffffff"];
       for (var j = 0; j < cands.length; j++) { var cc = colOf(cands[j], el.parentElement || document.body); if (!cc) continue; var r = ratio(lum(cc), lb); if (r >= 4.5) { best = "rgb(" + cc.r + "," + cc.g + "," + cc.b + ")"; break; } }
@@ -1957,13 +2071,17 @@
       fixes.push([el, best]);
     }
     // written all at once, after reading, so the page is laid out only once
-    fixes.forEach(function (f) { var e = f[0], o = e.style.getPropertyValue("color"); e.setAttribute("data-fx-cf", o ? o + "|" + e.style.getPropertyPriority("color") : "-"); e.style.setProperty("color", f[1], "important"); });
+    fixes.forEach(function (f) { var e = f[0], o = e.style.getPropertyValue("color"); e.setAttribute("data-fx-cf", o ? o + "|" + e.style.getPropertyPriority("color") : "-"); e.style.setProperty("color", f[1], "important");
+      // a light-text halo would smudge the new dark text: it goes too, and comes back with the colour
+      if (f[1] === "#14161a" || /^rgb\((\d+),(\d+),(\d+)\)$/.test(f[1]) && lum(parse(f[1])) < 0.2) { if (getComputedStyle(e).textShadow !== "none") { e.setAttribute("data-fx-cs", e.style.getPropertyValue("text-shadow") || "-"); e.style.setProperty("text-shadow", "none", "important"); } } });
+    if (fixes.length) void getComputedStyle(fixes[0][0]).color; // the new colours are taken in while transitions are held, so nothing fades or flickers
+    hold.remove();
     cg.busy = false;
     if (!cg.mo && "MutationObserver" in window) {
       // content drawn later (a gallery from the database, reviews, a language change) and a switch to dark mode
       cg.mo = new MutationObserver(function (recs) { if (cg.busy) return; var onlyText = function (l) { for (var q = 0; q < l.length; q++) if (l[q].nodeType === 1) return false; return true; }; for (var k = 0; k < recs.length; k++) { var t = recs[k].target; if (recs[k].type === "childList" && onlyText(recs[k].addedNodes) && onlyText(recs[k].removedNodes)) continue; if (recs[k].type === "attributes" ? t === document.documentElement : !(t.closest && t.closest(".fx-skip,.sbg,.hg,canvas"))) { contrastSoon(400); return; } } });
       cg.mo.observe(document.body, { childList: true, subtree: true });
-      cg.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-mode", "data-theme", "data-dark", "style"] });
+      cg.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-mode", "data-theme", "data-dark", "data-look", "data-skin", "data-buttons", "data-cards", "style"] });
       addEventListener("resize", function () { contrastSoon(600); });
     }
   }
@@ -2310,7 +2428,17 @@
     for (var j = 0; j < w.length; j++) if (/^\d+$/.test(w[j])) {
       var pct = Math.max(50, Math.min(300, +w[j])); if (pct === 100) continue;
       var base = el.getAttribute("data-fx-size"); if (!base) { var cs = getComputedStyle(el), ps = el.parentElement ? getComputedStyle(el.parentElement) : cs; base = String((parseFloat(cs.fontSize) || 16) / (parseFloat(ps.fontSize) || 16)); el.setAttribute("data-fx-size", base); }
-      el.style.setProperty("font-size", (+base * pct / 100).toFixed(3) + "em", "important");
+      // a larger size grows less on tablets and phones (and never wider than the screen allows), so big words still fit there
+      var big = +base * pct / 100, tab = +base * (pct > 100 ? 100 + (pct - 100) * 0.7 : pct) / 100, mob = +base * (pct > 100 ? 100 + (pct - 100) * 0.42 : pct) / 100;
+      el.style.setProperty("--fx-fs", big.toFixed(3) + "em"); el.style.setProperty("--fx-fs-t", tab.toFixed(3) + "em"); el.style.setProperty("--fx-fs-m", mob.toFixed(3) + "em");
+      el.style.setProperty("font-size", "var(--fx-fs-now,var(--fx-fs))", "important");
+      if (!document.getElementById("fx-fs-css")) { var fs = document.createElement("style"); fs.id = "fx-fs-css";
+        // the size slides smoothly between its phone size and its full size with the screen (--fx-k: 0 on a small phone, 1 on a
+        // desktop; a short, wide screen counts as small too), so it suits every width and shape, not three fixed steps
+        fs.textContent = "[data-fx-size]{--fx-fs-now:calc(var(--fx-fs-m) + (var(--fx-fs) - var(--fx-fs-m)) * var(--fx-k,1));overflow-wrap:break-word;max-width:100%}@media (max-width:600px){[data-fx-size]{--fx-fs-now:min(calc(var(--fx-fs-m) + (var(--fx-fs) - var(--fx-fs-m)) * var(--fx-k,0)),13vw)}}";
+        var fxK = function () { var w = Math.max(0, Math.min(1, (innerWidth - 380) / 900)), h = Math.max(0, Math.min(1, (innerHeight - 420) / 380)); document.documentElement.style.setProperty("--fx-k", Math.min(w, h).toFixed(3)); };
+        fxK(); addEventListener("resize", fxK);
+        (document.head || document.documentElement).appendChild(fs); }
     }
     el.setAttribute("data-fx", f);
   }

@@ -1,13 +1,13 @@
 {
   "template": "portfolio",
   "name": "Prakash Lal",
-  "version": 76,
+  "version": 78,
   "admin": "studio.html",
-  "exportedAt": "2026-12-04T15:24:49.335Z",
+  "exportedAt": "2026-12-07T15:00:36.831Z",
   "generator": "Site Studio",
   "studioBuild": {
-    "id": "957068a",
-    "at": "2026-12-04T15:15:27.586Z"
+    "id": "f2a9f8a",
+    "at": "2026-12-07T14:45:29.256Z"
   },
   "badge": "1qt9bdp",
   "menu": {
@@ -98,5 +98,5 @@
     ]
   },
   "menuV": "zlmmg9",
-  "pdV": "1bfa5v"
+  "pdV": "1qwpsda"
 }

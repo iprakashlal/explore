@@ -1224,7 +1224,7 @@
   ], function (c, h) {
     var host = (c.brand.logoText || "me").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "me";
     var cmds = ["whoami", "about"].concat(on(c, "work") ? ["work"] : [], c.projects.items.length && on(c, "projects") ? ["projects"] : [], on(c, "skills") ? ["skills"] : [], on(c, "contact") ? ["contact"] : [], ["help", "clear"]);
-    return kxNav(c, h) + '<main id="top"><section class="kxc-hero"><div style="width:min(100%,940px)"><div class="kxc-win" role="region" aria-label="' + h.esc((h.lab && h.lab("terminal", "Terminal")) || "Terminal") + '"><div class="kxc-bar"><i></i><i></i><i></i><span>' + h.esc(host) + ' — zsh</span></div><div class="kxc-out" aria-live="polite"></div><form class="kxc-in"><span>' + h.esc(host) + ' %</span><input aria-label="' + h.esc((h.lab && h.lab("typeCommand", "Type a command")) || "Type a command") + '" autocomplete="off" spellcheck="false" placeholder="help"></form><div class="kxc-chips">' + cmds.map(function (x) { return '<button type="button" data-cmd="' + x + '">' + x + "</button>"; }).join("") + '</div></div><p class="kxc-note">' + L(h, "cliNote", "Type a command, tap one, or scroll for the plain page.") + "</p></div></section>" + kxBody(c, h, { proj: "grid" }) + "</main>";
+    return kxNav(c, h) + '<main id="top"><section class="kxc-hero"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">' + h.esc(String(((c.hero && [c.hero.firstName, c.hero.lastName].filter(Boolean).join(" ")) || c.brand.logoText || "")).replace(/<[^>]*>/g, "")) + '</h1><div style="width:min(100%,940px)"><div class="kxc-win" role="region" aria-label="' + h.esc((h.lab && h.lab("terminal", "Terminal")) || "Terminal") + '"><div class="kxc-bar"><i></i><i></i><i></i><span>' + h.esc(host) + ' — zsh</span></div><div class="kxc-out" aria-live="polite"></div><form class="kxc-in"><span>' + h.esc(host) + ' %</span><input aria-label="' + h.esc((h.lab && h.lab("typeCommand", "Type a command")) || "Type a command") + '" autocomplete="off" spellcheck="false" placeholder="help"></form><div class="kxc-chips">' + cmds.map(function (x) { return '<button type="button" data-cmd="' + x + '">' + x + "</button>"; }).join("") + '</div></div><p class="kxc-note">' + L(h, "cliNote", "Type a command, tap one, or scroll for the plain page.") + "</p></div></section>" + kxBody(c, h, { proj: "grid" }) + "</main>";
   }, function (root, c, h) {
     var out = root.querySelector(".kxc-out"), form = root.querySelector(".kxc-in"), inp = form.querySelector("input"), host = form.querySelector("span").textContent, busy = 0, hist = [], hi = 0;
     var e = h.esc, strip = function (s) { return String(s || "").replace(/\*/g, ""); }, A = c.about, P = projectsOf(c);
@@ -1289,7 +1289,7 @@
     ".kxl-show{position:relative;height:100svh;min-height:560px;overflow:hidden;background:var(--deep);color:#fff}",
     ".kxl-slide{position:absolute;inset:0;display:flex;visibility:hidden}",
     ".kxl-slide.on{visibility:visible;z-index:2}.kxl-slide.was{visibility:visible;z-index:1}",
-    ".kxl-strip{flex:1;height:100%;background-color:var(--surface);background-size:calc(100% * var(--n)) 100%;background-position:calc(var(--i) * 100% / (var(--n) - 1)) 50%;transform:translateY(100%);transition:transform .9s cubic-bezier(.7,0,.2,1);transition-delay:calc(var(--i) * 70ms)}",
+    ".kxl-strip{flex:1;height:100%;background-color:var(--deep);background-size:calc(100% * var(--n)) 100%;background-position:calc(var(--i) * 100% / (var(--n) - 1)) 50%;transform:translateY(100%);transition:transform .9s cubic-bezier(.7,0,.2,1);transition-delay:calc(var(--i) * 70ms)}",
     ".kxl-slide.on .kxl-strip{transform:none}.kxl-slide.was .kxl-strip{transform:none}",
     ".kxl-show::after{content:'';position:absolute;inset:0;z-index:3;background:linear-gradient(90deg,rgba(0,0,0,.6),transparent 60%);pointer-events:none}",
     ".kxl-info{position:absolute;z-index:4;left:var(--pad);bottom:clamp(40px,8vw,100px);max-width:min(560px,80vw)}",
@@ -1299,14 +1299,15 @@
     ".kxl-ctl{position:absolute;z-index:4;right:var(--pad);bottom:clamp(40px,8vw,100px);display:flex;gap:10px}",
     ".kxl-ctl button{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:none;color:#fff;font-size:20px;cursor:pointer}.kxl-ctl button:hover{background:#fff;color:#000}",
     ".kxl-bar{position:absolute;z-index:4;left:0;bottom:0;height:3px;background:var(--c1);width:0}",
-    ".k-kx-slices .kx-nav{color:#fff}",
+    // white menu over the full-screen pictures: a soft shadow keeps it readable on a light one
+    ".k-kx-slices .kx-nav{color:#fff}.k-kx-slices .kx-nav :is(a,.kx-logo){text-shadow:0 1px 2px rgba(0,0,0,.5),0 0 18px rgba(0,0,0,.4)}.k-kx-slices .kx-nav .kx-cta{text-shadow:none}",
     "@media(prefers-reduced-motion:reduce){.kxl-strip{transition:none}}",
     "@media(max-width:640px){.kxl-ctl{bottom:auto;top:84px}}",
   ], function (c, h) {
     var H = c.hero, P = projectsOf(c), N = 6;
     var sl = [{ t: name(c), b: H.role, img: h.heroPic || h.photo("slices-0", 2000), k: H.eyebrow, h1: 1 }].concat(P.map(function (p, i) { return { t: p.title, b: p.body, img: p.image ? h.imgUrl(p.image) : h.photo(i + 1, 2000), k: (p.tags || []).join(", ") }; }));
     return kxNav(c, h) + '<main id="top"><section class="kxl-show" aria-roledescription="carousel" aria-label="' + h.esc(name(c)) + '">' + sl.map(function (s, i) {
-      var strips = ""; for (var j = 0; j < N; j++) strips += '<span class="kxl-strip" style="--i:' + j + ";--n:" + N + ";background-image:url('" + h.esc(s.img) + "')\"></span>";
+      var strips = ""; for (var j = 0; j < N; j++) strips += '<span class="kxl-strip" style="--i:' + j + ";--n:" + N + (s.img ? ";background-image:url('" + h.esc(s.img) + "')" : "") + '"></span>';
       return '<div class="kxl-slide' + (i ? "" : " on") + '" data-i="' + i + '" aria-hidden="' + (i ? "true" : "false") + '">' + strips + "</div>";
     }).join("") + '<div class="kxl-info" aria-live="polite"></div><div class="kxl-ctl"><button type="button" data-d="-1" aria-label="' + h.esc((h.lab && h.lab("prev", "Previous")) || "Previous") + '">←</button><button type="button" data-d="1" aria-label="' + h.esc((h.lab && h.lab("next", "Next")) || "Next") + '">→</button></div><span class="kxl-bar"></span></section>' + kxBody(c, h, { proj: "alt" }) + "</main>";
   }, function (root, c, h) {
@@ -1369,6 +1370,189 @@
     tick(); tm = setInterval(tick, 15000);
     root.querySelectorAll(".kxb-t").forEach(function (t) { t.addEventListener("pointermove", function (e) { var r = t.getBoundingClientRect(); t.style.setProperty("--mx", e.clientX - r.left + "px"); t.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true, signal: h.signal }); });
     return function () { clearInterval(tm); };
+  });
+
+  /** Plain words of a field (no tags, no *emphasis* marks); the job title and the place from "Title · Place". */
+  function kxPlain(v) { return String(v || "").replace(/<[^>]*>/g, "").replace(/\*/g, "").trim(); }
+  function kxTitle(c) { return kxPlain(c.hero.eyebrow).split(/\s+[·|•]\s+/)[0] || name(c); }
+  function kxPlace(c) { return kxPlain(c.hero.eyebrow).split(/\s+[·|•]\s+/).slice(1).join(" · "); }
+  /** A page layout's own settings (Theme & layout → “This layout's own settings”, content.kx); each layout reads what it uses. */
+  function kxOpt(c) { return c.kx || {}; }
+  var KX_HEX = /^#[0-9a-f]{6}$/i;
+  /** The colour choices a visitor can switch between: the layout's own list when it has well-formed ones, otherwise `def`. */
+  function kxTones(list, keys, def) { var own = (list || []).filter(function (t) { return t && keys.every(function (k) { return KX_HEX.test(t[k] || ""); }); }); return own.length ? own.map(function (t) { return [t.name || "Colour"].concat(keys.map(function (k) { return t[k]; })); }) : def; }
+  /* ---------- 8. Gravity: a drawn disc of light in deep space ---------- */
+  // A canvas of stars and thousands of points orbiting a dark centre (drawn here, no picture); the visitor picks its light.
+  kxKit("gravity", "Gravity: a turning disc of light in deep space behind your words; visitors can change its colour", [
+    ".kxg-hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#03040c radial-gradient(90% 70% at 70% 30%,#0b1030,#03040c 70%);color:#f4f6ff;padding:120px var(--pad) clamp(28px,5vw,64px)}",
+    ".kxg-cv{position:absolute;inset:0;width:100%;height:100%;display:block}",
+    ".kxg-txt{position:relative;z-index:2;max-width:980px}",
+    ".kxg-txt h1{font-family:var(--fd);font-weight:500;font-size:clamp(44px,7.4vw,112px);line-height:1;letter-spacing:-.035em;margin:0 0 22px;text-wrap:balance}",
+    ".kxg-txt p{font-size:clamp(17px,1.5vw,21px);line-height:1.6;max-width:56ch;margin:0;color:rgba(232,236,255,.78)}",
+    ".kxg-bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:clamp(28px,4vw,48px);padding-top:18px;border-top:1px solid rgba(255,255,255,.14)}",
+    ".kxg-bar span{font-size:13px;letter-spacing:.24em;color:rgba(232,236,255,.6)}.kxg-bar span b{color:#fff;font-weight:500;margin-left:14px}",
+    ".kxg-sw{display:flex;gap:12px}.kxg-sw button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);padding:3px;background:none;cursor:pointer}",
+    ".kxg-sw button i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--a) 45%,var(--b))}.kxg-sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}",
+    ".k-kx-gravity .kx-nav{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff}.k-kx-gravity .kx-nav nav a{font-size:13px;letter-spacing:.22em;text-transform:uppercase}.k-kx-gravity .kx-nav .kx-cta{border-color:rgba(255,255,255,.5)}",
+    ".k-kx-gravity .kx-skl{background:none;border:0;gap:18px}.k-kx-gravity .kx-skl li{border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--surface) 70%,transparent)}",
+  ], function (c, h) {
+    var H = c.hero, X = kxOpt(c), own = kxTones(X.tones, ["a", "b"], null), tones = own || [["Aurora", "#6fd6ff", "#3b46ff"], ["Ice", "#dff3ff", "#5d7bff"], ["Nebula", "#ff9ee6", "#7a3bff"], ["Tide", "#8dffd9", "#1f8bff"]];
+    return kxNav(c, h) + '<main id="top"><section class="kxg-hero"' + (own ? " data-own" : "") + '><canvas class="kxg-cv" aria-hidden="true"></canvas><div class="kxg-txt"><h1>' + h.rich(X.heading || H.role || name(c)) + "</h1><p>" + h.esc(X.sub || kxPlain(H.eyebrow)) + '</p></div>' +
+      '<div class="kxg-bar"><span>' + h.esc(name(c).toUpperCase()) + '<b data-tone>' + h.esc(tones[0][0].toUpperCase()) + '</b></span><div class="kxg-sw" role="group" aria-label="Colour of the light"' + (X.noPicker ? ' style="display:none"' : "") + ">" + tones.map(function (t, i) { return '<button type="button" aria-pressed="' + (i === 0) + '" aria-label="' + h.esc(t[0]) + '" data-a="' + t[1] + '" data-b="' + t[2] + '" data-n="' + h.esc(t[0]) + '" style="--a:' + t[1] + ";--b:" + t[2] + '"><i></i></button>'; }).join("") + "</div></div></section>" + kxBody(c, h, { proj: "alt" }) + "</main>";
+  }, function (root, c, h) {
+    var hero = root.querySelector(".kxg-hero"), cv = root.querySelector(".kxg-cv"), g = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1), raf = 0, t = 0, f = root.querySelector(".kxg-sw button"), A = f ? f.getAttribute("data-a") : "#6fd6ff", B = f ? f.getAttribute("data-b") : "#3b46ff";
+    var N = innerWidth < 700 ? 900 : 2200, P = [], S = [], i;
+    for (i = 0; i < N; i++) { var r = 0.22 + Math.pow(Math.random(), 1.9) * 1.25; P.push({ r: r, a: Math.random() * 6.283, s: (0.5 + Math.random()) * 0.0042 / Math.pow(r, 1.5), z: Math.random(), w: Math.random() < 0.08 ? 2 : 1 }); }
+    for (i = 0; i < 160; i++) S.push([Math.random(), Math.random(), Math.random()]);
+    function size() { var b = hero.getBoundingClientRect(); W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function hex(c, a) { var n = parseInt(c.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
+    function draw() {
+      g.clearRect(0, 0, W, H);
+      for (var k = 0; k < S.length; k++) { g.fillStyle = "rgba(255,255,255," + (0.25 + 0.5 * S[k][2] * (0.6 + 0.4 * Math.sin(t * 0.02 + k))) + ")"; g.fillRect(S[k][0] * W, S[k][1] * H, 1.2, 1.2); }
+      var cx = W * (W < 800 ? 0.78 : 0.74), cy = H * (W < 800 ? 0.26 : 0.34), R = Math.max(W * 0.34, Math.min(W, H) * 0.7), tilt = 0.36, rot = -0.42, cs = Math.cos(rot), sn = Math.sin(rot);
+      function put(p, back) {
+        var x = Math.cos(p.a) * p.r * R, y = Math.sin(p.a) * p.r * R * tilt; if ((Math.sin(p.a) < 0) !== back) return;
+        var X = cx + x * cs - y * sn, Y = cy + x * sn + y * cs, near = 1 - Math.min(1, (p.r - 0.22) / 1.1);
+        g.fillStyle = hex(near > 0.8 ? "#ffffff" : p.z > 0.5 ? A : B, 0.12 + near * 0.8); g.fillRect(X, Y, p.w * (0.8 + near), p.w * (0.8 + near));
+      }
+      for (var a = 0; a < P.length; a++) put(P[a], true);
+      var core = R * 0.2, gl = g.createRadialGradient(cx, cy, core * 0.9, cx, cy, core * 2.3); gl.addColorStop(0, hex("#ffffff", 0.85)); gl.addColorStop(0.25, hex(A, 0.5)); gl.addColorStop(1, hex(B, 0));
+      g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, core * 2.3, 0, 6.283); g.fill();
+      g.fillStyle = "#02030a"; g.beginPath(); g.arc(cx, cy, core, 0, 6.283); g.fill();
+      for (var b = 0; b < P.length; b++) put(P[b], false);
+    }
+    function loop() { t++; for (var a = 0; a < P.length; a++) P[a].a += P[a].s; draw(); raf = requestAnimationFrame(loop); }
+    // The first light is the theme's own two colours (unless the layout has colours of its own).
+    var cs = getComputedStyle(root), c1 = cs.getPropertyValue("--c1").trim(), c2 = cs.getPropertyValue("--c2").trim();
+    if (f && !hero.hasAttribute("data-own") && /^#[0-9a-f]{6}$/i.test(c1) && /^#[0-9a-f]{6}$/i.test(c2)) { A = c1; B = c2; f.setAttribute("data-a", c1); f.setAttribute("data-b", c2); f.setAttribute("data-n", "Theme"); f.setAttribute("aria-label", "Theme"); f.style.setProperty("--a", c1); f.style.setProperty("--b", c2); var tn = root.querySelector("[data-tone]"); if (tn) tn.textContent = "THEME"; }
+    size(); draw();
+    var ro = "ResizeObserver" in window ? new ResizeObserver(function () { size(); draw(); }) : null; if (ro) ro.observe(hero);
+    root.querySelectorAll(".kxg-sw button").forEach(function (bt) { bt.addEventListener("click", function () { A = bt.getAttribute("data-a"); B = bt.getAttribute("data-b"); root.querySelectorAll(".kxg-sw button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === bt)); }); var n = root.querySelector("[data-tone]"); if (n) n.textContent = bt.getAttribute("data-n").toUpperCase(); draw(); }); });
+    var io = function () {};
+    if (h.motion) { raf = requestAnimationFrame(loop); io = inView([hero], function (el, vis) { if (vis && !raf) raf = requestAnimationFrame(loop); else if (!vis) { cancelAnimationFrame(raf); raf = 0; } }, { threshold: 0 }); }
+    return function () { cancelAnimationFrame(raf); io(); if (ro) ro.disconnect(); };
+  });
+
+  /* ---------- 9. Colour wash: soft pools of colour drifting behind big type ---------- */
+  kxKit("wash", "Colour wash: soft pools of colour drift behind very large type; visitors can change the colours", [
+    ".kxw-hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:var(--bg);padding:120px var(--pad) clamp(28px,5vw,60px);isolation:isolate}",
+    ".kxw-wash{position:absolute;inset:-12%;z-index:-1;filter:blur(clamp(36px,6vw,90px)) saturate(1.25);opacity:.95}",
+    ".kxw-wash i{position:absolute;border-radius:50%;width:46%;aspect-ratio:1;background:var(--k);mix-blend-mode:var(--kxw-blend,multiply);animation:kxwDrift var(--d,26s) ease-in-out infinite alternate;will-change:transform}",
+    "@keyframes kxwDrift{0%{transform:translate3d(0,0,0) scale(1) rotate(0)}50%{transform:translate3d(var(--x,12%),var(--y,-10%),0) scale(1.25,.85) rotate(40deg)}100%{transform:translate3d(calc(var(--x,12%)*-1),calc(var(--y,-10%)*-.6),0) scale(.9,1.2) rotate(-30deg)}}",
+    ".kxw-grain{position:absolute;inset:0;z-index:-1;opacity:.22;mix-blend-mode:multiply;background-image:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")}",
+    ".kxw-big{font-family:var(--fd);font-weight:500;text-transform:uppercase;font-size:clamp(52px,12.4vw,210px);line-height:.86;letter-spacing:-.045em;margin:0;display:flex;flex-direction:column}",
+    ".kxw-big span:nth-child(2){align-self:flex-end;text-align:right}",
+    ".kxw-meta{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:clamp(28px,5vw,64px)}",
+    ".kxw-meta p{margin:0;font-size:14px;letter-spacing:.16em;text-transform:uppercase;line-height:1.7;max-width:44ch}",
+    ".kxw-dots{display:flex;align-items:center;gap:14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--text) 22%,transparent);border-radius:999px;background:color-mix(in srgb,var(--bg) 60%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}",
+    ".kxw-dots button{width:26px;height:26px;border-radius:50%;border:0;background:var(--k);cursor:pointer;padding:0}.kxw-dots button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text)}",
+    ".k-kx-wash .kx-nav{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}.k-kx-wash .kx-nav nav a{font-size:14px;letter-spacing:.14em;text-transform:uppercase}.k-kx-wash .kx-logo{text-transform:uppercase;line-height:1;font-size:clamp(18px,2vw,26px);max-width:6ch;white-space:normal}",
+    ".k-kx-wash .kx-h h2{text-transform:uppercase;font-weight:500}",
+    "@media(prefers-reduced-motion:reduce){.kxw-wash i{animation:none}}",
+  ], function (c, h) {
+    var H = c.hero, X = kxOpt(c), words = (kxPlain(X.heading) || kxTitle(c)).split(/\s+/), mid = Math.ceil(words.length / 2), l1 = words.slice(0, mid).join(" "), l2 = words.slice(mid).join(" ");
+    var sets = kxTones(X.washes, ["a", "b", "c"], null) || [["Mix", "var(--c1)", "var(--c2)", "var(--c3)"], ["One", "var(--c1)", "color-mix(in srgb,var(--c1) 55%,#fff)", "color-mix(in srgb,var(--c1) 70%,#000)"], ["Two", "var(--c2)", "color-mix(in srgb,var(--c2) 55%,#fff)", "var(--c1)"], ["Three", "var(--c3)", "color-mix(in srgb,var(--c3) 55%,#fff)", "var(--c2)"]];
+    return kxNav(c, h) + '<main id="top"><section class="kxw-hero"><div class="kxw-wash" aria-hidden="true">' + [[2, 4, "a", 24, 14, -8], [44, -6, "b", 30, -12, 12], [58, 46, "c", 22, -16, -10], [8, 52, "b", 34, 18, 8], [30, 24, "a", 28, 10, 14]].map(function (b) { return '<i data-k="' + b[2] + '" style="left:' + b[0] + "%;top:" + b[1] + "%;--d:" + b[3] + "s;--x:" + b[4] + "%;--y:" + b[5] + '%"></i>'; }).join("") + '</div><div class="kxw-grain" aria-hidden="true"></div>' +
+      '<h1 class="kxw-big" aria-label="' + h.esc(words.join(" ")) + '"><span>' + h.esc(l1) + "</span>" + (l2 ? "<span>" + h.esc(l2) + "</span>" : "") + '</h1><div class="kxw-meta"><p>' + h.esc(X.sub || kxPlain(H.role) || name(c)) + (kxPlace(c) ? "<br>" + h.esc(kxPlace(c)) : "") + '</p><div class="kxw-dots" role="group" aria-label="Colours of the wash"' + (X.noPicker ? ' style="display:none"' : "") + ">" +
+      sets.map(function (s, i) { return '<button type="button" aria-pressed="' + (i === 0) + '" aria-label="' + h.esc(s[0]) + '" data-a="' + s[1] + '" data-b="' + s[2] + '" data-c="' + s[3] + '" style="--k:' + (i === 0 ? "conic-gradient(" + s[1] + "," + s[2] + "," + s[3] + "," + s[1] + ")" : s[1]) + '"></button>'; }).join("") + "</div></div></section>" + kxBody(c, h, { proj: "grid" }) + "</main>";
+  }, function (root) {
+    var blobs = root.querySelectorAll(".kxw-wash i"), wash = root.querySelector(".kxw-wash");
+    // On a dark page the colours are added as light (screen); on a light one they soak in (multiply).
+    var bg = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(root).getPropertyValue("--bg").trim()), n = bg ? parseInt(bg[1], 16) : 0xffffff;
+    if (wash && (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.4) { wash.style.setProperty("--kxw-blend", "screen"); wash.style.opacity = ".7"; var gr = root.querySelector(".kxw-grain"); if (gr) gr.style.mixBlendMode = "overlay"; }
+    function set(bt) { blobs.forEach(function (b) { b.style.setProperty("--k", bt.getAttribute("data-" + b.getAttribute("data-k"))); }); root.querySelectorAll(".kxw-dots button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === bt)); }); }
+    var first = root.querySelector(".kxw-dots button"); if (first) set(first);
+    root.querySelectorAll(".kxw-dots button").forEach(function (bt) { bt.addEventListener("click", function () { set(bt); }); });
+  });
+
+  /* ---------- 10. Mosaic: your photo built from little lit tiles ---------- */
+  kxKit("mosaic", "Mosaic: your photo built from small lit tiles that settle into place, with monospaced type", [
+    ".k-kx-mosaic{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
+    ".kxm-hero{position:relative;min-height:100svh;overflow:hidden;background:#07070a;color:#f3efe6;display:flex;flex-direction:column;justify-content:space-between;padding:110px var(--pad) clamp(26px,4vw,52px)}",
+    ".kxm-cv{position:absolute;inset:0;width:100%;height:100%;display:block}",
+    ".kxm-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(80% 70% at 50% 40%,transparent 35%,#000);mask-image:radial-gradient(80% 70% at 50% 40%,transparent 35%,#000)}",
+    ".kxm-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,7,10,.55),transparent 30%,transparent 55%,rgba(7,7,10,.9))}",
+    ".kxm-top,.kxm-bot{position:relative;z-index:2;font-family:var(--mono);text-transform:uppercase}",
+    ".kxm-top p{max-width:34ch;font-size:clamp(14px,1.25vw,17px);line-height:1.75;letter-spacing:.12em;margin:0}",
+    ".kxm-bot small{display:block;font-size:13px;letter-spacing:.2em;color:rgba(243,239,230,.7);margin-bottom:14px}",
+    ".kxm-bot h1{font-family:var(--fd);font-size:clamp(46px,10.5vw,170px);line-height:.9;letter-spacing:.02em;margin:0;text-transform:uppercase}",
+    ".kxm-bot div{display:flex;gap:28px;flex-wrap:wrap;margin-top:14px;font-size:13px;letter-spacing:.2em;color:rgba(243,239,230,.6)}",
+    ".k-kx-mosaic .kx-nav{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#f3efe6;font-family:var(--mono);text-transform:uppercase;letter-spacing:.16em;font-size:13px}.k-kx-mosaic .kx-logo{font-family:var(--mono);font-size:14px;border:1px solid currentColor;padding:8px 12px}.k-kx-mosaic .kx-cta{border-radius:0}",
+    ".k-kx-mosaic .kx-eb,.k-kx-mosaic .kx-when,.k-kx-mosaic .kx-tags li,.k-kx-mosaic .kx-stats dt{font-family:var(--mono);text-transform:uppercase;letter-spacing:.14em;font-size:12.5px}.k-kx-mosaic .kx-tags li{border-radius:0}",
+    ".k-kx-mosaic .kx-pj figure{border-radius:0;image-rendering:auto}",
+  ], function (c, h) {
+    var H = c.hero, X = kxOpt(c), img = (X.image && h.imgUrl(X.image)) || h.heroPic || h.photo("portrait", 1200);
+    return kxNav(c, h) + '<main id="top"><section class="kxm-hero" data-img="' + h.esc(img) + '" data-tile="' + (X.tile === "small" ? 7 : X.tile === "large" ? 18 : "") + '"><canvas class="kxm-cv" aria-hidden="true"></canvas><div class="kxm-grid" aria-hidden="true"></div><div class="kxm-shade" aria-hidden="true"></div>' +
+      '<div class="kxm-top"><p>' + h.esc(X.sub || kxPlain(H.role)) + '</p></div><div class="kxm-bot"><small>[ ' + h.esc(X.heading || kxTitle(c)) + " ]</small><h1>" + h.esc(name(c)) + "</h1><div>" + (kxPlace(c) ? "<span>" + h.esc(kxPlace(c)) + "</span>" : "") + "<span>" + h.esc(c.contact.footerLeft || "") + "</span></div></div></section>" + kxBody(c, h, { proj: "grid" }) + "</main>";
+  }, function (root, c, h) {
+    var hero = root.querySelector(".kxm-hero"), cv = root.querySelector(".kxm-cv"), g = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0, cells = [], cols = 0, rows = 0, sz = 0, raf = 0, t0 = 0, mx = -9, my = -9, im = new Image(), ok = false, accent = getComputedStyle(root).getPropertyValue("--c1").trim() || "#ffcf5a";
+    function tint() { var m = /^#([0-9a-f]{6})$/i.exec(accent), n = m ? parseInt(m[1], 16) : 0xffcf5a; return [n >> 16, (n >> 8) & 255, n & 255]; }
+    function sample() {
+      var b = hero.getBoundingClientRect(); W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sz = +hero.getAttribute("data-tile") || (W < 700 ? 9 : 12); if (W < 700) sz = Math.max(6, Math.round(sz * 0.75)); cols = Math.ceil(W / sz); rows = Math.ceil(H / sz); cells = [];
+      var o = document.createElement("canvas"); o.width = cols; o.height = rows; var x = o.getContext("2d"), data = null, T = tint();
+      if (ok) { try { var s = Math.max(cols / im.width, rows / im.height), w = im.width * s, hh = im.height * s; x.drawImage(im, (cols - w) / 2, (rows - hh) * 0.3, w, hh); data = x.getImageData(0, 0, cols, rows).data; } catch (e) { data = null; } }
+      for (var r = 0; r < rows; r++) for (var q = 0; q < cols; q++) {
+        var L, R = 0, G = 0, B = 0;
+        if (data) { var i = (r * cols + q) * 4; R = data[i]; G = data[i + 1]; B = data[i + 2]; L = (0.3 * R + 0.59 * G + 0.11 * B) / 255; }
+        else { var dx = (q / cols - 0.5) * 1.5, dy = (r / rows - 0.42) * 1.9, d = Math.sqrt(dx * dx + dy * dy); L = Math.max(0, 0.95 - d * 1.5) * (0.82 + 0.18 * Math.sin(q * 0.7) * Math.cos(r * 0.5)); R = T[0]; G = T[1]; B = T[2]; }
+        cells.push({ L: L, c: data ? [R * 0.75 + T[0] * 0.25, G * 0.75 + T[1] * 0.25, B * 0.75 + T[2] * 0.25] : [R, G, B], d: Math.random() * 900 + (r / rows) * 500 });
+      }
+    }
+    function draw(now) {
+      g.clearRect(0, 0, W, H); var el = now - t0, gap = sz > 10 ? 2 : 1.5;
+      for (var i = 0; i < cells.length; i++) {
+        var ce = cells[i], k = h.motion ? Math.max(0, Math.min(1, (el - ce.d) / 500)) : 1; if (k <= 0 || ce.L < 0.06) continue;
+        var q = i % cols, r = (i / cols) | 0, near = Math.max(0, 1 - Math.hypot(q * sz - mx, r * sz - my) / 150), a = Math.min(1, ce.L * 1.15 + near * 0.5) * k, s = (sz - gap) * (0.45 + 0.55 * Math.min(1, ce.L * 1.4 + near));
+        g.fillStyle = "rgba(" + (ce.c[0] | 0) + "," + (ce.c[1] | 0) + "," + (ce.c[2] | 0) + "," + a.toFixed(3) + ")"; g.fillRect(q * sz + (sz - s) / 2, r * sz + (sz - s) / 2 + (1 - k) * 10, s, s);
+      }
+    }
+    function loop(now) { draw(now); if (now - t0 < 1700 || mx > -1) raf = requestAnimationFrame(loop); else raf = 0; }
+    function go() { sample(); t0 = performance.now(); cancelAnimationFrame(raf); if (h.motion) raf = requestAnimationFrame(loop); else draw(t0 + 9999); }
+    im.crossOrigin = "anonymous"; im.onload = function () { ok = true; go(); }; im.onerror = function () { ok = false; go(); };
+    go(); var src = hero.getAttribute("data-img"); if (src) im.src = src;
+    function move(e) { var b = hero.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; if (!raf && h.motion) raf = requestAnimationFrame(loop); }
+    function out() { mx = -9; my = -9; if (!raf) draw(performance.now()); }
+    hero.addEventListener("pointermove", move, { passive: true, signal: h.signal }); hero.addEventListener("pointerleave", out, { signal: h.signal });
+    var tm = 0, ro = "ResizeObserver" in window ? new ResizeObserver(function () { clearTimeout(tm); tm = setTimeout(function () { sample(); draw(performance.now() + 9999); }, 150); }) : null; if (ro) ro.observe(hero);
+    return function () { cancelAnimationFrame(raf); clearTimeout(tm); if (ro) ro.disconnect(); };
+  });
+
+  /* ---------- 11. Desk: your site as a little desktop ---------- */
+  // Pictures pegged on a line, and a folder or note for each section: open one and it goes to that section.
+  kxKit("desk", "Desk: your work pegged on a line, and a folder for each section to open", [
+    ".k-kx-desk{--px:\"Silkscreen\",ui-monospace,Menlo,monospace}",
+    ".kxd-hero{position:relative;min-height:100svh;overflow:hidden;color:#fbeedd;background:#170806 radial-gradient(70% 60% at 50% 0,color-mix(in srgb,var(--c1) 55%,#3a0f0a),#170806 70%);padding:0 var(--pad) clamp(30px,5vw,60px);display:flex;flex-direction:column;align-items:center}",
+    ".kxd-line{position:relative;display:flex;justify-content:space-between;gap:clamp(8px,2vw,26px);width:100%;max-width:1180px;padding-top:26px;margin-bottom:clamp(26px,5vw,60px)}",
+    ".kxd-line::before{content:\"\";position:absolute;left:-4%;right:-4%;top:30px;height:1.5px;background:rgba(251,238,221,.35);border-radius:50%;transform:rotate(-.4deg)}",
+    ".kxd-pic{position:relative;flex:1;max-width:150px;background:#f6efe4;padding:6px 6px 22px;box-shadow:0 14px 26px -12px rgba(0,0,0,.7);transform:rotate(var(--t,0deg));transform-origin:50% 0;transition:transform .35s cubic-bezier(.2,.8,.2,1)}",
+    ".kxd-pic::before{content:\"\";position:absolute;left:50%;top:-14px;width:9px;height:26px;margin-left:-4.5px;background:#c79a5b;border-radius:2px;box-shadow:inset -2px 0 0 rgba(0,0,0,.18)}",
+    ".kxd-pic>*{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:linear-gradient(135deg,var(--c1),var(--c2))}.kxd-pic:nth-child(2n)>*{background:linear-gradient(200deg,var(--c2),var(--c3))}.kxd-pic:nth-child(3n)>*{background:linear-gradient(40deg,var(--c3),var(--c1))}.kxd-pic:hover{transform:rotate(0) translateY(6px) scale(1.06);z-index:2}",
+    ".kxd-me{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin-bottom:clamp(26px,4vw,48px)}",
+    ".kxd-av{width:92px;height:92px;border-radius:24px;background:#f6efe4;color:#170806;display:grid;place-items:center;font-family:var(--fd);font-size:40px;box-shadow:0 18px 30px -14px rgba(0,0,0,.8);overflow:hidden}.kxd-av img{width:100%;height:100%;object-fit:cover}",
+    ".kxd-me h1{font-family:var(--px);font-weight:400;font-size:clamp(24px,3.4vw,40px);letter-spacing:.04em;margin:6px 0 0}.kxd-me p{font-family:ui-monospace,Menlo,monospace;font-size:15px;color:rgba(251,238,221,.72);margin:0;max-width:44ch;line-height:1.6}",
+    ".kxd-icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:clamp(18px,3vw,36px) clamp(12px,3vw,40px);width:100%;max-width:760px;justify-items:center}",
+    ".kxd-ic{display:flex;flex-direction:column;align-items:center;gap:12px;color:inherit;text-decoration:none;font-family:var(--px);font-size:15px;letter-spacing:.03em;background:none;border:0;cursor:pointer;padding:6px;border-radius:12px}",
+    ".kxd-ic svg{width:92px;height:76px;filter:drop-shadow(0 12px 12px rgba(0,0,0,.45));transition:transform .25s cubic-bezier(.2,.8,.2,1)}.kxd-ic:hover svg,.kxd-ic:focus-visible svg{transform:translateY(-6px) scale(1.05)}.kxd-ic:hover,.kxd-ic:focus-visible{background:rgba(251,238,221,.08)}",
+    ".kxd-dust{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(251,238,221,.5) 1px,transparent 1.4px);background-size:140px 120px;opacity:.25;animation:kxdDust 40s linear infinite}",
+    "@keyframes kxdDust{to{background-position:140px 240px}}",
+    ".k-kx-desk .kx-eb{font-family:var(--px);font-size:13px;letter-spacing:.05em}.k-kx-desk .kx-skl li{border-radius:14px}.k-kx-desk .kx-skl{gap:14px;background:none;border:0}.k-kx-desk .kx-skl li{border:1px solid var(--line)}",
+    "@media(max-width:620px){.kxd-pic:nth-child(n+5){display:none}}@media(prefers-reduced-motion:reduce){.kxd-dust{animation:none}}",
+  ], function (c, h) {
+    var H = c.hero, X = kxOpt(c), mine = (X.pics || []).filter(function (p) { return p && p.image; }).slice(0, 8), tilts = [-3, 2, -1.5, 2.5, -2, 1.5];
+    // The line's pictures: the layout's own, otherwise the work's (the theme's own stand in while there are none); none when switched off.
+    var P = X.noLine ? [] : mine.length ? mine : c.projects.items.slice(0, 6);
+    if (!X.noLine && !mine.length && P.length < 4) P = P.concat([{}, {}, {}, {}, {}, {}]).slice(0, 6);
+    var folder = '<svg viewBox="0 0 92 76" aria-hidden="true"><path d="M6 14a6 6 0 0 1 6-6h20l8 9h40a6 6 0 0 1 6 6v6H6z" fill="#c98f45"/><rect x="6" y="22" width="80" height="48" rx="7" fill="#eab564"/><rect x="14" y="62" width="64" height="2.5" rx="1.2" fill="#c98f45" opacity=".7"/></svg>';
+    var note = '<svg viewBox="0 0 92 76" aria-hidden="true"><path d="M24 4h34l14 14v50a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="#f6efe4"/><path d="M58 4v10a4 4 0 0 0 4 4h10z" fill="#d9cfbf"/><rect x="28" y="18" width="14" height="5" rx="2" fill="#e2553d"/><g fill="#b5ab9b"><rect x="28" y="32" width="36" height="2.5" rx="1"/><rect x="28" y="40" width="36" height="2.5" rx="1"/><rect x="28" y="48" width="24" height="2.5" rx="1"/><rect x="28" y="56" width="32" height="2.5" rx="1"/></g></svg>';
+    var app = '<svg viewBox="0 0 92 76" aria-hidden="true"><rect x="12" y="4" width="68" height="68" rx="16" fill="#d8452f"/><rect x="18" y="10" width="56" height="56" rx="11" fill="none" stroke="#f6c9bd" stroke-width="2.5"/><circle cx="46" cy="34" r="9" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="41" y="46" width="10" height="3.5" rx="1.5" fill="#fff"/><rect x="42.5" y="52" width="7" height="3" rx="1.5" fill="#fff"/></svg>';
+    var secs = kxSecs(c), icons = secs.map(function (s) { return '<a class="kxd-ic" href="#' + s.id + '">' + (s.id === "about" ? note : s.id === "contact" ? app : folder) + "<span>" + h.esc(String(s.navLabel || s.id).toLowerCase()) + (s.id === "about" ? ".txt" : "") + "</span></a>"; }).join("");
+    var first = (name(c) || "?").charAt(0).toUpperCase();
+    return '<main id="top"><section class="kxd-hero"><div class="kxd-dust" aria-hidden="true"></div>' + (P.length ? '<div class="kxd-line" aria-hidden="true">' + P.map(function (p, i) { return '<div class="kxd-pic" style="--t:' + tilts[i % 6] + 'deg">' + h.itemImg(p, i + 1, p.caption || "", 300) + "</div>"; }).join("") + "</div>" : '<div style="height:90px"></div>') +
+      '<div class="kxd-me"><div class="kxd-av">' + (h.heroPic ? '<img src="' + h.esc(h.heroPic) + '" alt="">' : h.esc(first)) + "</div><h1>" + h.esc(name(c)) + "</h1><p>" + h.esc(X.sub || kxPlain(H.eyebrow) || kxPlain(H.role)) + '</p></div><nav class="kxd-icons" aria-label="Sections">' + icons + "</nav></section>" + kxBody(c, h, { proj: "grid" }) + "</main>";
+  }, function (root, c, h) {
+    // The pixel face for the labels (one small font; the page still reads without it).
+    if (!document.getElementById("kxd-font")) { var l = document.createElement("link"); l.id = "kxd-font"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Silkscreen&display=swap"; document.head.appendChild(l); }
   });
 
   /* ================================================================================================================
@@ -1693,7 +1877,12 @@
     P + "[data-pl-bg=video] :is(main>section.sec){background:transparent}",
     /* colour treatment */
     P + "[data-pl-color=tint] main>section.sec:nth-of-type(3n+1){background:color-mix(in srgb,var(--c1) 9%,var(--bg))}" + P + "[data-pl-color=tint] main>section.sec:nth-of-type(3n+2){background:color-mix(in srgb,var(--c2) 9%,var(--bg))}" + P + "[data-pl-color=tint] main>section.sec:nth-of-type(3n){background:color-mix(in srgb,var(--c3) 9%,var(--bg))}",
-    P + "[data-pl-color=dark] :is(.hero,.foot,#contact){background:var(--deep);color:var(--on-deep,#fff)}" + P + "[data-pl-color=dark] :is(.hero,#contact) :is(.eyebrow,.h-role,.m,.lede,.h-meta *){color:inherit}",
+    P + "[data-pl-color=dark] :is(.hero,.foot,#contact){background:var(--deep);color:var(--on-deep,#fff)}" + P + "[data-pl-color=dark] :is(.hero,#contact) :is(.eyebrow,.h-role,.m,.lede,.h-meta *){color:inherit}" +
+      // a hero drawn on light cards of its own (bento tiles, the framed card): their words keep the card's own ink
+      // the words a theme colours with its text colour (a second line of the name, the intro) turn light on the dark hero too;
+      // light cards of the hero's own (bento tiles, the framed card) keep the theme's own text colour
+      P + "[data-pl-color=dark]{--pl-text0:var(--text);--pl-soft0:var(--soft)}" + P + "[data-pl-color=dark] :is(.hero,#contact){--text:var(--on-deep,#fff);--soft:color-mix(in srgb,var(--on-deep,#fff) 74%,transparent)}" +
+      P + "[data-pl-color=dark] :is(.hero .hx-t,[data-layout=framed] .hero .hero-grid){--text:var(--pl-text0);--soft:var(--pl-soft0);--pl-ink:var(--pl-text0);color:var(--pl-text0)}",
     P + "[data-pl-color=duo] .s-h2 em," + P + "[data-pl-color=duo] .h-name em{color:var(--c1)}" + P + "[data-pl-color=duo] .head .m{color:var(--c2)}" + P + "[data-pl-color=duo] .s-h2{background:linear-gradient(90deg,var(--text) 55%,var(--c1));-webkit-background-clip:text;background-clip:text;color:transparent}",
     P + "[data-pl-color=neon] :is(.h-name,.s-h2){text-shadow:0 0 18px color-mix(in srgb,var(--c1) 55%,transparent),0 0 42px color-mix(in srgb,var(--c1) 30%,transparent)}",
     P + "[data-pl-color=ink] main>section.sec .head{border-bottom:2px solid var(--text);padding-bottom:18px;margin-bottom:clamp(28px,4vw,48px)}" + P + "[data-pl-color=ink] .tile{box-shadow:6px 6px 0 var(--text)}",

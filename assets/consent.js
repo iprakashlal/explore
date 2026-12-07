@@ -42,7 +42,7 @@
     ".sc-card{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}",
     ".sc-t{font:700 17px/1.3 var(--fd,inherit);margin:0 0 6px;color:inherit;letter-spacing:0}.sc-p{margin:0;color:var(--sc-soft)}.sc-p+.sc-p{margin-top:8px;font-size:13.5px}.sc-p a,.sc-link{color:var(--sc-ac);text-decoration:underline;text-underline-offset:3px}",
     ".sc-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#site-consent:not([data-layout=bar]) .sc-btns{margin-top:16px}",
-    ".sc-b{appearance:none;font:700 14px/1 var(--fb,system-ui,sans-serif);padding:12px 18px;border-radius:min(var(--r,10px),12px);border:1.5px solid var(--sc-ac);background:var(--sc-ac);color:#fff;cursor:pointer;white-space:nowrap}",
+    ".sc-b{appearance:none;font:700 14px/1 var(--fb,system-ui,sans-serif);padding:12px 18px;border-radius:min(var(--r,10px),12px);border:1.5px solid var(--sc-ac);background:var(--sc-ac);color:var(--sc-on,#fff);cursor:pointer;white-space:nowrap}",
     ".sc-b.sc-alt{background:transparent;color:var(--sc-tx);border-color:color-mix(in srgb,var(--sc-tx) 38%,transparent)}.sc-b.sc-txt{background:transparent;border-color:transparent;color:var(--sc-tx);text-decoration:underline;text-underline-offset:3px;padding-inline:8px;font-weight:600}",
     ".sc-b:focus-visible,.sc-x:focus-visible,.sc-sw input:focus-visible+i,#site-consent-open:focus-visible{outline:2px solid var(--sc-ac);outline-offset:2px}",
     ".sc-x{position:absolute;top:8px;right:8px;appearance:none;border:0;background:transparent;color:var(--sc-soft);font:400 22px/1 system-ui,sans-serif;width:32px;height:32px;border-radius:50%;cursor:pointer}.sc-x:hover{color:var(--sc-tx)}.sc-has-x .sc-t{padding-right:28px}",
@@ -123,6 +123,14 @@
     announce(); chip();
   }
   var all = function (v) { var c = {}; K.cats.forEach(function (x) { c[x.id] = x.id === "necessary" ? true : v; }); return c; };
+  /** Dark or light text for a colour (any CSS colour, worked out inside `scope`), so words never merge into what they sit on. */
+  function inkFor(scope, css) {
+    var p = document.createElement("i"); p.style.cssText = "position:absolute;visibility:hidden;color:" + css; scope.appendChild(p);
+    var c = getComputedStyle(p).color, m = /([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(c), k = /^color\(/.test(c) ? 255 : 1; p.remove();
+    if (!m) return "#fff";
+    var f = function (v) { v = v * k / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, L = 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]);
+    return (L + 0.05) / 0.0556 > 1.05 / (L + 0.05) ? "#111" : "#fff"; // whichever reads better on it (WCAG contrast)
+  }
   // ---- the banner
   var lastFocus = null;
   function close() { var el = document.getElementById("site-consent"); if (el) el.remove(); if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} lastFocus = null; }
@@ -137,6 +145,7 @@
     var modal = K.layout === "center";
     el.setAttribute("data-layout", K.layout); el.setAttribute("data-position", K.position); el.setAttribute("data-side", K.side); el.setAttribute("data-look", K.look);
     if (K.lock && !modal) el.setAttribute("data-lock", ""); else el.removeAttribute("data-lock");
+    el.style.setProperty("--sc-on", inkFor(el, "var(--sc-ac)")); // the buttons' words read on their colour, light or dark
     el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", String(modal || K.lock)); el.setAttribute("aria-labelledby", "sc-title");
     var flag = O.preview ? '<span class="sc-flag">Preview: ' + (region() === "india" ? "India" : "international") + " wording</span><br>" : "";
     var x = K.closeX && !notice ? '<button type="button" class="sc-x" data-sc="decline" aria-label="Close and ' + esc(W.decline) + '">×</button>' : "";

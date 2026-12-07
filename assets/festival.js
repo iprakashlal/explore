@@ -49,9 +49,9 @@
     return hits[0];
   }
   var CSS = [
-    "#sf-ribbon{position:relative;left:0;right:0;z-index:2147481000;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 44px 9px 14px;font:600 14.5px/1.35 var(--fb,system-ui,sans-serif);text-align:center;color:#fff;background:linear-gradient(90deg,var(--c1,var(--accent,#c2410c)),color-mix(in srgb,var(--c1,var(--accent,#c2410c)) 62%,#000));box-shadow:0 4px 18px rgba(0,0,0,.2)}",
+    "#sf-ribbon{position:relative;left:0;right:0;z-index:2147481000;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 44px 9px 14px;font:600 14.5px/1.35 var(--fb,system-ui,sans-serif);text-align:center;color:var(--sf-on,#fff);background:linear-gradient(90deg,var(--c1,var(--accent,#c2410c)),color-mix(in srgb,var(--c1,var(--accent,#c2410c)) 80%,#000));box-shadow:0 4px 18px rgba(0,0,0,.2)}",
     "#sf-ribbon[data-pos=top]{animation:sf-in-t .5s ease both}#sf-ribbon[data-pos=bottom]{position:fixed;bottom:0;animation:sf-in-b .5s ease both}",
-    "#sf-ribbon button{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font:700 16px/1 system-ui,sans-serif;cursor:pointer}#sf-ribbon button:hover{background:rgba(255,255,255,.3)}",
+    "#sf-ribbon button{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:color-mix(in srgb,var(--sf-on,#fff) 18%,transparent);color:var(--sf-on,#fff);font:700 16px/1 system-ui,sans-serif;cursor:pointer}#sf-ribbon button:hover{background:rgba(255,255,255,.3)}",
     "#sf-ribbon .sf-e{font-size:18px;line-height:1}",
     "@keyframes sf-in-t{from{transform:translateY(-100%)}to{transform:none}}@keyframes sf-in-b{from{transform:translateY(100%)}to{transform:none}}",
     "#sf-deco{position:fixed;inset:0;z-index:2147480999;pointer-events:none;overflow:hidden}",
@@ -82,6 +82,14 @@
     onScroll = function () { var h = r.isConnected ? Math.max(0, r.offsetHeight - scrollY) : 0; pinned.forEach(function (p) { p.el.style.top = (p.top + h) + "px"; }); };
     addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); onScroll();
   }
+  /** Dark or light text for a colour (any CSS colour, worked out inside `scope`), so words never merge into what they sit on. */
+  function inkFor(scope, css) {
+    var p = document.createElement("i"); p.style.cssText = "position:absolute;visibility:hidden;color:" + css; scope.appendChild(p);
+    var c = getComputedStyle(p).color, m = /([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(c), k = /^color\(/.test(c) ? 255 : 1; p.remove();
+    if (!m) return "#fff";
+    var f = function (v) { v = v * k / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, L = 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]);
+    return (L + 0.05) / 0.0556 > 1.05 / (L + 0.05) ? "#111" : "#fff"; // whichever reads better on it (WCAG contrast)
+  }
   function clear() { unpin(); ["sf-ribbon", "sf-deco"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); }
   var shownKey = "";
   function mount(C, o) {
@@ -102,6 +110,7 @@
       r.innerHTML = '<span class="sf-e" aria-hidden="true">' + glyph + "</span><span>" + esc(text) + (o.site && !/\{site\}/.test(hit.greet) && F.signoff !== false ? " <span style=\"opacity:.85;font-weight:500\">from " + esc(o.site) + "</span>" : "") + '</span><span class="sf-e" aria-hidden="true">' + glyph + '</span><button type="button" aria-label="Close">×</button>';
       r.querySelector("button").onclick = function () { r.remove(); unpin(); try { sessionStorage.setItem(seen, "1"); } catch (e) {} };
       if (pos === "top") document.body.insertBefore(r, document.body.firstChild); else document.body.appendChild(r);
+      r.style.setProperty("--sf-on", inkFor(r, "var(--c1,var(--accent,#c2410c))")); // the greeting reads on the colour, light or dark
       place(r, pos); setTimeout(function () { if (r.isConnected) place(r, pos); }, 700);
     }
     var decoSeen = false; try { decoSeen = !o.preview && sessionStorage.getItem(seen + ":d") === "1"; } catch (e) {}
