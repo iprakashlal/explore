@@ -3,100 +3,265 @@
   "name": "Prakash Lal",
   "version": 78,
   "admin": "studio.html",
-  "exportedAt": "2026-12-07T20:18:44.346Z",
+  "exportedAt": "2026-12-08T05:06:03.547Z",
   "generator": "Site Studio",
   "studioBuild": {
-    "id": "00428b4",
-    "at": "2026-12-07T19:57:43.710Z"
+    "id": "6c651a9",
+    "at": "2026-12-08T04:29:08.942Z"
   },
   "badge": "1qt9bdp",
   "menu": {
+    "v": 2,
     "items": [
       {
-        "id": "look"
+        "id": "look",
+        "group": "Look & feel"
       },
       {
-        "id": "velocity"
-      },
-      {
-        "id": "theme"
+        "id": "theme",
+        "group": "Look & feel"
       },
       {
         "id": "layout",
-        "label": "Menu & sections"
+        "group": "Pages & navigation"
       },
       {
         "id": "menu",
-        "label": "Nested Menu Setup"
+        "group": "Pages & navigation"
       },
       {
-        "id": "linkedin"
+        "id": "hero",
+        "group": "Pages & navigation"
       },
       {
-        "id": "hero"
+        "id": "about",
+        "group": "Pages & navigation"
       },
       {
-        "id": "about"
+        "id": "skills",
+        "group": "Pages & navigation"
       },
       {
-        "id": "skills"
+        "id": "work",
+        "group": "Pages & navigation"
       },
       {
-        "id": "work"
+        "id": "projects",
+        "group": "Pages & navigation"
       },
       {
-        "id": "projects"
+        "id": "learning",
+        "group": "Pages & navigation"
       },
       {
-        "id": "learning"
+        "id": "extras",
+        "group": "Pages & navigation"
       },
       {
-        "id": "video"
+        "id": "video",
+        "group": "Pages & navigation"
       },
       {
-        "id": "social"
+        "id": "wall",
+        "group": "Pages & navigation"
       },
       {
-        "id": "contact"
+        "id": "static-pages",
+        "group": "Pages & navigation"
       },
       {
-        "id": "static-pages"
+        "id": "contact",
+        "group": "Pages & navigation"
       },
       {
-        "id": "emails"
+        "id": "social",
+        "group": "Pages & navigation"
       },
       {
-        "id": "features"
+        "id": "festival",
+        "group": "Features"
       },
       {
-        "id": "consent"
+        "id": "languages",
+        "group": "Features"
       },
       {
-        "id": "legal"
+        "id": "analytics",
+        "group": "Analytics"
       },
       {
-        "id": "festival"
+        "id": "seo",
+        "group": "Analytics"
       },
       {
-        "id": "languages"
+        "id": "consent",
+        "group": "Legal content"
       },
       {
-        "id": "seo"
+        "id": "legal",
+        "group": "Legal content"
       },
       {
-        "id": "cms"
+        "id": "people",
+        "group": "Advanced configuration"
       },
       {
-        "id": "code"
+        "id": "connections",
+        "group": "Advanced configuration"
       },
       {
-        "id": "backup"
+        "id": "domain",
+        "group": "Advanced configuration"
       },
       {
-        "id": "account"
+        "id": "emails",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "linkedin",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "features",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "cms",
+        "group": "Settings"
+      },
+      {
+        "id": "account",
+        "group": "Settings",
+        "hidden": true
+      },
+      {
+        "id": "help",
+        "group": "Settings"
+      }
+    ],
+    "studioItems": [
+      {
+        "id": "look",
+        "group": "Look & feel"
+      },
+      {
+        "id": "theme",
+        "group": "Look & feel"
+      },
+      {
+        "id": "layout",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "menu",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "hero",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "about",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "skills",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "work",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "projects",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "learning",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "extras",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "video",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "wall",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "static-pages",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "contact",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "social",
+        "group": "Pages & navigation"
+      },
+      {
+        "id": "festival",
+        "group": "Features"
+      },
+      {
+        "id": "languages",
+        "group": "Features"
+      },
+      {
+        "id": "seo",
+        "group": "Analytics"
+      },
+      {
+        "id": "consent",
+        "group": "Legal content"
+      },
+      {
+        "id": "legal",
+        "group": "Legal content"
+      },
+      {
+        "id": "connections",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "emails",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "linkedin",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "features",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "custom",
+        "group": "Advanced configuration"
+      },
+      {
+        "id": "cms",
+        "group": "Settings"
+      },
+      {
+        "id": "backup",
+        "group": "Settings"
+      },
+      {
+        "id": "code",
+        "group": "Settings"
+      },
+      {
+        "id": "tools",
+        "group": "Publish & tools"
       }
     ]
   },
-  "menuV": "zlmmg9",
+  "menuV": "1afemqr",
   "pdV": "1qwpsda"
 }
