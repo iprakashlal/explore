@@ -235,6 +235,9 @@
   if (typeof document !== "undefined") document.addEventListener("error", function (e) {
     var t = e.target;
     if (!t || t.tagName !== "IMG" || !t.getAttribute("data-mo")) return;
+    // A photo-sized picture is left to fx.js, which draws a scene in the site's colours there (never a blank frame).
+    var mw = +t.getAttribute("width") || t.clientWidth, mh = +t.getAttribute("height") || t.clientHeight;
+    if (window.__fxImgFallback && !(mw && mw < 72 && mh && mh < 72)) return;
     var parts = t.getAttribute("data-mo").split(":"), span = document.createElement("span");
     span.className = "mo-fallback"; span.innerHTML = api.svg(parts[0], +parts[1], 0, true); // api.svg: the site's photo or a plain surface once assets/natural.js has run
     span.style.cssText = "display:grid;place-items:center;width:100%;height:100%;padding:12%";

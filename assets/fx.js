@@ -28,6 +28,25 @@
     return out;
   });
   if (window.SiteFX) return;
+  // ---- A picture that doesn't load (a photo service that didn't answer, a link gone): a drawn scene in the site's own
+  // colours takes its place, so a theme never shows an empty or broken frame. Logos and small icons are left alone.
+  (function () {
+    var css = function (names) { var cs = getComputedStyle(document.documentElement); for (var i = 0; i < names.length; i++) { var v = cs.getPropertyValue(names[i]).trim(); if (/^#[0-9a-f]{3,8}$|^rgb/i.test(v)) return v; } return ""; };
+    var scene = function () {
+      var a = css(["--c1", "--accent", "--a", "--brand", "--primary"]) || "#6d5cff", b = css(["--c2", "--accent2", "--c3", "--b", "--secondary"]) || "#2bb3a3", bg = css(["--surface", "--bg", "--paper"]) || "#f4f1ec";
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><rect width="800" height="600" fill="' + bg + '"/><rect width="800" height="600" fill="' + a + '" opacity=".1"/>'
+        + '<circle cx="590" cy="170" r="74" fill="' + a + '" opacity=".55"/><path d="M0 420q150-120 300-40t300-60 200 30v250h-800z" fill="' + b + '" opacity=".75"/>'
+        + '<path d="M0 480q200-90 400-20t400-30v170h-800z" fill="' + a + '" opacity=".85"/><path d="M130 455q0-90 40-90t40 90z" fill="' + b + '"/></svg>';
+      return "data:image/svg+xml," + encodeURIComponent(svg);
+    };
+    window.__fxImgFallback = true; // assets/motifs.js leaves photo-sized pictures to this
+    document.addEventListener("error", function (e) {
+      var im = e.target; if (!im || im.tagName !== "IMG" || im.dataset.fxFallback) return;
+      if (im.closest("[class*=logo],[class*=brand-mark],.hg-ic,[aria-hidden=true] svg") || /logo|icon|avatar|flag/i.test((im.alt || "") + " " + (im.className || ""))) return;
+      var w = +im.getAttribute("width") || im.clientWidth, h = +im.getAttribute("height") || im.clientHeight; if (w && w < 72 && h && h < 72) return;
+      im.dataset.fxFallback = "1"; im.removeAttribute("srcset"); im.src = scene();
+    }, true);
+  })();
 
   var doc = document.documentElement;
   var RM = matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]lite=1\b/.test(location.search); /* lite=1: a phone showing a live preview asks for a still page, so it can hold it */
