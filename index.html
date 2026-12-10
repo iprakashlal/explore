@@ -1081,10 +1081,10 @@ html[data-cards=lined] .kw-q{padding-top:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/badge.js?v=2b56b8c"></script><script src="assets/fx.js?v=2b56b8c"></script><script src="assets/natural.js?v=2b56b8c"></script><script src="assets/herogfx.js?v=2b56b8c"></script>
-<script src="assets/motifs.js?v=2b56b8c"></script>
-<script src="assets/layouts.js?v=2b56b8c"></script>
-<script src="assets/pages.js?v=2b56b8c"></script>
+<script src="assets/badge.js?v=9d90aae"></script><script src="assets/fx.js?v=9d90aae"></script><script src="assets/natural.js?v=9d90aae"></script><script src="assets/herogfx.js?v=9d90aae"></script>
+<script src="assets/motifs.js?v=9d90aae"></script>
+<script src="assets/layouts.js?v=9d90aae"></script>
+<script src="assets/pages.js?v=9d90aae"></script>
 <script id="main-js">
 (()=>{
 "use strict";
@@ -1974,10 +1974,11 @@ if(PREVIEW){
   window.parent.postMessage({type:"cms:ready",page:"index.html"+(window.SitePages&&SitePages.here()?"?p="+encodeURIComponent(SitePages.here()):MNT_Q?"?maintenance=1":"")},location.origin);
 }
 if(PREVIEW){/* the Studio sends the project's content at once: drawing the template's default first would flash another theme */setTimeout(()=>{if(!DREW&&!(SC&&SC.wait())){DREW=true;renderSite(saved)}},2500)}
-else(async()=>{let got=null;if(window.SiteSkeleton)SiteSkeleton.show(document.getElementById("siteRoot"));/* the page's outline while the content is fetched */try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),5000);if(HOST&&HOST.api){const r=await fetch(HOST.api+"/p/"+encodeURIComponent(HOST.site)+"/content.json",{cache:"no-store",signal:ac.signal});if(r.ok)got=await r.json()}else if(HOST){const r=await fetch(HOST.db+"/rest/v1/site_content?select=content&site=eq."+encodeURIComponent(HOST.site),{cache:"no-store",signal:ac.signal,headers:{apikey:HOST.key,...(/^sb_/.test(HOST.key)?{}:{Authorization:"Bearer "+HOST.key})}});if(r.ok){const j=await r.json();if(j&&j[0]&&j[0].content)got=j[0].content}}}catch(e){}
-  try{if(!got){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),5000);const r=await fetch("content.json",{cache:"no-store",signal:ac.signal});clearTimeout(tm);if(r.ok)got=await r.json()}}catch(e){}
-  if(got&&SC&&SC.take(got,{...SCO,text:JSON.stringify(got)}))return;
-  if(got)saved=merge(DEFAULT,got);renderSite(saved)})();
+else(async()=>{let got=null;if(window.SiteLoader)SiteLoader.show();/* the Picaffectz loader while the site's own content is fetched; the template's sample is never drawn on a live site */try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);if(HOST&&HOST.api){const r=await fetch(HOST.api+"/p/"+encodeURIComponent(HOST.site)+"/content.json",{cache:"no-store",signal:ac.signal});if(r.ok)got=await r.json()}else if(HOST){const r=await fetch(HOST.db+"/rest/v1/site_content?select=content&site=eq."+encodeURIComponent(HOST.site),{cache:"no-store",signal:ac.signal,headers:{apikey:HOST.key,...(/^sb_/.test(HOST.key)?{}:{Authorization:"Bearer "+HOST.key})}});if(r.ok){const j=await r.json();if(j&&j[0]&&j[0].content)got=j[0].content}}}catch(e){}
+  try{if(!got){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);const r=await fetch("content.json",{cache:"no-store",signal:ac.signal});clearTimeout(tm);if(r.ok)got=await r.json()}}catch(e){}
+  if(!got){if(window.SiteLoader)SiteLoader.fail();return}
+  if(SC&&SC.take(got,{...SCO,text:JSON.stringify(got)})){if(window.SiteLoader)SiteLoader.hide();return}
+  saved=merge(DEFAULT,got);renderSite(saved);if(window.SiteLoader)SiteLoader.hide()})();
 if(SC)SC.untrack();
 })();
 </script>

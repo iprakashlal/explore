@@ -2548,6 +2548,52 @@
   }
   window.SiteCode = { drawn: scDrawn, take: scTake, track: scTrack, untrack: scUntrack, wait: function () { try { return scPV && sessionStorage.getItem("site-code-wait") === "1"; } catch (e) { return false; } } };
   window.SiteFonts = { use: useFont, link: fontLink };
+  /* Picaffectz loader: shown on a live site while its own content is fetched, instead of anything from the template.
+     The template's sample content is never drawn on a live site: if the content cannot be fetched, the visitor gets
+     a short message and a "Try again" button. */
+  var PZ_LOGO = '<svg viewBox="425 83 1056 1741" aria-hidden="true"><g fill="currentColor"><path d="M431 240 644 89 644 1308 431 1176Z"/><path d="M644 89 1267 447 1048 570 644 339Z"/><path d="M1048 570 1267 447 1269 694 666 1043 666 782Z"/><path d="M1269 727 1475 853 1475 1818 1269 1691Z"/><path d="M666 1076 1269 727 1269 972 886 1195Z"/><path d="M666 1076 876 1201 1243 1420 1243 1676 666 1322Z"/></g></svg>';
+  var pzl = null, pzSlow = 0;
+  function pzColors() {
+    var bg = "", fg = "#35316B";
+    try { bg = getComputedStyle(document.documentElement).backgroundColor; } catch (e) { /* none */ }
+    if (!bg || /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) bg = "#ffffff";
+    var m = bg.match(/\d+(\.\d+)?/g), lum = m ? (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255 : 1;
+    if (lum < 0.5) fg = "#ffffff";
+    return { bg: bg, fg: fg };
+  }
+  function pzShow() {
+    if (pzl || PREVIEW) return;
+    var c = pzColors();
+    if (!document.getElementById("pz-loader-css")) {
+      var css = document.createElement("style"); css.id = "pz-loader-css";
+      css.textContent = "#pz-loader{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:500 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;transition:opacity .35s ease}" +
+        "#pz-loader.pz-out{opacity:0;pointer-events:none}#pz-loader .pz-l{position:relative;width:46px;height:76px}#pz-loader .pz-l svg{position:absolute;inset:0;width:100%;height:100%}" +
+        "#pz-loader .pz-l .pz-b{opacity:.16}#pz-loader .pz-l .pz-f{clip-path:inset(100% 0 0 0);animation:pzFill 1.6s cubic-bezier(.6,0,.3,1) infinite}" +
+        "@keyframes pzFill{0%{clip-path:inset(100% 0 0 0)}55%{clip-path:inset(0 0 0 0)}80%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}" +
+        "#pz-loader .pz-t{opacity:.7;text-align:center;max-width:260px;min-height:20px}#pz-loader button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:10px 22px;cursor:pointer}" +
+        "@media (prefers-reduced-motion:reduce){#pz-loader .pz-l .pz-f{animation:none;clip-path:none;opacity:.8}}";
+      document.head.appendChild(css);
+    }
+    pzl = document.createElement("div"); pzl.id = "pz-loader"; pzl.setAttribute("role", "status"); pzl.setAttribute("aria-live", "polite");
+    pzl.style.background = c.bg; pzl.style.color = c.fg;
+    pzl.innerHTML = '<div class="pz-l"><span class="pz-b">' + PZ_LOGO + '</span><span class="pz-f">' + PZ_LOGO + '</span></div><div class="pz-t"></div>';
+    (document.body || document.documentElement).appendChild(pzl);
+    pzSlow = setTimeout(function () { var t = pzl && pzl.querySelector(".pz-t"); if (t && !t.firstChild) t.textContent = "Taking a little longer on this connection…"; }, 8000);
+  }
+  function pzHide() {
+    clearTimeout(pzSlow); var n = pzl; pzl = null; if (!n) return;
+    n.classList.add("pz-out"); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 400);
+  }
+  function pzFail() {
+    if (PREVIEW) return; if (!pzl) pzShow(); clearTimeout(pzSlow);
+    var t = pzl.querySelector(".pz-t"), c = pzColors(); t.innerHTML = "";
+    t.appendChild(document.createTextNode("This page couldn’t load. Please check your connection."));
+    var b = document.createElement("button"); b.type = "button"; b.textContent = "Try again";
+    b.style.background = c.fg; b.style.color = c.bg; b.style.marginTop = "14px"; b.onclick = function () { location.reload(); };
+    t.appendChild(document.createElement("br")); t.appendChild(b);
+    var f = pzl.querySelector(".pz-f"); if (f) f.style.animation = "none";
+  }
+  window.SiteLoader = { show: pzShow, hide: pzHide, fail: pzFail };
   window.SiteSkeleton = { show: skeleton };
   window.SiteLogo = { hero: heroLogo };
   // ---- Bars that stick under the site's menu bar (the order page's toolbar, the menu's category row). Their place is
