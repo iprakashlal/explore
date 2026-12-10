@@ -1884,7 +1884,12 @@
           }
         }
       },
-      "formprivacy": {},
+      "formprivacy": {
+        "privacy": {
+          "formConsent": true,
+          "spam": true
+        }
+      },
       "footer": {
         "contact": {
           "footerLeft": "© {year} {name}",
@@ -1960,5 +1965,9 @@
       "noindex": false,
       "legal": "terms"
     }
-  ]
+  ],
+  "privacy": {
+    "formConsent": true,
+    "spam": true
+  }
 }
