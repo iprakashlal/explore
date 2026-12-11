@@ -1081,10 +1081,10 @@ html[data-cards=lined] .kw-q{padding-top:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/badge.js?v=9d90aae"></script><script src="assets/fx.js?v=9d90aae"></script><script src="assets/natural.js?v=9d90aae"></script><script src="assets/herogfx.js?v=9d90aae"></script>
-<script src="assets/motifs.js?v=9d90aae"></script>
-<script src="assets/layouts.js?v=9d90aae"></script>
-<script src="assets/pages.js?v=9d90aae"></script>
+<script src="assets/badge.js?v=e3ea70a"></script><script src="assets/fx.js?v=e3ea70a"></script><script src="assets/natural.js?v=e3ea70a"></script><script src="assets/herogfx.js?v=e3ea70a"></script>
+<script src="assets/motifs.js?v=e3ea70a"></script>
+<script src="assets/layouts.js?v=e3ea70a"></script>
+<script src="assets/pages.js?v=e3ea70a"></script>
 <script id="main-js">
 (()=>{
 "use strict";
@@ -1639,6 +1639,7 @@ function renderSite(c){
   if(langGate(c))return;
   c=soloView(c);if(!c)return;
   teardown();applyTheme(c.theme);
+  {const rm=document.head.querySelector('meta[name="robots"][data-seo]'),pv=window.name==="cms-preview"&&window.parent!==window;if(c.seo.noindex&&!pv){if(!rm){const r=document.createElement("meta");r.name="robots";r.content="noindex, nofollow";r.setAttribute("data-seo","");document.head.appendChild(r)}}else if(rm)rm.remove()}
   {const one=x=>String(x||"").replace(/\s*\n\s*/g," ").trim();document.title=one(c.seo.title||c.brand.logoText);
    if(!PREVIEW){const set=(a,k,v)=>{let m=document.head.querySelector(`meta[${a}="${k}"]`);if(!v){if(m)m.remove();return}if(!m){m=document.createElement("meta");m.setAttribute(a,k);document.head.appendChild(m)}m.setAttribute("content",v)};
     const d=one(c.seo.description);set("name","description",d);set("property","og:title",document.title);set("property","og:description",d);set("name","theme-color",/^#[0-9a-f]{3,8}$/i.test(c.seo.themeColor||"")?c.seo.themeColor:"")}}

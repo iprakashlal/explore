@@ -1,6 +1,7 @@
 /* A bill as a real PDF file, made in the browser with no library (assets/bill.js).
    window.SiteBill.pdf({ file, shop: { name, lines[] }, title, no, date, status, to[], rows[{ name, qty, amount }],
-     text[], totals[[label, value]], total: [label, value], foot[] }) → true when the file was downloaded.
+     text[], totals[[label, value]], total: [label, value], foot[], toLabel?, qr?: rows of 0/1 (a ticket's code to scan) })
+     → true when the file was downloaded.
    One A4 page (more are added when the list is long), Helvetica. It writes Latin letters only: when a name or address
    uses another script it returns false, so the caller can fall back to its printable page. */
 (function () {
@@ -49,7 +50,10 @@
     D.shopLines.forEach(function (l) { wrap(l, 9.5, 300).forEach(function (x) { T(x, L, y, 9.5, false, true); y -= 13; }); });
     var ry = top; T(D.title, R, ry, 13, true, false, true); ry -= 17; [D.no, D.date, D.status].forEach(function (l) { if (l) { T(l, R, ry, 9.5, false, true, true); ry -= 13; } });
     y = Math.min(y, ry) - 6; rule(y, 1.4); y -= 24;
-    if (D.to.length) { T("BILLED TO", L, y, 8, true, true); y -= 15; D.to.forEach(function (l) { wrap(l, 10.5, R - L).forEach(function (x) { T(x, L, y, 10.5); y -= 14.5; }); }); y -= 12; }
+    // a code to scan (a ticket): rows of 0/1, drawn as squares at the right, beside who it is for
+    if (d.qr && d.qr.length) { var qn = d.qr.length, qs = 96 / qn, qx = R - 96, qt = y + 8; ops.push("0 g"); d.qr.forEach(function (row, r) { row.forEach(function (on, c) { if (on) ops.push((qx + c * qs).toFixed(2) + " " + (qt - (r + 1) * qs).toFixed(2) + " " + (qs + 0.05).toFixed(2) + " " + (qs + 0.05).toFixed(2) + " re f"); }); }); var qEnd = qt - 96 - 14; }
+    if (D.to.length) { T(P(d.toLabel || "BILLED TO"), L, y, 8, true, true); y -= 15; D.to.forEach(function (l) { wrap(l, 10.5, R - L).forEach(function (x) { T(x, L, y, 10.5); y -= 14.5; }); }); y -= 12; }
+    if (d.qr && d.qr.length && y > qEnd) y = qEnd;
     // the items
     var QX = R - 110, hasAmt = D.rows.some(function (r) { return r.amount; }), nameW = (hasAmt ? QX - 40 : R - 60) - L;
     if (D.rows.length) {

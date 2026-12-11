@@ -6,7 +6,12 @@
    the menu is a row and fold open where it is a column (phone menus, side menus).
    window.SiteMenu.mount(C, { navs: [css selectors], keep: "css of children to leave alone",
      resolve(item) -> { url, on }, onPick(a, event) }): safe to call again after every render.
-   window.SiteMenu.wanted(C): is the custom menu on with something to show? */
+   window.SiteMenu.wanted(C): is the custom menu on with something to show?
+   Special links (a cart, "My account"): o.special = { <the item's "to">: { on(): can it show now, fixed: "css of the
+   header's own copy", tailIn: "css of the navs that draw it even at the end of the list", dress(a, item) } }.
+   At the end of the list (after the last ordinary link) a special link stays where the header keeps it, in the listed
+   order; placed before an ordinary link it is drawn among the links at that spot, and the header's own copy steps
+   aside while that row of links is showing. Hidden in the list, it is hidden in the header too. */
 (function () {
   "use strict";
   var CSS = [
@@ -33,6 +38,7 @@
     "[data-sm=inline] .sm-sub{flex:0 0 100%;width:100%;padding:2px 0 6px 14px;border-left:1px solid color-mix(in srgb,currentColor 22%,transparent);margin:2px 0 6px 6px}",
     "[data-sm=inline] .sm-sub a.sm-a,[data-sm=inline] .sm-sub .sm-tg{color:inherit}[data-sm=inline] .sm-sub a.sm-a:hover,[data-sm=inline] .sm-sub a.sm-a[aria-current]{color:inherit;background:color-mix(in srgb,currentColor 10%,transparent)}",
     "[data-sm=inline] .sm-open>.sm-sub{display:block}",
+    ".sm-away{display:none!important}[data-sm-sp][hidden]{display:none!important}.sm-n{margin-left:.35em;font-size:.85em;font-variant-numeric:tabular-nums;opacity:.75}.sm-n::before{content:'('}.sm-n::after{content:')'}",
     "@media (prefers-reduced-motion:reduce){.sm-tg svg{transition:none}[data-sm=pop] .sm-open>.sm-sub{animation:none}}@media print{.sm-sub,.sm-tg{display:none!important}}"
   ].join("\n");
   var CARET = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>';
@@ -40,6 +46,30 @@
   var arr = function (x) { return Array.isArray(x) ? x : []; };
   var shown = function (list) { return arr(list).filter(function (i) { return i && typeof i === "object" && i.show !== false && String(i.label || "").trim(); }); };
   function wanted(C) { var M = (C && C.menu) || {}; return !!M.custom && shown(M.items).length > 0; }
+  /** What to draw: the shown items (a special link only while it can show), where the last ordinary link is, and the special links hidden in the list. */
+  function plan(M, o) {
+    var sp = (o && o.special) || {}, all = arr(M.items), off = {};
+    var list = shown(all).filter(function (it) { var s = sp[it.to]; return !s || !s.on || s.on(); }), last = -1;
+    list.forEach(function (it, i) { if (!sp[it.to]) last = i; });
+    all.forEach(function (it) { if (it && typeof it === "object" && sp[it.to] && it.show === false) off[it.to] = true; });
+    list.forEach(function (it) { if (sp[it.to]) delete off[it.to]; });
+    return { list: list, last: last, off: off };
+  }
+  var cur = null;
+  /** The header's own copies of the special links: aside while drawn among a showing row of links, gone while hidden in the list, and in the listed order. */
+  function sync() {
+    if (!cur) return; var sp = cur.o.special || {}, P = plan(cur.M, cur.o), tail = [];
+    Object.keys(sp).forEach(function (k) {
+      if (!sp[k].fixed) return; var inRow = false;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-sm=pop] [data-sm-in][data-sm-sp="' + k + '"]'), function (a) { if (a.getClientRects().length) inRow = true; });
+      Array.prototype.forEach.call(document.querySelectorAll(sp[k].fixed), function (el) { el.classList.toggle("sm-away", !!P.off[k] || inRow); });
+    });
+    P.list.forEach(function (it, i) { if (sp[it.to] && sp[it.to].fixed && i > P.last && tail.indexOf(it.to) < 0) tail.push(it.to); });
+    for (var j = 0; j + 1 < tail.length; j++) {
+      var a = document.querySelector(sp[tail[j]].fixed), b = document.querySelector(sp[tail[j + 1]].fixed);
+      if (a && b && a.parentNode === b.parentNode && (a.compareDocumentPosition(b) & 2)) { var mark = document.createComment(""); a.parentNode.replaceChild(mark, a); b.parentNode.replaceChild(a, b); mark.parentNode.replaceChild(b, mark); }
+    }
+  }
   var pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
 
   /** Put the label into a copy of one of the template's own links (which may hold a number, an icon, spans). */
@@ -114,7 +144,7 @@
       if ((e.key === "Enter" || e.key === " ") && t.classList.contains("sm-nolink")) { e.preventDefault(); t.click(); return; }
       if (e.key === "ArrowDown" && t.classList.contains("sm-tg")) { e.preventDefault(); setOpen(t.parentNode, true); var f = t.parentNode.querySelector(".sm-sub a"); if (f) f.focus(); }
     });
-    var again = function () { watched = watched.filter(function (el) { return el.isConnected; }); watched.forEach(mode); };
+    var again = function () { watched = watched.filter(function (el) { return el.isConnected; }); watched.forEach(mode); sync(); };
     addEventListener("resize", again);
     if (window.ResizeObserver) ro = new ResizeObserver(again);
   }
@@ -134,10 +164,13 @@
     if (!sample) { var first = units.filter(function (u) { return !u.classList.contains("sm-has"); })[0]; if (!first) return false; sample = el.__smSample = first.cloneNode(true); }
     var isLi = sample.tagName === "LI", before = units.length ? units[units.length - 1].nextSibling : null;
     units.forEach(function (u) { u.remove(); });
-    var open = !!M.mobileOpen;
-    shown(M.items).forEach(function (it, i) {
-      var unit = sample.cloneNode(true), a = isLi ? unit.querySelector("a") : unit;
+    var open = !!M.mobileOpen, P = plan(M, o), sp = o.special || {}, n = 0;
+    P.list.forEach(function (it, at) {
+      var s = sp[it.to], inside = at < P.last;
+      if (s && !inside && !(s.tailIn && el.matches(s.tailIn))) return;
+      var i = n++, unit = sample.cloneNode(true), a = isLi ? unit.querySelector("a") : unit;
       setLabel(a, it.label, i); link(a, it, o); if (a.style && a.style.getPropertyValue("--d")) a.style.setProperty("--d", i);
+      if (s) { a.setAttribute("data-sm-sp", it.to); if (inside) a.setAttribute("data-sm-in", "1"); if (s.dress) s.dress(a, it); }
       var kids = shown(it.children), node = unit;
       if (kids.length) {
         if (isLi) node = unit; else { node = document.createElement("span"); node.appendChild(unit); }
@@ -156,6 +189,7 @@
     css(); bind();
     var done = false;
     (o.navs || []).forEach(function (sel) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { try { if (build(el, M, o)) done = true; } catch (e) { /* the template's own menu stays */ } }); });
+    cur = { M: M, o: o }; try { sync(); } catch (e) { /* the header keeps its own links */ }
     return done;
   }
   window.SiteMenu = { mount: mount, wanted: wanted };
