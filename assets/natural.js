@@ -5,11 +5,17 @@
    - No floating shapes, blobs, mesh glows or abstract moving backgrounds: older settings map to the nearest natural one.
    - Light pages on mobile data: pictures load lazily and decode off the main thread; photos fade in, the hero photo zooms slowly.
    - Photographers are credited in the footer (Unsplash asks for it; Pexels appreciates it).
+   - Words and borders always read on what is behind them, in every theme: a text colour that would vanish on the page
+     colour is swapped for the theme's own dark (or light) colour before the theme is applied, and once the page is
+     drawn any words still lost on a plain-coloured box (a light card on a dark page, a pale panel) are turned the
+     same way. Words over photos and gradients are left alone (their background can't be known).
    Source of truth: src/fx/natural.js. */
 (function () {
   "use strict";
   var G = typeof window !== "undefined" ? window : globalThis;
   if (G.SiteNatural) return;
+  /** Loaded by a site's page (a script tag), not bundled into the Studio. */
+  var SITE = typeof document !== "undefined" && !!document.currentScript && /natural\.js/.test(document.currentScript.src || "");
 
   /** The natural backgrounds every template understands (html[data-pattern]). */
   var PATTERNS = ["none", "tint", "paper", "linen", "stone", "photo", "blockprint", "madhubani", "warli", "kolam", "paisley", "jaali", "temple", "truckart", "bandhani"];
@@ -41,7 +47,101 @@
     if (o.animBgFrom && o.animBgFrom !== o.preset) { o.animBg = ""; o.animBgFrom = ""; }
     // The portfolio's drawn layers: blueprint grid, corner glow, line network, 3D shapes and floating solids.
     ["showGrid", "showGlow", "showNetwork", "show3D", "showSolids"].forEach(function (k) { if (k in o) o[k] = false; });
+    if (SITE) { readable(o); guardSoon(); } // on a site's own pages only: the Studio keeps the colours as chosen
     return o;
+  }
+
+  // ---- Words and borders that read on their background -------------------------------------------------------
+  /** "#rgb", "#rrggbb", "rgb(…)", "rgba(…)" or "color(srgb …)" as [r, g, b, alpha]; null when it is none of these. */
+  function rgba(v) {
+    v = String(v == null ? "" : v).trim(); var m;
+    if ((m = /^#([0-9a-f]{3})$/i.exec(v))) return [parseInt(m[1][0] + m[1][0], 16), parseInt(m[1][1] + m[1][1], 16), parseInt(m[1][2] + m[1][2], 16), 1];
+    if ((m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v))) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16), m[2] ? parseInt(m[2], 16) / 255 : 1];
+    if ((m = /^rgba?\(([^)]+)\)$/i.exec(v))) { var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return p.length >= 3 && !p.slice(0, 3).some(isNaN) ? [p[0], p[1], p[2], p.length > 3 && !isNaN(p[3]) ? p[3] : 1] : null; }
+    if ((m = /^color\(srgb\s+([^)]+)\)$/i.exec(v))) { var q = m[1].split(/[\s\/]+/).filter(Boolean).map(parseFloat); return q.length >= 3 && !q.slice(0, 3).some(isNaN) ? [q[0] * 255, q[1] * 255, q[2] * 255, q.length > 3 && !isNaN(q[3]) ? q[3] : 1] : null; }
+    return null;
+  }
+  function lum(c) { var f = function (n) { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function hex(c) { return "#" + [0, 1, 2].map(function (i) { return Math.max(0, Math.min(255, Math.round(c[i]))).toString(16).padStart(2, "0"); }).join("").toUpperCase(); }
+  function mix(a, b, w) { return [0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * w; }).concat([1]); }
+  var INK = [16, 20, 28, 1], PAPER = [255, 255, 255, 1], PAL = [];
+  /** The colour to write on `bg`: the theme's own colour that reads best there, else near-black or white. */
+  function pick(bg) {
+    var best = null, br = 0; PAL.forEach(function (c) { var r = ratio(c, bg); if (r > br) { br = r; best = c; } });
+    return best && br >= 4.5 ? best : lum(bg) > 0.3 ? INK : PAPER;
+  }
+  /** The theme's text, secondary text and border colours, changed only where they would not show on the page colour. */
+  function readable(o) {
+    var bg = rgba(o.bg); PAL = ["text", "deep", "surface", "bg"].map(function (k) { return rgba(o[k]); }).filter(function (c) { return c && c[3] === 1; });
+    if (!bg) return;
+    var tx = rgba(o.text); if (!tx || ratio(tx, bg) < 3) { tx = pick(bg); o.text = hex(tx); }
+    var so = rgba(o.soft); if ("soft" in o && (!so || ratio(so, bg) < 2)) o.soft = hex(mix(tx, bg, 0.32));
+    var li = rgba(o.line); if ("line" in o && li && ratio(li, bg) < 1.06) o.line = hex(mix(tx, bg, 0.8));
+  }
+
+  /** What is behind an element: the nearest plain colour up the tree. null when a picture, a video or anything
+   *  layered sits there instead (words over those are the design's own business). */
+  function behind(el, memo) {
+    var chain = [], out = null, n = el;
+    while (n && n.nodeType === 1) {
+      if (memo.has(n)) { out = memo.get(n); break; }
+      chain.push(n);
+      var cs = getComputedStyle(n), root = n === document.documentElement || n === document.body, img = cs.backgroundImage || "none", c = rgba(cs.backgroundColor);
+      if (!root && (cs.position === "absolute" || cs.position === "fixed") && !(c && c[3] >= 0.9)) { out = null; break; }
+      if (!root && img !== "none" && !(/^url\(["']?data:image\/svg[^)]*\)$/i.test(img) && c && c[3] >= 0.9)) { out = null; break; } // a photo or a gradient: unknown (a drawn pattern over a plain colour is that colour)
+      if (!root && n.querySelector(":scope > img, :scope > video, :scope > canvas, :scope > picture") && [].some.call(n.children, function (k) { return /^(IMG|VIDEO|CANVAS|PICTURE)$/.test(k.tagName) && /absolute|fixed/.test(getComputedStyle(k).position); })) { out = null; break; }
+      if (c && c[3] >= 0.9) { out = c; break; }
+      if (c && c[3] > 0.25 && !root) { out = null; break; } // a see-through tint: what shows is a blend
+      if (n === document.documentElement) { out = rgba(n.style.background) || PAPER; break; }
+      n = n.parentElement;
+    }
+    chain.forEach(function (k) { memo.set(k, out); });
+    return out;
+  }
+  var guardT = 0, guardAt = 0, watching = false;
+  /** One pass over the drawn page: words (and the colours a box hands to what is inside it) that do not show on the
+   *  plain colour behind them are turned to the theme's dark or light colour. Earlier turns are undone first, so a
+   *  theme change starts clean. */
+  function guard() {
+    guardT = 0; guardAt = Date.now();
+    if (typeof document === "undefined" || !document.body) return;
+    [].forEach.call(document.querySelectorAll("[data-ink]"), function (el) { el.style.removeProperty("color"); el.style.removeProperty("--text"); el.style.removeProperty("--soft"); el.style.removeProperty("--line"); el.removeAttribute("data-ink"); });
+    // Turning a box's words also turns what its children inherit, so a child with a colour of its own (a dark chip
+    // inside a light card) is looked at again: up to three rounds, each adding to the last.
+    for (var round = 0; round < 3; round++) if (!guardRound()) break;
+  }
+  function guardRound() {
+    var memo = new WeakMap(), todo = [], all = document.body.getElementsByTagName("*"), max = Math.min(all.length, 9000);
+    for (var i = 0; i < max; i++) {
+      var el = all[i], tag = el.tagName;
+      if (/^(SCRIPT|STYLE|OPTION|SVG|PATH|IMG|VIDEO|CANVAS|BR|HR|INPUT|TEXTAREA|SELECT|IFRAME)$/i.test(tag) || el.namespaceURI !== "http://www.w3.org/1999/xhtml") continue;
+      var cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") continue;
+      var own = rgba(cs.backgroundColor), words = false;
+      for (var k = el.firstChild; k; k = k.nextSibling) if (k.nodeType === 3 && /\S/.test(k.nodeValue)) { words = true; break; }
+      var box = own && own[3] >= 0.9 && el !== document.body && !!el.firstElementChild;
+      if (!words && !box) continue;
+      var col = rgba(cs.color); if (!col || col[3] < 0.5) continue;                       // clipped or hidden words: left alone
+      if (cs.webkitTextFillColor && rgba(cs.webkitTextFillColor) && rgba(cs.webkitTextFillColor)[3] < 0.5) continue;
+      var bg = behind(el, memo); if (!bg) continue;
+      if (ratio(col, bg) >= 1.8) continue;                                                 // soft and accent-coloured words are the design's choice; only lost ones are turned
+      if (words && cs.textShadow && cs.textShadow !== "none") continue;                   // lit or outlined lettering reads by its shadow
+      todo.push([el, pick(bg), bg, box]);
+    }
+    todo.forEach(function (t) {
+      var el = t[0], c = hex(t[1]);
+      el.style.setProperty("color", c, "important");
+      if (t[3]) { el.style.setProperty("--text", c); el.style.setProperty("--soft", hex(mix(t[1], t[2], 0.32))); el.style.setProperty("--line", hex(mix(t[1], t[2], 0.8))); }
+      el.setAttribute("data-ink", "");
+    });
+    return todo.length;
+  }
+  /** Runs the pass once the page has been drawn, and again when new parts are added to it. */
+  function guardSoon() {
+    if (typeof document === "undefined" || typeof requestAnimationFrame === "undefined") return;
+    if (!watching && document.body && typeof MutationObserver !== "undefined") { watching = true;
+      new MutationObserver(function () { if (!guardT) guardT = setTimeout(guard, Math.max(350, 900 - (Date.now() - guardAt))); }).observe(document.body, { childList: true, subtree: true }); }
+    clearTimeout(guardT); guardT = setTimeout(guard, 120);
   }
 
   var C0 = null, PH = [];
@@ -318,5 +418,5 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   }
 
-  G.SiteNatural = { theme: theme, content: content, photo: photo, patterns: PATTERNS, art: art, artNames: ART_NAMES };
+  G.SiteNatural = { theme: theme, content: content, photo: photo, patterns: PATTERNS, art: art, artNames: ART_NAMES, readable: readable, ink: guard };
 })();
