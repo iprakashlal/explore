@@ -2527,6 +2527,8 @@
   }
   /** Called by the template's script with the content, before it draws. True: the copy has the page, the caller stops. */
   function scTake(content, o) {
+    // A website whose deletion was asked for goes offline at the time in its content (never in the editor's preview).
+    if (!scPV && !PREVIEW && pzGone(content)) { pzOffline(); return true; }
     o = o || {}; sc.o = o; var k = scWant(content); scFlag(!!k);
     if (!k) { clearTimeout(sc.t); if (sc.bad !== null) { sc.bad = null; scBar(""); } scCss(content && content.code && content.code.on ? content.code : null, o); return false; }
     if (sc.bad !== null) { if (scSig(k) !== sc.bad) scReload(); else clearTimeout(sc.t); return false; }
@@ -2553,6 +2555,21 @@
      a short message and a "Try again" button. */
   var PZ_LOGO = '<svg viewBox="425 83 1056 1741" aria-hidden="true"><g fill="currentColor"><path d="M431 240 644 89 644 1308 431 1176Z"/><path d="M644 89 1267 447 1048 570 644 339Z"/><path d="M1048 570 1267 447 1269 694 666 1043 666 782Z"/><path d="M1269 727 1475 853 1475 1818 1269 1691Z"/><path d="M666 1076 1269 727 1269 972 886 1195Z"/><path d="M666 1076 876 1201 1243 1420 1243 1676 666 1322Z"/></g></svg>';
   var pzl = null, pzSlow = 0;
+  /* The site's own logo in the loader (in the same filling, pulsing way): the one this browser saw in the site's menu bar
+     last time, else the logo baked into the page's head when it was published (its tab icon, before the page's script
+     swaps it), else the Picaffectz mark. Kept per site (several sites can share an address, in folders). */
+  var pzKey = "pz-logo:" + location.host + "/" + (location.pathname.split("/").filter(Boolean)[0] || "");
+  var pzBaked = (function () { try { var l = document.querySelector("link[rel=icon]"), h = l && l.getAttribute("href"); return h && !/^data:/.test(h) ? new URL(h, location.href).href : ""; } catch (e) { return ""; } })();
+  function pzLogoUrl() { var v = ""; try { v = localStorage.getItem(pzKey) || ""; } catch (e) { /* private mode */ } return v || pzBaked; }
+  function pzRemember() {
+    try {
+      var im = [].slice.call(document.images).filter(function (i) {
+        if (!i.complete || !i.naturalWidth || /^data:/.test(i.currentSrc || i.src) || !i.closest("header, nav, .nav, .hdr, .vx-hdr, .topbar")) return false;
+        var b = i.getBoundingClientRect(); return b.height >= 16 && b.height <= 140 && b.top < 200 && b.width > 0;
+      })[0];
+      if (im) localStorage.setItem(pzKey, im.currentSrc || im.src);
+    } catch (e) { /* private mode */ }
+  }
   function pzColors() {
     var bg = "", fg = "#35316B";
     try { bg = getComputedStyle(document.documentElement).backgroundColor; } catch (e) { /* none */ }
@@ -2569,6 +2586,7 @@
       css.textContent = "#pz-loader{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:500 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;transition:opacity .35s ease}" +
         "#pz-loader.pz-out{opacity:0;pointer-events:none}#pz-loader .pz-l{position:relative;width:46px;height:76px}#pz-loader .pz-l svg{position:absolute;inset:0;width:100%;height:100%}" +
         "#pz-loader .pz-l .pz-b{opacity:.16}#pz-loader .pz-l .pz-f{clip-path:inset(100% 0 0 0);animation:pzFill 1.6s cubic-bezier(.6,0,.3,1) infinite}" +
+        "#pz-loader .pz-l.pz-img{width:auto;height:auto}#pz-loader .pz-l.pz-img img{display:block;height:76px;width:auto;max-width:180px;object-fit:contain}#pz-loader .pz-l.pz-img .pz-f{position:absolute;inset:0;display:flex;justify-content:center}" +
         "@keyframes pzFill{0%{clip-path:inset(100% 0 0 0)}55%{clip-path:inset(0 0 0 0)}80%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}" +
         "#pz-loader .pz-t{opacity:.7;text-align:center;max-width:260px;min-height:20px}#pz-loader button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:10px 22px;cursor:pointer}" +
         "@media (prefers-reduced-motion:reduce){#pz-loader .pz-l .pz-f{animation:none;clip-path:none;opacity:.8}}";
@@ -2577,11 +2595,23 @@
     pzl = document.createElement("div"); pzl.id = "pz-loader"; pzl.setAttribute("role", "status"); pzl.setAttribute("aria-live", "polite");
     pzl.style.background = c.bg; pzl.style.color = c.fg;
     pzl.innerHTML = '<div class="pz-l"><span class="pz-b">' + PZ_LOGO + '</span><span class="pz-f">' + PZ_LOGO + '</span></div><div class="pz-t"></div>';
+    var lu = pzLogoUrl();
+    if (lu) {
+      // the site's logo: shown once it has loaded (the Picaffectz mark until then, and if it can't be loaded)
+      var test = new Image();
+      test.onload = function () {
+        var box = pzl && pzl.querySelector(".pz-l"); if (!box || !test.naturalWidth) return;
+        var tag = function (c) { var i = document.createElement("img"); i.src = lu; i.alt = ""; i.setAttribute("aria-hidden", "true"); var sp = document.createElement("span"); sp.className = c; sp.appendChild(i); return sp; };
+        box.className = "pz-l pz-img"; box.innerHTML = ""; box.appendChild(tag("pz-b")); box.appendChild(tag("pz-f"));
+      };
+      test.src = lu;
+    }
     (document.body || document.documentElement).appendChild(pzl);
     pzSlow = setTimeout(function () { var t = pzl && pzl.querySelector(".pz-t"); if (t && !t.firstChild) t.textContent = "Taking a little longer on this connection…"; }, 8000);
   }
+  addEventListener("load", function () { setTimeout(pzRemember, 2500); });
   function pzHide() {
-    clearTimeout(pzSlow); var n = pzl; pzl = null; if (!n) return;
+    clearTimeout(pzSlow); setTimeout(pzRemember, 1500); var n = pzl; pzl = null; if (!n) return;
     n.classList.add("pz-out"); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 400);
   }
   function pzFail() {
@@ -2592,6 +2622,16 @@
     b.style.background = c.fg; b.style.color = c.bg; b.style.marginTop = "14px"; b.onclick = function () { location.reload(); };
     t.appendChild(document.createElement("br")); t.appendChild(b);
     var f = pzl.querySelector(".pz-f"); if (f) f.style.animation = "none";
+  }
+  function pzGone(c) { var o = c && c.offline, t = o && o.at ? Date.parse(o.at) : NaN; return !isNaN(t) && Date.now() >= t; }
+  /** The website is offline (its deletion was asked for): a plain notice instead of the site. */
+  function pzOffline() {
+    pzHide(); if (document.getElementById("pz-offline")) return;
+    var c = pzColors(), d = document.createElement("div"); d.id = "pz-offline"; d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:500 15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:" + c.bg + ";color:" + c.fg;
+    d.innerHTML = '<div style="max-width:420px"><div style="font-size:20px;font-weight:800;margin-bottom:8px">This website is no longer available</div><div style="opacity:.7">It has been taken offline by its owner.</div></div>';
+    (document.body || document.documentElement).appendChild(d);
+    try { document.documentElement.style.overflow = "hidden"; } catch (e) { /* none */ }
   }
   window.SiteLoader = { show: pzShow, hide: pzHide, fail: pzFail };
   window.SiteSkeleton = { show: skeleton };
