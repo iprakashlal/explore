@@ -349,6 +349,20 @@
     else b.focus();
   }
   function close() { if (opened) open(false); }
+  var placeT = 0;
+  function place() {
+    if (!root || !root.isConnected) return;
+    var right = root.getAttribute("data-side") !== "left", top = 0;
+    [".fx-badge", "#sa-chat", "#sa-badge"].forEach(function (sel) {
+      var e = document.querySelector(sel); if (!e || e === root || root.contains(e)) return;
+      var r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === "hidden") return;
+      var mine = right ? r.right > innerWidth * 0.5 : r.left < innerWidth * 0.5; if (!mine) return;
+      top = Math.max(top, innerHeight - r.top);
+    });
+    // 18px is the button's own distance from the bottom; 10px of air above what's below it
+    var lift = top ? Math.max(0, Math.round(top + 10 - 18)) : 0;
+    root.style.setProperty("--pc-lift", lift + "px");
+  }
   function mount(content, o) {
     o = o || {}; C = content || {}; K = o.kind || K;
     var A = (C.addons || {}).picachat || {}; P = A; hideParts = (C.cms && Array.isArray(C.cms.hide)) ? C.cms.hide : [];
@@ -358,7 +372,7 @@
     var cur = (C.shop && C.shop.currency) || (C.settings && C.settings.currency) || "₹";
     var SYM = { INR: "₹", USD: "$", EUR: "€", GBP: "£", AED: "AED ", JPY: "¥" };
     IX = build(C, K, SYM[cur] || (/^[A-Z]{3}$/.test(cur) ? cur + " " : cur));
-    if (old) { root = old; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); paint(); return; }
+    if (old) { root = old; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); paint(); place(); return; }
     PREVIEW = !!o.preview; LIVE.host = hostOf(); if (LIVE.host) store(false);
     var name = String(A.name || "Picachat").slice(0, 40), site = String(o.site || "").slice(0, 60);
     root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
@@ -371,8 +385,9 @@
     b.onclick = function () { open(!opened); }; win.querySelector(".pc-x").onclick = function () { open(false); };
     win.querySelector(".pc-form").onsubmit = function (e) { e.preventDefault(); var t = input.value.trim().slice(0, LIVE.on ? 1000 : 200); if (!t) return; input.value = ""; if (LIVE.on) return sendLive(t); me(t); put(answer(t)); ask = ask === "product" || ask === "veg" ? ask : ""; };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened) open(false); });
-    // beside the site's own chat button in the same corner: sit above it
-    var sa = document.getElementById("sa-chat"); if (sa && sa.getAttribute("data-side") === root.getAttribute("data-side")) root.style.setProperty("--pc-lift", "66px");
+    // never over what else sits in its corner (the "Powered by" badge, the site's chat button, a badge): just above the highest
+    place(); setTimeout(place, 900); setTimeout(place, 2500); addEventListener("resize", place);
+    if (window.MutationObserver) new MutationObserver(function () { clearTimeout(placeT); placeT = setTimeout(place, 120); }).observe(document.body, { childList: true });
     paint();
     // a reply waiting from an earlier conversation: a dot on the button
     if (LIVE.t && liveOk()) poll(false).then(tick);
