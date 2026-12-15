@@ -1081,10 +1081,10 @@ html[data-cards=lined] .kw-q{padding-top:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/badge.js?v=3a8a9df"></script><script src="assets/fx.js?v=3a8a9df"></script><script src="assets/natural.js?v=3a8a9df"></script><script src="assets/herogfx.js?v=3a8a9df"></script>
-<script src="assets/motifs.js?v=3a8a9df"></script>
-<script src="assets/layouts.js?v=3a8a9df"></script>
-<script src="assets/pages.js?v=3a8a9df"></script>
+<script src="assets/badge.js?v=1cdbf3a"></script><script src="assets/fx.js?v=1cdbf3a"></script><script src="assets/natural.js?v=1cdbf3a"></script><script src="assets/herogfx.js?v=1cdbf3a"></script>
+<script src="assets/motifs.js?v=1cdbf3a"></script>
+<script src="assets/layouts.js?v=1cdbf3a"></script>
+<script src="assets/pages.js?v=1cdbf3a"></script>
 <script id="main-js">
 (()=>{
 "use strict";
@@ -1160,7 +1160,7 @@ function logoIc(c,cls){const B=c.brand||{};if((!B.icon&&!B.logoVideo)||B.iconInM
 function heroLogo(c){const B=c.brand||{};if(window.SiteLogo)SiteLogo.hero(B.logoOnHero&&B.icon?imgUrl(B.icon):"",{video:B.logoOnHero&&B.logoVideo?imgUrl(B.logoVideo):"",size:B.heroLogoSize,radius:c.theme.logoRadius??22,wide:B.logoFit==="wide",edit:"brand.icon"})}
 /* The hero's picture (Brand & theme → Logo icon → on the hero): the disc image, else the logo icon. Older
    projects' Hero photo still counts until the project is saved again (it then moves to the disc image). */
-function heroPic(c){const B=c.brand||{},H=c.hero||{};if(H.photo)return H.photo;if(B.iconOnHero===false)return null;return H.discImage||B.icon||null}
+function heroPic(c){const B=c.brand||{},H=c.hero||{};/* the hero picture chosen in the editor comes before the photo the design filled in */if(H.discImage&&B.iconOnHero!==false)return H.discImage;if(H.photo)return H.photo;if(B.iconOnHero===false)return null;return B.icon||null}
 function discHTML(c){const B=c.brand||{},H=c.hero||{},src=heroPic(c);if(!src||H.graphic==="photo")return "";
   const rim=H.discRim&&H.discRim!=="theme"?`var(--${esc(H.discRim)})`:"conic-gradient(from 20deg,var(--c1),var(--c2),var(--c3),var(--c1))";
   return `<div class="disc ${esc(H.discSize||"m")}${H.discMotion!==false&&c.theme.motion!==false?" mv":""}" style="--disc-rim:${rim}" aria-hidden="true"><div class="disc-sh"></div><div class="disc-in"><div class="disc-edge"></div><div class="disc-rim"></div><div class="disc-top"><img src="${esc(imgUrl(src))}" alt=""></div></div></div>`}
