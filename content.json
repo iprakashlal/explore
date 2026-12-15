@@ -1855,8 +1855,7 @@
       "consent",
       "formprivacy",
       "footer",
-      "adminfeat",
-      "picachat"
+      "adminfeat"
     ],
     "v": {
       "emails": {
@@ -1914,7 +1913,9 @@
       },
       "adminfeat": {
         "def": "basic",
-        "tier": {},
+        "tier": {
+          "x-picachat": "ultimate"
+        },
         "themes": {
           "basic": 1
         },
@@ -1933,22 +1934,6 @@
             "pz-fresh-arrivals",
             "pz-creator-cut"
           ]
-        }
-      },
-      "picachat": {
-        "addons": {
-          "picachat": {
-            "on": true,
-            "name": "Picachat",
-            "label": "",
-            "greeting": "Hi! Ask me anything about this website.",
-            "side": "right",
-            "color": "",
-            "flows": true,
-            "live": true,
-            "away": "We usually reply within a day.",
-            "alert": true
-          }
         }
       }
     }
