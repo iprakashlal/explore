@@ -4,7 +4,8 @@
      code:  [{ id, name, on, where: "body" | "head", pages: "all" | "home", consent, code }],   // any service's snippet;
                                                        // consent: "" (always) | "analytics" | "marketing" | "preferences":
                                                        // with the consent banner on (assets/consent.js) it waits for that permission
-     api:   { on, url } }                              // form entries are also posted here as JSON
+     api:   { on, url },                                // form entries are also posted here as JSON
+     picachat: { on, name, greeting, label, side, color, suggest, flows } }   // the site's own chat (assets/picachat.js)
    window.SiteAddons.mount(C, { preview, home, site }): safe to call again after every render. Custom code and the
    custom API only run on the live site (never in the editor's preview). */
 (function () {
@@ -119,6 +120,15 @@
   function mount(C, o) {
     o = o || {}; var A = (C && C.addons) || {}; css();
     chat(A.chat); badge(A.badge, o); stack(); setTimeout(stack, 900); code(A.code, o, C); forms(A.api, o);
+    picachat(C, o);
+  }
+  /* Picachat (assets/picachat.js): the site's own chat, answering from its public content; loaded only when it's on. */
+  var pcP = null;
+  function picachat(C, o) {
+    var P = (C && C.addons && C.addons.picachat) || {};
+    if (!P.on && !window.Picachat) return;
+    (pcP || (pcP = new Promise(function (ok, no) { if (window.Picachat) return ok(); var s = document.createElement("script"); s.src = "assets/picachat.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); })))
+      .then(function () { window.Picachat.mount(C, { preview: o.preview, site: o.site, kind: o.kind }); }).catch(function () {});
   }
   window.SiteAddons = { mount: mount };
 })();
