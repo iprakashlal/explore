@@ -57,6 +57,15 @@
     else if (typeof st === "number") f.stock = st > 0 ? "In stock" + (st <= 10 ? " (" + st + " left)" : "") : "Out of stock";
     else if (it.inStock === true || it.available === true) f.stock = "In stock";
     var opt = pick(it, ["sizes", "options", "variants", "colors", "colours"]), on = it.sizes ? "Sizes" : it.colors || it.colours ? "Colours" : "Options";
+    if (Array.isArray(it.variants) && it.variants.some(function (x) { return x && typeof x === "object" && isFinite(num(x.price)); })) {
+      var vs = it.variants.filter(function (x) { return x && typeof x === "object" && clean(x.label || x.name || "") && !off(x); });
+      f.opts = "Sizes: " + vs.slice(0, 8).map(function (x) { return clean(x.label || x.name) + (isFinite(num(x.price)) ? " " + money(num(x.price), cur) : ""); }).join(", ");
+      var ps = vs.map(function (x) { return num(x.price); }).filter(isFinite);
+      if (!f.price && ps.length) f.price = (Math.min.apply(null, ps) === Math.max.apply(null, ps) ? "" : "from ") + money(Math.min.apply(null, ps), cur);
+      opt = null;
+    }
+    var sp = String(it.spice == null ? "" : it.spice); if (/^[123]$/.test(sp)) f.spice = ["", "Mild", "Medium spicy", "Hot"][+sp];
+    if (Array.isArray(it.addons)) { var ex = []; it.addons.forEach(function (g) { (g && Array.isArray(g.options) ? g.options : []).forEach(function (x) { var n = x && clean(x.label || x.name || ""); if (n) ex.push(n + (isFinite(num(x.price)) && num(x.price) > 0 ? " +" + money(num(x.price), cur) : "")); }); }); if (ex.length) f.extras = "Extras: " + ex.slice(0, 6).join(", "); }
     if (Array.isArray(opt)) { var o = opt.map(function (x) { return typeof x === "string" ? clean(x) : x && typeof x === "object" ? clean(x.name || x.label || x.size || x.title || "") : ""; }).filter(function (x) { return x && !DESIGN.test(x) || /^(s|m|l|xl|xxl|xs)$/i.test(x); }); if (o.length) f.opts = on + ": " + o.slice(0, 8).join(", "); }
     if (K === "restaurant" && typeof it.diet === "string" && !clean(it.diet) && (it.price != null || it.desc)) { var ad = dietOf(it); f.diet = ad === "nonveg" ? "Non-vegetarian" : ad === "egg" ? "Contains egg" : "Vegetarian"; }
     else if (typeof it.veg === "boolean") f.diet = it.veg ? "Vegetarian" : "Non-vegetarian";
@@ -122,6 +131,7 @@
         var v = o[k];
         if (/^(price|amount|from|cost|fee|mrp)$/i.test(k) && (typeof v === "number" || /^\d[\d,.]*$/.test(String(v)))) { out.push("price " + cur + Number(String(v).replace(/,/g, "")).toLocaleString("en-IN")); return; }
         if (/^(veg|vegetarian)$/i.test(k) && typeof v === "boolean") { out.push(v ? "vegetarian veg" : "non-vegetarian non-veg"); return; }
+        if (k === "spice") { var sv = String(v); if (sv === "1") out.push("mild"); else if (sv === "2") out.push("spicy medium"); else if (sv === "3") out.push("spicy hot"); return; }
         if (k === "diet" && typeof v === "string" && !v.trim() && kind === "restaurant") { var ad0 = dietOf(o); out.push(ad0 === "nonveg" ? "non-vegetarian non-veg" : ad0 === "egg" ? "egg" : "vegetarian veg"); return; }
         if (/^(diet|food_type|foodType|type)$/i.test(k) && typeof v === "string" && /^(veg|vegetarian|non-?veg|egg|vegan)$/i.test(v.trim())) { out.push(/non/i.test(v) ? "non-vegetarian non-veg" : /egg/i.test(v) ? "egg" : /vegan/i.test(v) ? "vegan vegetarian veg" : "vegetarian veg"); return; }
         if (/^(stock|qty|seats|left|available)$/i.test(k) && typeof v === "number") { out.push(v > 0 ? "in stock available " + v + " left" : "sold out not available"); return; }
@@ -163,7 +173,7 @@
           // an item with nothing of its own to say (no title, no words) isn't an answer
           if (!title && !out.length) return;
           if (out.length || title) docs.push({ sec: sec, title: title || ctx, text: (ctx && title && ctx !== head ? ctx + " · " : "") + out.join(" · "), item: it.slug || it.id || "", i: i, kind: key, facts: ppl ? null : factsOf(it, cur), desc: ppl ? "" : descOf(it), ctx: ctx !== head ? ctx : "" });
-          Object.keys(it).forEach(function (k) { var v = it[k]; if (Array.isArray(v) && v.length && v[0] && typeof v[0] === "object" && !SKIP_KEY.test(k)) addList(k, v, ppl || PEOPLE.test(k), title || ctx, depth + 1); });
+          Object.keys(it).forEach(function (k) { var v = it[k]; if (Array.isArray(v) && v.length && v[0] && typeof v[0] === "object" && !SKIP_KEY.test(k) && !/^(variants|sizes|addons|extras|choices|portions|options)$/i.test(k)) addList(k, v, ppl || PEOPLE.test(k), title || ctx, depth + 1); });
         });
       }
       lists.forEach(function (L) { addList(L[0], L[1], people || PEOPLE.test(L[0]), head, 1); });
@@ -223,7 +233,7 @@
   }
   var SKEL = null;
   function anyIn(text, list) { var t = " " + String(text || "").toLowerCase() + " "; for (var i = 0; i < list.length; i++) { var w = list[i]; if (!w) continue; if (/^[a-zà-ÿ]+$/.test(w) ? new RegExp("[^\\p{L}]" + w + "[^\\p{L}]", "u").test(t) : t.indexOf(w) >= 0) return true; } return false; }
-  function stem(w) { return w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ed|es|s)$/, "") : w; }
+  function stem(w) { return w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ed|es|s)$/, "") : w.length === 4 && /[^s]s$/.test(w) && /^[a-z]+$/.test(w) ? w.slice(0, 3) : w; }
   function words(s) {
     var out = [];
     String(s || "").toLowerCase().replace(/[’']/g, "").replace(/non[\s-]veg/g, "nonveg").split(/[^\p{L}\p{M}\p{N}₹$€£]+/u).forEach(function (w) {
@@ -441,8 +451,48 @@
     ".pc-own{border-left:3px solid var(--pc-acc)}.pc-own::before{content:attr(data-by);display:block;font-size:11px;font-weight:700;opacity:.8;margin-bottom:2px}.pc-wait{opacity:.55}",
     ".pc-btn.pc-new::after{content:\"\";position:absolute;top:4px;right:6px;width:12px;height:12px;border-radius:50%;background:#E5484D;border:2px solid var(--pc-bg)}.pc-btn{position:relative}",
     ".pc-by{padding:0 0 8px;text-align:center;font-size:11px;color:var(--pc-mute);background:var(--pc-bg)}",
+    /* the mascot: a chat-bubble robot head; skins set its colours, moods set its face */
+    ".pc-mas{display:block;overflow:visible}.pc-mas .m-body{fill:var(--m-body);stroke:var(--m-line);stroke-width:2.4}.pc-mas .m-ear{fill:var(--m-ear)}.pc-mas .m-ant{stroke:var(--m-line);stroke-width:2.4;stroke-linecap:round}.pc-mas .m-ball{fill:var(--m-line)}",
+    ".pc-mas .m-scr{fill:var(--m-screen)}.pc-mas .m-eye{fill:var(--m-eye);transform-box:fill-box;transform-origin:center}.pc-mas .m-hap,.pc-mas .m-mouth,.pc-mas .m-dots,.pc-mas .m-hand{display:none}.pc-mas .m-hap{fill:none;stroke:var(--m-eye);stroke-width:2.6;stroke-linecap:round}.pc-mas .m-mouth{fill:var(--m-eye);transform-box:fill-box;transform-origin:center}.pc-mas .m-dots circle{fill:var(--m-eye)}.pc-mas .m-hand{fill:var(--m-body);stroke:var(--m-line);stroke-width:2.2;transform-box:fill-box;transform-origin:50% 100%}",
+    ".pc-mas .m-eyes .m-eye{animation:pcBlink 4.6s infinite}",
+    ".pc-mas[data-mood=listen] .m-eye{transform:scaleY(1.18) translateY(-1px)}",
+    ".pc-mas[data-mood=think] .m-eyes{display:none}.pc-mas[data-mood=think] .m-dots{display:inline}.pc-mas[data-mood=think] .m-dots circle{animation:pcDot 1s infinite}.pc-mas[data-mood=think] .m-dots circle:nth-child(2){animation-delay:.15s}.pc-mas[data-mood=think] .m-dots circle:nth-child(3){animation-delay:.3s}",
+    ".pc-mas[data-mood=talk] .m-mouth{display:inline;animation:pcTalk .32s infinite alternate}",
+    ".pc-mas[data-mood=happy] .m-eyes{display:none}.pc-mas[data-mood=happy] .m-hap{display:inline}.pc-mas[data-mood=happy]{animation:pcBounce .7s ease 1}",
+    ".pc-mas[data-mood=wave] .m-hand{display:inline;animation:pcWave .5s ease-in-out 3 alternate}.pc-mas[data-mood=wave] .m-eyes{display:none}.pc-mas[data-mood=wave] .m-hap{display:inline}",
+    ".pc-mas.pc-peek{animation:pcPeek .7s cubic-bezier(.2,1.4,.4,1) both}.pc-mas.pc-float{animation:pcFloat 3.2s ease-in-out infinite}",
+    "@keyframes pcBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@keyframes pcDot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}",
+    "@keyframes pcTalk{from{transform:scaleY(.6)}to{transform:scaleY(2.2)}}@keyframes pcBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px)}65%{transform:translateY(1px)}}",
+    "@keyframes pcWave{from{transform:rotate(-16deg)}to{transform:rotate(22deg)}}@keyframes pcPeek{from{transform:translateY(60%) scale(.7);opacity:0}to{transform:none;opacity:1}}@keyframes pcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}",
+    ".pc-btn .pc-mas{width:34px;height:34px;margin:-2px 0}.pc-head .pc-mas{width:34px;height:34px;flex:none}",
+    /* the greeting bubble beside the button, once */
+    ".pc-nudge{position:absolute;bottom:64px;width:max-content;max-width:min(260px,calc(100vw - 40px));padding:10px 30px 10px 13px;border-radius:14px;background:var(--pc-bg);color:var(--pc-ink);border:1px solid var(--pc-line);box-shadow:0 14px 34px -16px rgba(0,0,0,.45);font-weight:600;font-size:14px;cursor:pointer;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}",
+    ".pc-root[data-side=right] .pc-nudge{right:0}.pc-root[data-side=left] .pc-nudge{left:0}.pc-nudge.on{opacity:1;transform:none;pointer-events:auto}.pc-root.pc-open .pc-nudge{display:none}",
+    ".pc-nudge-x{position:absolute;top:5px;right:5px;width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:var(--pc-mute);font-size:15px;line-height:1;cursor:pointer}",
+    /* thinking, in the conversation */
+    ".pc-typing{align-self:flex-start;display:flex;gap:4px;padding:11px 13px;border-radius:14px;background:var(--pc-soft)}.pc-typing i{width:6px;height:6px;border-radius:50%;background:var(--pc-mute);animation:pcDot 1s infinite}.pc-typing i:nth-child(2){animation-delay:.15s}.pc-typing i:nth-child(3){animation-delay:.3s}",
+    /* 03 side dock: full height on one side; the page narrows beside it */
+    "@media (min-width:1100px){.pc-root[data-layout=dock] .pc-win{position:fixed;top:0;bottom:0;height:100dvh;width:380px;border-radius:0;border-width:0 0 0 1px;transform:translateX(24px)}.pc-root[data-layout=dock][data-side=left] .pc-win{border-width:0 1px 0 0;transform:translateX(-24px)}.pc-root[data-layout=dock].pc-open .pc-win{transform:none}.pc-root[data-layout=dock] .pc-win{right:auto}.pc-root[data-layout=dock][data-side=right] .pc-win{right:0}.pc-root[data-layout=dock][data-side=left] .pc-win{left:0}",
+    "html.pc-docked-right body{margin-right:380px!important;transition:margin .25s}html.pc-docked-left body{margin-left:380px!important;transition:margin .25s}.pc-root[data-layout=dock].pc-open .pc-btn{visibility:hidden}}",
+    /* 04 ask bar along the bottom */
+    ".pc-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px) + var(--pc-lift,0px));transform:translateX(-50%);width:min(580px,calc(100vw - 36px));z-index:2147482000}",
+    ".pc-bar .pc-row{justify-content:center;margin-bottom:9px}.pc-bar .pc-chip{background:var(--pc-bg);box-shadow:0 8px 20px -12px rgba(0,0,0,.4)}",
+    ".pc-bar form{position:relative;display:flex;align-items:center;gap:9px;padding:8px 8px 8px 62px;border-radius:99px;background:var(--pc-bg);border:1px solid var(--pc-line);box-shadow:0 18px 44px -18px rgba(0,0,0,.5)}.pc-bar .pc-in{height:42px;background:transparent;border:0;padding:0 6px}.pc-bar .pc-mas{position:absolute;left:10px;bottom:4px;width:46px;height:46px}",
+    ".pc-root[data-layout=bar] .pc-win{position:fixed;left:50%;right:auto!important;bottom:calc(96px + var(--pc-lift,0px));transform:translate(-50%,12px);width:min(560px,calc(100vw - 36px))}.pc-root[data-layout=bar].pc-open .pc-win{transform:translate(-50%,0)}.pc-root[data-layout=bar].pc-open~.pc-bar .pc-row,.pc-bar.pc-hide-row .pc-row{display:none}",
+    "@media (min-width:561px){.pc-root[data-layout=bar] .pc-btn,.pc-root[data-layout=tab] .pc-btn{display:none}}@media (max-width:560px){.pc-bar,.pc-tab{display:none!important}}",
+    /* 05 hero assistant: a card at the foot of the hero */
+    ".pc-hero{position:relative;z-index:5;width:min(560px,calc(100% - 36px));margin:-64px auto 28px;padding:44px 22px 18px;border-radius:22px;background:var(--pc-bg);color:var(--pc-ink);border:1px solid var(--pc-line);box-shadow:0 30px 60px -30px rgba(0,0,0,.45);text-align:center;font:400 15px/1.45 var(--fb,system-ui,sans-serif)}",
+    ".pc-hero .pc-mas{position:absolute;left:50%;top:-38px;width:70px;height:70px;margin-left:-35px}.pc-hero h2{margin:0 0 12px;font:700 clamp(20px,2.6vw,26px)/1.2 var(--fh,var(--fb,system-ui,sans-serif));color:var(--pc-ink)}",
+    ".pc-hero form{display:flex;gap:8px}.pc-hero .pc-in{height:46px}.pc-hero .pc-send{width:46px;height:46px}.pc-hero .pc-row{justify-content:center;margin-top:11px}",
+    /* 06 edge tab */
+    ".pc-tab{position:fixed;top:52%;z-index:2147482000;display:flex;align-items:center;justify-content:center;width:40px;padding:16px 0;border:0;background:var(--pc-acc);color:var(--pc-on);font:700 14px/1 var(--fb,system-ui,sans-serif);writing-mode:vertical-rl;cursor:pointer;box-shadow:0 14px 30px -14px rgba(0,0,0,.5);transition:transform .2s}",
+    ".pc-tab[data-side=right]{right:0;border-radius:12px 0 0 12px}.pc-tab[data-side=left]{left:0;border-radius:0 12px 12px 0;transform:rotate(180deg)}.pc-tab:hover{transform:translateX(-3px)}.pc-tab[data-side=left]:hover{transform:rotate(180deg) translateX(-3px)}",
+    ".pc-tab .pc-mas{position:absolute;top:-36px;width:42px;height:42px;writing-mode:horizontal-tb}.pc-tab[data-side=right] .pc-mas{right:2px}.pc-tab[data-side=left] .pc-mas{left:2px;transform:rotate(180deg)}.pc-tab:focus-visible{outline:2px solid var(--pc-acc);outline-offset:3px}",
+    ".pc-root[data-layout=tab] .pc-win{position:fixed;bottom:auto;top:max(18px,calc(52% - 280px))}.pc-root[data-layout=tab][data-side=right] .pc-win{right:52px}.pc-root[data-layout=tab][data-side=left] .pc-win{left:52px}",
+    /* phones: a round button and a sheet; full screen if chosen */
+    "@media (max-width:560px){.pc-root[data-full=true] .pc-win{height:100dvh;border-radius:0;inset:0}.pc-root[data-layout] .pc-win{transform:translateY(24px)}.pc-root.pc-open[data-layout] .pc-win{transform:none}.pc-root[data-layout] .pc-win{left:0!important;right:0!important;top:auto;bottom:0;width:100vw}.pc-btn .pc-mas{width:38px;height:38px}.pc-root.pc-open .pc-btn{display:none}}",
     "@media (max-width:560px){.pc-btn .pc-l{display:none}.pc-btn{padding:0;width:54px;justify-content:center}.pc-win{position:fixed;inset:auto 0 0 0;width:100vw;height:min(88dvh,640px);border-radius:20px 20px 0 0}.pc-root[data-side] .pc-win{left:0;right:0}}",
-    "@media (prefers-reduced-motion:reduce){.pc-win,.pc-btn{transition:none}}@media print{.pc-root{display:none}}"
+    "@media (prefers-reduced-motion:reduce){.pc-win,.pc-btn,.pc-nudge{transition:none}.pc-mas,.pc-mas *,.pc-typing i{animation:none!important}}@media print{.pc-root{display:none}}"
   ].join("\n");
   function lum(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return null; var n = parseInt(m[1], 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function rgbHex(s) { var m = /rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(s || ""); return m ? "#" + [m[1], m[2], m[3]].map(function (x) { return (+x).toString(16).padStart(2, "0"); }).join("") : (/^#[0-9a-f]{6}$/i.test(s || "") ? s : null); }
@@ -451,6 +501,7 @@
     var cs = getComputedStyle(document.body), acc = rgbHex(P.color) || rgbHex(cs.getPropertyValue("--accent").trim()) || rgbHex(cs.getPropertyValue("--c1").trim()) || "#3D5AFE";
     var bg = rgbHex(cs.getPropertyValue("--surface").trim()) || rgbHex(cs.backgroundColor) || "#ffffff", dark = (lum(bg) || 1) < 0.25;
     var on = (lum(acc) || 0) > 0.45 ? "#111318" : "#ffffff";
+    root.setAttribute("data-dark", dark ? "1" : "0");
     var s = root.style; s.setProperty("--pc-acc", acc); s.setProperty("--pc-on", on); s.setProperty("--pc-bg", bg);
     s.setProperty("--pc-ink", dark ? "#F3F4F8" : "#14161C"); s.setProperty("--pc-mute", dark ? "rgba(243,244,248,.68)" : "rgba(20,22,28,.62)");
     s.setProperty("--pc-soft", dark ? "rgba(255,255,255,.07)" : "rgba(17,19,24,.05)"); s.setProperty("--pc-line", dark ? "rgba(255,255,255,.14)" : "rgba(17,19,24,.12)");
@@ -458,8 +509,12 @@
   }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function say(t) { return { say: t }; }
+  /** The item(s) the last answer was about, for a follow-up ("what's its price?", "is it veg?"). */
+  var LAST = [];
   function btn(label, place) { return place ? { btn: label, place: place } : null; }
   function put(items) {
+    var shownDocs = (items || []).filter(function (it) { return it && it.card && it.card.doc; }).map(function (it) { return it.card.doc; }).filter(function (d) { return d.kind && d.facts; });
+    if (shownDocs.length) LAST = shownDocs;
     (items || []).forEach(function (it) {
       if (!it) return;
       if (it.say) log.appendChild(el("div", "pc-m pc-bot", esc(it.say)));
@@ -497,6 +552,8 @@
     if (f.price) L.push("Price: " + f.price + (f.was ? " (was " + f.was + ")" : ""));
     if (f.stock) L.push("Availability: " + f.stock);
     if (f.opts) L.push(f.opts);
+    if (f.extras) L.push(f.extras);
+    if (f.spice) L.push("Spice: " + f.spice);
     if (f.diet) L.push(f.diet);
     if (f.hours) L.push("Hours: " + f.hours);
     if (f.when) L.push("When: " + f.when);
@@ -506,7 +563,7 @@
   function cardOf(d, q) {
     var lines = factLines(d), desc = d.desc || (lines.length ? "" : snippet(d, q));
     var f = d.facts || {}, sub = [f.org, f.period].filter(Boolean).join(" · ");
-    return { card: { title: d.title, sub: sub || (d.ctx && d.ctx !== d.title ? d.ctx : ""), lines: lines, text: desc ? polish(cut(desc, 220)) : "", place: placeOf(d), go: d.kind ? "Open" : "Take me there" } };
+    return { card: { title: d.title, sub: sub || (d.ctx && d.ctx !== d.title ? d.ctx : ""), lines: lines, text: desc ? polish(cut(desc, 220)) : "", place: placeOf(d), go: d.kind ? "Open" : "Take me there", doc: d } };
   }
   function leadOf(d) {
     var f = d.facts; if (!f) return "";
@@ -555,7 +612,7 @@
   /* Never about the website's systems: sign-in, security, hosting, code, databases, keys, admin. */
   var SECURE = /\b(admin|administrator|hidden (settings|content|pages?|data|files?)|private (data|settings)|settings of (the|this) (site|website)|password|passcode|passwd|otp|one[- ]time code|pin code of (the )?admin|admin (panel|page|login|password|email|account|access)|login (details|credentials|page of admin)|credentials?|back-?end|server|hosting|host(ed)? on|cloudflare|worker|database|db password|sql|api ?keys?|secret|tokens?|source ?code|view source|html|javascript|script|cms|hack|hacking|exploit|vulnerab\w*|injection|firewall|ssh|ftp|cpanel|wp-admin|config(uration)? file|env(ironment)? var\w*|ip address|which (platform|host|cms|framework|technology)|built (with|on|using)|tech stack of (this|the) (site|website))\b|पासवर्ड|एडमिन|सर्वर|डेटाबेस|हैक|contraseña|mot de passe|passwort/i;
   var GREET = /^(hi+|hello+|hey+|hii+|namaste|good (morning|afternoon|evening)|yo)\b/i, THANKS = /^(thanks?|thank you|thx|ty|great|ok(ay)?|cool|nice|awesome)\b/i;
-  var CONTACT = /\b(contact|reach|call|phone|number|e-?mail|mail|whats\s?app|address|talk to (a )?(person|human|someone)|speak to|get in touch)\b/i;
+  var CONTACT = /\b(contact|reach|call|phone|number|e-?mail|mail|whats\s?app|address|located|location|directions?|where are you|where is (the )?(restaurant|shop|store|office|place|cafe)|how (do i|to) (get|reach)|talk to (a )?(person|human|someone)|speak to|get in touch)\b/i;
   /** A button label or a one-word line ("Order Now", "Ordering."): nothing worth showing as an answer. */
   function thin(d) {
     if (d.facts && (d.facts.price || d.facts.hours || d.facts.when || d.facts.where || d.facts.stock)) return false;
@@ -587,6 +644,67 @@
     for (var i = 0; i < L.length; i++) if (L[i][1].test(t)) { var id = L[i][0], f = (FLOWS[K] || []).filter(function (x) { return x.id === id; })[0]; if (f && (!f.need || f.need.some(has)) && (!f.test || f.test())) return f; }
     return null;
   }
+  var PRONOUN = /\b(it|its|it's|this|that|these|those|they|them|their|one|ones|same|ye|yeh|ya|iska|iski|iske|uska|uski|uske|isme|usme|inka|unka)\b|इसका|इसकी|इसके|उसका|उसकी|यह|ये|वो|इसमें/i;
+  var FOLLOW_SKIP = ["price", "pricing", "cost", "veg", "vegetarian", "nonveg", "non", "egg", "vegan", "available", "availabl", "stock", "size", "option", "extra", "describ", "detail", "more", "about", "tell", "food", "item", "dish", "product", "menu"];
+  function followUp(t, qw) {
+    var ds = LAST.slice(0, 6), one = ds.length === 1 ? ds[0] : null, has2 = function (w) { return qw.indexOf(w) >= 0; };
+    var wantPrice = has2("price") || /\b(prices?|pricing|how much|cost|costs|rates?|daam|kimat|kitne|kitna|cheap|cheapest|costliest|expensive)\b|कीमत|दाम|कितने|कितना|सस्ता|महंगा/i.test(t);
+    var wantDiet = has2("veg") || has2("vegetarian") || has2("nonveg") || has2("egg") || has2("vegan") || /\b(veg|non[- ]?veg|jain|egg)\b|शाकाहारी/i.test(t);
+    var wantStock = has2("available") || has2("stock") || /\b(available|in stock|sold out|have it)\b|उपलब्ध/i.test(t);
+    var wantSpice = /\b(spicy|spice|hot|mild|teekha|tikha|chilli)\b|तीखा|मसालेदार/i.test(t);
+    var wantOpts = /\b(colou?rs?|sizes?|options?|variants?|extras?|add-?ons?|flavou?rs?)\b/i.test(t);
+    var wantWhat = /\b(what is|what's|whats|what are|tell me|describe|details?|more|kya hai|kya he)\b|क्या है/i.test(t);
+    if (!(wantPrice || wantDiet || wantStock || wantWhat || wantSpice || wantOpts)) return null;
+    function line(d) {
+      var f = d.facts || {}, bits = [];
+      if (wantPrice) bits.push(f.price ? f.price + (f.was ? " (was " + f.was + ")" : "") : "no price shown");
+      if (wantDiet) bits.push(f.diet || "diet not marked");
+      if (wantStock) bits.push(f.stock || (d.facts && /sold out/i.test(d.text) ? "sold out" : "available"));
+      if (wantSpice) bits.push(f.spice ? f.spice.toLowerCase() : "spice not marked");
+      if (wantOpts) bits.push(f.opts ? f.opts.replace(/^[^:]+:\s*/, "") : "one version");
+      return d.title + ": " + bits.join(", ");
+    }
+    if (one) {
+      var f1 = one.facts || {}, parts = [];
+      if (wantPrice) parts.push(f1.price ? one.title + " is " + f1.price + (f1.was ? " (was " + f1.was + ")" : "") + "." : "There's no price shown for " + one.title + ".");
+      if (wantDiet && f1.diet) parts.push("It's " + f1.diet.charAt(0).toLowerCase() + f1.diet.slice(1) + ".");
+      if (wantStock) parts.push(f1.stock ? polish(f1.stock) : /sold out/i.test(one.text) ? "It's sold out right now." : "It's available.");
+      if (wantOpts) parts.push(f1.opts ? polish(f1.opts) + (f1.extras ? " " + polish(f1.extras) : "") : f1.extras ? polish(f1.extras) : "It comes in one version only.");
+      if (wantSpice) parts.push(f1.spice ? "It's " + f1.spice.toLowerCase() + "." : "The menu doesn't mark its spice level.");
+      return [say(parts.join(" ") || (one.title + ":")), cardOf(one, one.title)];
+    }
+    // "which is cheapest / most expensive" among what was shown
+    var cheap = /\b(cheap|cheapest|lowest|least)\b|सस्ता/i.test(t), dear = /\b(costliest|expensive|highest|most)\b|महंगा/i.test(t);
+    if (ds.length > 1 && (cheap || dear)) {
+      var pr = ds.filter(function (d) { return d.facts && d.facts.price; }).map(function (d) { return { d: d, n: +String(d.facts.price).replace(/[^\d.]/g, "") }; }).filter(function (x) { return x.n; });
+      if (pr.length) { pr.sort(function (a, b) { return a.n - b.n; }); var pk = cheap ? pr[0].d : pr[pr.length - 1].d; return [say((cheap ? "The lowest-priced is " : "The highest-priced is ") + pk.title + ", at " + pk.facts.price + "."), cardOf(pk, pk.title)]; }
+    }
+    if (wantWhat && !wantPrice && !wantDiet && !wantStock && !wantSpice && !wantOpts) return [say("Here they are again:")].concat(ds.map(function (d) { return cardOf(d, d.title); }));
+    return [{ card: { title: wantPrice ? "Prices" : wantDiet ? "Diet" : wantSpice ? "Spice" : wantOpts ? "Options" : "Availability", lines: ds.map(line) } }].concat([{ chips: ds.map(function (d) { return [d.title, function () { var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }) }]);
+  }
+  /** Choices Picachat offered when a question could mean several things; the next message may pick one. */
+  var PENDING = [];
+  var ORD = { first: 0, "1st": 0, one: 0, pehla: 0, pehli: 0, "पहला": 0, "पहली": 0, second: 1, "2nd": 1, two: 1, dusra: 1, doosra: 1, "दूसरा": 1, third: 2, "3rd": 2, three: 2, teesra: 2, "तीसरा": 2, fourth: 3, "4th": 3, four: 3, last: -1 };
+  function pickPending(t) {
+    var lw = t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    for (var i = 0; i < lw.length; i++) if (ORD[lw[i]] !== undefined) { var k = ORD[lw[i]]; return PENDING[k < 0 ? PENDING.length - 1 : k] || null; }
+    if (/^\d$/.test(t.trim())) return PENDING[+t.trim() - 1] || null;
+    var qw = expand(words(t), IX), best = null, bs = 0;
+    PENDING.forEach(function (d) { var n = qw.filter(function (w) { return d.tw.indexOf(w) >= 0; }).length; if (n > bs) { bs = n; best = d; } });
+    return best;
+  }
+  /** Different items that fit a question about equally well: ask which one instead of guessing. */
+  function ambiguous(r, t) {
+    if (/\b(all|list|which|dishes|items|products|options|compare|vs|versus|and)\b/i.test(t)) return null;
+    var top = r[0], c = [top.d], seen = {}; seen[top.d.title.toLowerCase()] = 1;
+    for (var i = 1; i < r.length && c.length < 4; i++) { var x = r[i]; if (x.s < top.s * 0.88) break; var k = x.d.title.toLowerCase(); if (seen[k] || !x.d.kind || !top.d.kind) continue; seen[k] = 1; c.push(x.d); }
+    if (c.length < 2) return null;
+    // the question names one of them in full: no doubt
+    var qw = expand(words(t), IX);
+    if (c.some(function (d) { return d.tw.length && d.tw.every(function (w) { return qw.indexOf(w) >= 0; }); })) return null;
+    return c;
+  }
+  var YESNO = /^(do|does|is|are|can|could|have|has|will|kya|क्या)\b/i;
   function answer(text, noFlow) {
     var t = String(text || "").trim(); if (!t) return [];
     if (SECURE.test(t)) return [say("I can only help with what this website offers: its content, products, prices, availability, delivery and how to get in touch. I can't share anything about its systems or security."), { chips: flows() }];
@@ -608,6 +726,14 @@
     var r = search(IX, q), r0 = r;
     r = r.filter(function (x) { return !thin(x.d); });
     // a short ask that is really "order", "book a table", "tickets"…: the full guided answer, unless a real question in the FAQ fits it better
+    // the answer to Picachat's own question ("Which one do you mean?"): a name from the choices, or first / second…
+    if (!noFlow && PENDING.length) { var pick0 = pickPending(t); PENDING = []; if (pick0) { var l0 = leadOf(pick0); return (l0 ? [say(l0)] : []).concat([cardOf(pick0, pick0.title)]); } }
+    // a follow-up about what was just shown ("what is it", "its price", "is it veg", "iska daam")
+    if (!noFlow && LAST.length && t.split(/\s+/).length <= 8) {
+      var tq = t.replace(/\b(colou?rs?|sizes?|options?|variants?|extras?|add-?ons?|flavou?rs?|prices?|pricing|cost|costs|spicy|spice|hot|mild|veg|vegetarian|non[- ]?veg|vegan|egg|available|availability|stock)\b/gi, " ");
+      var qf = expand(words(t), IX), named0 = expand(words(tq), IX).filter(function (w) { return IX.df[w] && FOLLOW_SKIP.indexOf(w) < 0 && STOPQ.indexOf(w) < 0; });
+      if (PRONOUN.test(t) || /\b(cheap|cheapest|lowest|costliest|expensive|highest)\b|सस्ता|महंगा/i.test(t) && !named0.length || (!named0.length && !/\b(dishes|items|products|options|all|list|which|any|show|menu|veg options)\b/i.test(t))) { var fu = followUp(t, qf); if (fu) return fu; }
+    }
     var itn = !noFlow && intentOf(t);
     if (!noFlow && !itn) { var na = unavailable(t); if (na) return na; }
     if (itn) {
@@ -619,13 +745,15 @@
     if (ask === "product") r = r.filter(function (x) { return x.d.sec === "products"; }).concat(r.filter(function (x) { return x.d.sec !== "products"; }));
     if (!r.length || r[0].s < 0.8) {
       var cp2 = contactPlace();
-      return [say("I couldn't find that on this website. Try other words, or ask the team directly."), cp2 && btn("Open Contact", cp2), { chips: talkChip().concat(flows()) }];
+      if (YESNO.test(t) && t.split(/\s+/).length <= 8) { var cp3 = contactPlace(); return [say("I couldn't find that on this website, so it may not be offered. You can ask the team to be sure."), cp3 && btn("Open Contact", cp3), { chips: talkChip().concat(flows()) }]; }
+      return [say("I couldn't find this here. Try again!"), cp2 && btn("Open Contact", cp2), { chips: talkChip().concat(flows()) }];
     }
     // asked for several (a budget, "veg dishes", "products in blue"): the matching items, those with a price first
     if (cap || /\b(dishes|items|products|options|things|veg|vegetarian|vegan|which|list|all)\b/i.test(t) || words(t).indexOf("vegetarian") >= 0) {
       var priced = r.filter(function (x) { return /price /.test(x.d.text) && x.d.kind; });
       // only general words with a budget ("products under 1000"): every priced item within it
       if (!priced.length && cap) priced = IX.docs.filter(function (d) { var m = /price \D*([\d,]+)/.exec(d.text); return m && d.kind && +m[1].replace(/,/g, "") <= cap; }).map(function (d) { return { d: d, s: 1 }; });
+      if (/\b(spicy|spice|hot|teekha|tikha)\b|तीखा/i.test(t)) priced = priced.filter(function (x) { return x.d.facts && /medium|hot/i.test(x.d.facts.spice || ""); });
       if (/\b(veg|vegetarian)\b/i.test(t) && !/non[\s-]?veg/i.test(t)) priced = priced.filter(function (x) { return /\bveg(etarian)?\b/.test(x.d.text) && !/non-?veg/.test(x.d.text); });
       var seenT = {}; priced = priced.filter(function (x) { var k = x.d.title.toLowerCase(); if (seenT[k]) return false; seenT[k] = 1; return true; });
       if (priced.length > 1) return [say(priced.length > 4 ? "Here are the closest matches:" : "These match what you asked:")].concat(priced.slice(0, 4).map(function (x) { return cardOf(x.d, t); }));
@@ -652,8 +780,30 @@
       pr = pr.filter(function (d) { var k = d.title.toLowerCase(); if (seenP[k]) return false; seenP[k] = 1; return true; });
       if (pr.length) return [say("Which one would you like the price of? Here are a few:"), { chips: pr.slice(0, 6).map(function (d) { return [d.title, function () { var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }) }];
     }
+    // several items fit equally well: ask which one
+    var amb = !noFlow && ambiguous(r, t);
+    if (amb) { PENDING = amb; return [say("I found a few that match. Which one do you mean?"), { chips: amb.map(function (d) { return [d.title, function () { PENDING = []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }).concat([["All of them", function () { PENDING = []; return amb.map(function (d) { return cardOf(d, d.title); }); }]]) }]; }
+    // only part of the question matched, and weakly: check before answering
+    var qAll = expand(words(t), IX), qKnown = qAll.filter(function (w) { return IX.df[w] && STOPQ.indexOf(w) < 0; }), qNamed = t.toLowerCase().replace(/[’']/g, "").split(/[^\p{L}\p{N}]+/u).filter(function (w) { if (!/^[a-z]{4,}$/.test(w) || STOP[w] || lexOf(w) || STOPQ.indexOf(w) >= 0 || INFO.indexOf(stem(w)) >= 0) return false; var e = expand([stem(w)], IX)[0]; return !IX.df[e] && !IX.df[w]; });
+    var priced0 = !!(r[0].d.facts && r[0].d.facts.price);
+    if (!noFlow && qNamed.length && priced0 && r[0].hit < qKnown.length + qNamed.length) {
+      var cands = []; r.slice(0, 8).forEach(function (x) { if (cands.length < 3 && x.d.facts && x.d.facts.price && cands.every(function (d) { return d.title.toLowerCase() !== x.d.title.toLowerCase(); }) && !thin(x.d)) cands.push(x.d); });
+      // a colour or size the item doesn't come in: say what it does come in
+      var COL = /^(red|blue|green|black|white|grey|gray|yellow|pink|purple|orange|brown|beige|navy|maroon|gold|silver|small|medium|large|xl|xxl|xs|lal|neela|hara|kala|safed|पीला|लाल|नीला|हरा|काला|सफेद)$/i;
+      var colW = qNamed.filter(function (w) { return COL.test(w); });
+      if (colW.length && cands[0] && cands[0].facts.opts && qNamed.length === colW.length) { LAST = [cands[0]]; return [say("I couldn't find " + cands[0].title + " in " + colW.join(" ") + ". " + polish(cands[0].title + " comes in " + cands[0].facts.opts.replace(/^[^:]+:\s*/, ""))), cardOf(cands[0], cands[0].title)]; }
+      PENDING = cands;
+      return [say("I'm not sure I understood \u201C" + qNamed.slice(0, 2).join(" ") + "\u201D. Did you mean one of these?"), { chips: cands.map(function (d) { return [d.title, function () { PENDING = []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }).concat([["None of these", function () { PENDING = []; return [say("Could you say it another way? For example, name the dish, product or topic.")].concat([{ chips: flows().concat(talkChip()) }]); }]]) }];
+    }
     var top = r[0].d, lead = leadOf(top), out = [];
-    if (lead) out.push(say(lead));
+    // typed with a slip ("panner"): say what was searched
+    var fixed = words(t).map(function (w, i) { var e = expand([w], IX)[0]; return e !== w && !IX.df[w] && /^[a-z]+$/.test(w) && e.indexOf(w) !== 0 && w.indexOf(e) !== 0 ? e : ""; }).filter(Boolean);
+    if (fixed.length && !lead) out.push(say("Showing results for \u201C" + fixed.join(" ") + "\u201D."));
+    // "do you have…? / is there…?": answer yes first
+    if (YESNO.test(t) && top.facts && top.facts.price && !qNamed.length && r[0].s >= 2) lead = "Yes. " + (lead || "We have " + top.title + ".");
+    // words the website doesn't use: say this is the nearest thing, not a sure answer
+    else if (qNamed.length && !lead && r[0].s < 4) out.push(say("Here's the closest I found:"));
+    if (lead) out.push(say(fixed.length && lead.indexOf("Yes") !== 0 ? "Showing results for \u201C" + fixed.join(" ") + "\u201D. " + lead : lead));
     out.push(cardOf(top, t));
     // a product asked about with delivery or returns: the shop's own policy beside it
     var qw = words(t);
@@ -705,16 +855,115 @@
         showMsgs(x.j.msgs); tick();
       }).catch(function () { pend.remove(); put([say("That didn't send. Check your connection and try again.")]); });
   }
+  /* ---------------- the mascot ---------------- */
+  var SKINS = { light: ["#FFFFFF", "#E8EBF2", "#15171D", "#BDF8E3"], dark: ["#1E222B", "#2B303B", "#0C0E12", "#9FF5D9"], warm: ["#FBEEDC", "#EBD9BF", "#2A211B", "#FFD99A"] };
+  function mascotOn() { return P.mascot !== false; }
+  function skinOf(onAccent) {
+    var k = P.skin && SKINS[P.skin] ? P.skin : "";
+    if (!k) k = onAccent ? "light" : (root && root.getAttribute("data-dark") === "1" ? "dark" : "light");
+    return SKINS[k];
+  }
+  function mascot(cls, onAccent) {
+    var sk = skinOf(onAccent);
+    return '<svg class="pc-mas ' + (cls || "") + '" viewBox="0 0 64 64" aria-hidden="true" data-mood="idle" style="--m-body:' + sk[0] + ';--m-ear:' + sk[1] + ';--m-screen:' + sk[2] + ';--m-eye:' + sk[3] + ';--m-line:' + (onAccent ? "rgba(255,255,255,.95)" : "var(--pc-acc)") + '">' +
+      '<line class="m-ant" x1="32" y1="6" x2="32" y2="13"/><circle class="m-ball" cx="32" cy="5" r="3.4"/>' +
+      '<rect class="m-ear" x="5" y="24" width="6" height="14" rx="3"/><rect class="m-ear" x="53" y="24" width="6" height="14" rx="3"/>' +
+      '<ellipse class="m-hand" cx="60" cy="16" rx="3.6" ry="5"/>' +
+      '<path class="m-body" d="M21 13H43A11 11 0 0 1 54 24V37A11 11 0 0 1 43 48H27L16.5 58.5L18.6 47.2A11 11 0 0 1 10 37V24A11 11 0 0 1 21 13Z"/>' +
+      '<rect class="m-scr" x="15.5" y="19" width="33" height="23" rx="7.5"/>' +
+      '<g class="m-eyes"><rect class="m-eye" x="22.5" y="25" width="5.5" height="10" rx="2.75"/><rect class="m-eye" x="36" y="25" width="5.5" height="10" rx="2.75"/></g>' +
+      '<path class="m-hap" d="M22 31.5q3-4.5 6 0M36 31.5q3-4.5 6 0M28.5 36q3.5 2.8 7 0"/>' +
+      '<rect class="m-mouth" x="29" y="36" width="6" height="1.6" rx=".8"/>' +
+      '<g class="m-dots"><circle cx="25" cy="30.5" r="2.1"/><circle cx="32" cy="30.5" r="2.1"/><circle cx="39" cy="30.5" r="2.1"/></g></svg>';
+  }
+  var moodT = 0;
+  /** Every mascot on the page shows the same mood; one that passes goes back to idle by itself. */
+  function mood(m, ms) {
+    clearTimeout(moodT);
+    document.querySelectorAll(".pc-mas").forEach(function (x) { x.setAttribute("data-mood", m); });
+    if (ms) moodT = setTimeout(function () { mood("idle"); }, ms);
+  }
+  var RM = function () { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  /** A question asked: think (dots in the chat), then answer, talk, and look happy when something was found. */
+  function reply(t) {
+    me(t);
+    var res = answer(t), miss = !res.length || (res[0] && res[0].say && /^I couldn't find|^I'm not sure|isn't available|aren't sold|isn't open/.test(res[0].say));
+    if (RM()) { put(res); mood(miss ? "idle" : "happy", 900); return; }
+    mood("think"); var ty = el("div", "pc-typing", "<i></i><i></i><i></i>"); log.appendChild(ty); log.scrollTop = log.scrollHeight;
+    setTimeout(function () { ty.remove(); put(res); mood("talk"); setTimeout(function () { mood(miss ? "idle" : "happy", 1100); }, 800); }, 420);
+  }
+  /* ---------------- layouts ---------------- */
+  function layoutOf() { var l = P.layout; return /^(corner|dock|bar|hero|tab)$/.test(l || "") ? l : "corner"; }
+  function heroEl() {
+    var h = document.getElementById("hero") || document.querySelector("[data-sec=hero], section.hero, .hero");
+    if (!h) { var m = document.querySelector("main section, main > div > section, section"); h = m; }
+    return h && h.getClientRects().length ? h : null;
+  }
+  function askForm(cls, ph) {
+    return '<form class="' + cls + '"><input class="pc-in" maxlength="200" autocomplete="off" aria-label="Your question" placeholder="' + esc(ph) + '"><button class="pc-send" aria-label="Send">↑</button></form>';
+  }
+  function chipRow(n) { var c = (P.suggest || []).filter(Boolean).map(function (s) { return [s]; }).concat(flows()).slice(0, n); return c; }
+  function wireAsk(box) {
+    var f = box.querySelector("form"), i = box.querySelector(".pc-in");
+    i.addEventListener("focus", function () { mood("listen"); }); i.addEventListener("input", function () { mood("listen"); }); i.addEventListener("blur", function () { if (!opened) mood("idle"); });
+    f.onsubmit = function (e) { e.preventDefault(); var t = i.value.trim().slice(0, 200); if (!t) return; i.value = ""; open(true, true); reply(t); };
+    box.querySelectorAll(".pc-chip").forEach(function (x, k) { x.onclick = function () { var ch = chipRow(9)[k]; if (!ch) return; open(true, true); me(ch[0]); put(ch[1] ? ch[1]() : answer(ch[0])); mood("happy", 1100); }; });
+  }
+  function extras(lay, name) {
+    // the pieces outside the chat window: the ask bar, the hero card, the edge tab
+    document.querySelectorAll(".pc-bar,.pc-hero,.pc-tab").forEach(function (x) { x.remove(); });
+    var M = mascotOn(), side = P.side === "left" ? "left" : "right";
+    if (lay === "bar") {
+      var bar = el("div", "pc-bar"); bar.id = "pc-bar";
+      var cs = chipRow(3);
+      bar.innerHTML = (cs.length ? '<div class="pc-row">' + cs.map(function (c) { return '<button type="button" class="pc-chip">' + esc(c[0]) + "</button>"; }).join("") + "</div>" : "") + askForm("", clean(P.barPh || "") || "Ask anything about this site…");
+      if (M) bar.querySelector("form").insertAdjacentHTML("afterbegin", mascot("pc-float"));
+      else bar.querySelector("form").style.paddingLeft = "18px";
+      copyVars(bar); document.body.appendChild(bar); wireAsk(bar);
+    }
+    if (lay === "hero") {
+      var h = heroEl(); if (!h) return false;
+      var card = el("div", "pc-hero"); card.id = "pc-hero"; var hs = chipRow(3);
+      card.innerHTML = (M ? mascot("pc-peek") : "") + "<h2>" + esc(clean(P.heroTitle || "") || "Hi, what can I show you?") + "</h2>" + askForm("", clean(P.heroPh || "") || "Ask about " + (siteName() || "this website") + "…") +
+        (hs.length ? '<div class="pc-row">' + hs.map(function (c) { return '<button type="button" class="pc-chip">' + esc(c[0]) + "</button>"; }).join("") + "</div>" : "");
+      if (!M) card.style.paddingTop = "22px";
+      copyVars(card); h.parentNode.insertBefore(card, h.nextSibling); wireAsk(card);
+      if (M && !RM()) setTimeout(function () { mood("wave", 1700); }, 500);
+    }
+    if (lay === "tab") {
+      var tb = el("button", "pc-tab", (M ? mascot("pc-peek") : "") + "<span>" + esc(clean(P.tabLabel || "") || "Ask " + name) + "</span>");
+      tb.type = "button"; tb.id = "pc-tab"; tb.setAttribute("data-side", side); tb.setAttribute("aria-controls", "pc-win");
+      tb.onclick = function () { open(!opened); }; copyVars(tb); document.body.appendChild(tb);
+    }
+    return true;
+  }
+  function copyVars(x) { ["--pc-acc", "--pc-on", "--pc-bg", "--pc-ink", "--pc-mute", "--pc-soft", "--pc-line", "--pc-link"].forEach(function (v) { x.style.setProperty(v, root.style.getPropertyValue(v)); }); }
+  function dock(on) {
+    var h = document.documentElement; h.classList.remove("pc-docked-right", "pc-docked-left");
+    if (on && layoutOf() === "dock" && innerWidth >= 1100) h.classList.add("pc-docked-" + (P.side === "left" ? "left" : "right"));
+  }
+  /** The greeting bubble beside the button: once per visit, a few seconds after the page opens. */
+  function nudge() {
+    var txt = clean(P.nudge == null ? "Hi! Need help finding something?" : P.nudge); if (!txt || layoutOf() !== "corner") return;
+    try { if (!PREVIEW && sessionStorage.getItem("pc:nudge")) return; } catch (e) {}
+    var n = el("div", "pc-nudge", esc(txt) + '<button type="button" class="pc-nudge-x" aria-label="Dismiss">×</button>');
+    n.setAttribute("role", "status"); root.appendChild(n);
+    n.onclick = function (e) { if (e.target.closest(".pc-nudge-x")) { n.remove(); return; } n.remove(); open(true); };
+    setTimeout(function () { if (opened || !n.isConnected) return; n.classList.add("on"); mood("wave", 1600); try { sessionStorage.setItem("pc:nudge", "1"); } catch (e) {} setTimeout(function () { n.classList.remove("on"); }, 9000); }, Math.max(1, +P.nudgeAfter || 4) * 1000);
+  }
   function talkChip() { return liveOk() ? [["Talk to a person", goLive]] : []; }
-  function open(on) {
-    opened = on; root.classList.toggle("pc-open", on);
+  function open(on, fromAsk) {
+    opened = on; root.classList.toggle("pc-open", on); dock(on);
+    if (layoutOf() === "dock") { try { sessionStorage.setItem("pc:dock", on ? "1" : "0"); } catch (e) {} }
+    var tb = document.getElementById("pc-tab"); if (tb) tb.setAttribute("aria-expanded", String(on));
+    if (on && mascotOn() && !fromAsk) mood("wave", 1300);
     var b = root.querySelector(".pc-btn"); b.setAttribute("aria-expanded", String(on));
     if (on) {
       root.querySelector(".pc-btn").classList.remove("pc-new");
       if (!log.childNodes.length) { put([say(greeting()), { chips: (P.suggest || []).filter(Boolean).slice(0, 4).map(function (s) { return [s]; }).concat(flows(), talkChip()) }]); if (LIVE.t && liveOk()) { put([say("Your conversation with the team:")]); poll(true); } }
-      tick(); setTimeout(function () { input.focus(); }, 60);
+      tick(); if (!fromAsk) setTimeout(function () { input.focus(); }, 60);
     }
-    else b.focus();
+    else if (b.offsetParent) b.focus();
   }
   function close() { if (opened) open(false); }
   var placeT = 0;
@@ -740,18 +989,28 @@
     var cur = (C.shop && C.shop.currency) || (C.settings && C.settings.currency) || "₹";
     var SYM = { INR: "₹", USD: "$", EUR: "€", GBP: "£", AED: "AED ", JPY: "¥" };
     IX = build(C, K, SYM[cur] || (/^[A-Z]{3}$/.test(cur) ? cur + " " : cur));
+    var sig = JSON.stringify([A.layout, A.mascot, A.skin, A.headerIcon, A.side, A.name, A.label, A.tabLabel, A.heroTitle, A.heroPh, A.barPh, A.full, A.suggest, A.more, A.std, A.flows]);
+    if (old && old.getAttribute("data-sig") !== sig) { old.remove(); document.querySelectorAll(".pc-bar,.pc-hero,.pc-tab").forEach(function (x) { x.remove(); }); dock(false); old = null; opened = false; }
     if (old) { root = old; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); paint(); place(); return; }
     PREVIEW = !!o.preview; LIVE.host = hostOf(); if (LIVE.host) store(false);
     var name = String(A.name || "Picachat").slice(0, 40), site = String(o.site || "").slice(0, 60);
-    root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
+    root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-sig", sig); root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-layout", layoutOf()); root.setAttribute("data-full", String(A.full === true));
+    paint();
+    var headIcon = mascotOn() && (A.headerIcon === "mascot" || !siteLogo()) ? mascot("", true) : dotHtml(); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
     var win = el("div", "pc-win"); win.setAttribute("role", "dialog"); win.setAttribute("aria-label", name); win.id = "pc-win";
-    win.innerHTML = '<div class="pc-head">' + dotHtml() + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
-    var b = el("button", "pc-btn", '' + dotHtml() + '<span class="pc-l">' + esc(A.label || "Ask " + name) + "</span>");
+    win.innerHTML = '<div class="pc-head">' + headIcon + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
+    var b = el("button", "pc-btn", '' + (mascotOn() ? mascot("pc-peek", true) : dotHtml()) + '<span class="pc-l">'  + esc(A.label || "Ask " + name) + "</span>");
     b.type = "button"; b.setAttribute("aria-controls", "pc-win"); b.setAttribute("aria-expanded", "false");
     root.appendChild(win); root.appendChild(b); document.body.appendChild(root);
     log = win.querySelector(".pc-log"); input = win.querySelector(".pc-in");
     b.onclick = function () { open(!opened); }; win.querySelector(".pc-x").onclick = function () { open(false); };
-    win.querySelector(".pc-form").onsubmit = function (e) { e.preventDefault(); var t = input.value.trim().slice(0, LIVE.on ? 1000 : 200); if (!t) return; input.value = ""; if (LIVE.on) return sendLive(t); me(t); put(answer(t)); ask = ask === "product" || ask === "veg" ? ask : ""; };
+    win.querySelector(".pc-form").onsubmit = function (e) { e.preventDefault(); var t = input.value.trim().slice(0, LIVE.on ? 1000 : 200); if (!t) return; input.value = ""; if (LIVE.on) return sendLive(t); reply(t); ask = ask === "product" || ask === "veg" ? ask : ""; };
+    input.addEventListener("input", function () { if (mascotOn()) mood(input.value ? "listen" : "idle"); });
+    // the layout's own pieces; the hero assistant falls back to the corner when the page has no hero
+    if (!extras(layoutOf(), name)) root.setAttribute("data-layout", "corner");
+    nudge();
+    if (layoutOf() === "dock" && innerWidth >= 1100 && A.dockOpen !== false) { var was = null; try { was = sessionStorage.getItem("pc:dock"); } catch (e) {} if (was !== "0") open(true, true); }
+    addEventListener("resize", function () { dock(opened); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened) open(false); });
     // never over what else sits in its corner (the "Powered by" badge, the site's chat button, a badge): just above the highest
     place(); setTimeout(place, 900); setTimeout(place, 2500); addEventListener("resize", place);
