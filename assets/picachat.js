@@ -65,7 +65,7 @@
       opt = null;
     }
     var sp = String(it.spice == null ? "" : it.spice); if (/^[123]$/.test(sp)) f.spice = ["", "Mild", "Medium spicy", "Hot"][+sp];
-    if (Array.isArray(it.addons)) { var ex = []; it.addons.forEach(function (g) { (g && Array.isArray(g.options) ? g.options : []).forEach(function (x) { var n = x && clean(x.label || x.name || ""); if (n) ex.push(n + (isFinite(num(x.price)) && num(x.price) > 0 ? " +" + money(num(x.price), cur) : "")); }); }); if (ex.length) f.extras = "Extras: " + ex.slice(0, 6).join(", "); }
+    if (Array.isArray(it.addons)) { var ex = []; it.addons.forEach(function (g) { (g && Array.isArray(g.options) ? g.options : []).forEach(function (x) { if (typeof x === "string") { var ix = x.lastIndexOf("="); x = { label: ix > 0 ? x.slice(0, ix) : x, price: ix > 0 ? x.slice(ix + 1) : "" }; } var n = x && clean(x.label || x.name || ""); if (n) ex.push(n + (isFinite(num(x.price)) && num(x.price) > 0 ? " +" + money(num(x.price), cur) : "")); }); }); if (ex.length) f.extras = "Extras: " + ex.slice(0, 6).join(", "); }
     if (Array.isArray(opt)) { var o = opt.map(function (x) { return typeof x === "string" ? clean(x) : x && typeof x === "object" ? clean(x.name || x.label || x.size || x.title || "") : ""; }).filter(function (x) { return x && !DESIGN.test(x) || /^(s|m|l|xl|xxl|xs)$/i.test(x); }); if (o.length) f.opts = on + ": " + o.slice(0, 8).join(", "); }
     if (K === "restaurant" && typeof it.diet === "string" && !clean(it.diet) && (it.price != null || it.desc)) { var ad = dietOf(it); f.diet = ad === "nonveg" ? "Non-vegetarian" : ad === "egg" ? "Contains egg" : "Vegetarian"; }
     else if (typeof it.veg === "boolean") f.diet = it.veg ? "Vegetarian" : "Non-vegetarian";
@@ -726,8 +726,124 @@
     return c;
   }
   var YESNO = /^(do|does|is|are|can|could|have|has|will|kya|क्या)\b/i;
+  /* ---------------- buying in the chat: the site's own cart (window.SiteCart, from the template's script) ---------------- */
+  function cartApi() { if (P.buy === false) return null; var c = window.SiteCart; try { return c && typeof c.items === "function" && c.items().length ? c : null; } catch (e) { return null; } }
+  var BUYW = /\b(order|buy|purchase|add|book|get me|i want|i'?d like|i need|send me|register for|reserve|take|grab|deliver)\b|chahiye|chaiye|mangwa|mangao|bhejo|bhej do|lena hai|लेना|चाहिए|ऑर्डर|खरीद|मंगवा|भेज/i;
+  var QTYW = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, couple: 2, "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5 };
+  function qtyOf(t) { var m = String(t).match(/\b(\d{1,2})\s*(x|×|pcs?|plates?|nos?|pieces?|tickets?|passes?|qty)?\b/i); if (m && +m[1] > 0 && +m[1] <= 50) return +m[1]; var w = String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u); for (var i = 0; i < w.length; i++) if (QTYW[w[i]] && w[i] !== "a" && w[i] !== "an" && w[i] !== "do") return QTYW[w[i]]; return 1; }
+  /** The cart item a message names: by the words of its name. Several equally good: all of them, to ask which. */
+  function cartMatch(api, t) {
+    var q = expand(words(t.replace(BUYW, " ")), IX).filter(function (w) { return STOPQ.indexOf(w) < 0 && FOLLOW_SKIP.indexOf(w) < 0; }); if (!q.length) return [];
+    var best = 0, out = [];
+    api.items().forEach(function (it) { var nw = words(it.name); if (!nw.length) return; var hit = q.filter(function (w) { return nw.indexOf(w) >= 0; }).length; if (!hit) return; var sc = hit / nw.length + hit; if (sc > best + 0.001) { best = sc; out = [it]; } else if (Math.abs(sc - best) <= 0.001) out.push(it); });
+    return out;
+  }
+  var BUY = null; // { it, step, picks: [], adds: [], qty, at: "step" | "addons" | "email" | "addr" }
+  function priceTxt(api, v) { return v == null || v === "" || isNaN(+v) ? "" : api.money(+v); }
+  function buyStart(api, it, qty) { BUY = { it: it, step: 0, picks: [], adds: [], qty: qty || 1, at: "step" }; return buyNext(api); }
+  /** The next question for the item being bought: a size or variety, then add-ons, then into the cart. */
+  function buyNext(api) {
+    var b = BUY, it = b.it;
+    if (b.at === "step" && b.step < it.steps.length) {
+      var st = it.steps[b.step];
+      if (st.opts.length === 1) { b.picks.push(st.opts[0].label); b.step++; return buyNext(api); }
+      return [say(it.name + ": " + st.title), { chips: st.opts.slice(0, 10).map(function (o) { return [o.label + (o.price != null ? " · " + priceTxt(api, o.price) : ""), function () { b.picks.push(o.label); b.step++; return buyNext(api); }]; }) }];
+    }
+    if (b.at === "step") b.at = "addons", b.g = 0;
+    if (b.at === "addons" && b.g < it.addons.length) {
+      var g = it.addons[b.g], chosen = b.adds.filter(function (x) { return g.opts.some(function (o) { return o.label === x; }); }), full = g.max && chosen.length >= g.max;
+      var left = full ? [] : g.opts.filter(function (o) { return b.adds.indexOf(o.label) < 0; });
+      var head = chosen.length ? "Added " + chosen.join(", ") + ". Anything else from " + g.title + "?" : "Would you like any add-ons? " + g.title + (g.need ? " (choose at least one)" : "") + (g.max ? " (up to " + g.max + ")" : "") + ":";
+      var chips = left.slice(0, 10).map(function (o) { return ["+ " + o.label + (o.price ? " " + priceTxt(api, o.price) : ""), function () { b.adds.push(o.label); return buyNext(api); }]; });
+      if (!g.need || chosen.length) chips.push([chosen.length ? "That's all" : "No add-ons", function () { b.g++; return buyNext(api); }]);
+      return [say(head), { chips: chips }];
+    }
+    // into the cart
+    var r = api.add(it.id, b.picks, b.adds, b.qty);
+    if (!r || !r.ok) { BUY = null; return [say("Sorry, I couldn't add that right now. You can add it on the page instead.")]; }
+    BUY = { at: "cart" };
+    var desc = [b.picks.join(" · "), b.adds.length ? "+ " + b.adds.join(", + ") : ""].filter(Boolean).join(", ");
+    return [say((api.kind === "events" ? "Selected: " : "Added to your " + api.noun + ": ") + b.qty + " × " + it.name + (desc ? " (" + desc + ")" : "") + ".")].concat(cartView(api, true));
+  }
+  function cartView(api, justAdded) {
+    var L = api.lines(); if (!L.items.length) return [say("Your " + api.noun + " is empty. Tell me what you'd like, for example “add 2 " + ((api.items()[0] || {}).name || "of these") + "”.")];
+    var card = { card: { title: api.kind === "events" ? "Your registration" : "Your " + api.noun, lines: L.items.slice(0, 8).map(function (l) { return l.qty + " × " + l.name + (l.opt ? " (" + l.opt + ")" : "") + ": " + api.money(l.amount); }).concat(L.items.length > 8 ? ["and " + (L.items.length - 8) + " more"] : [], ["Total: " + api.money(L.total) + (api.kind === "events" ? "" : " (charges and offers are worked out at checkout)")]) } };
+    var chips = [[api.kind === "events" ? "Continue" : "Checkout", function () { return checkout(api); }]];
+    if (api.kind !== "events") chips.push(["Add something else", function () { BUY = null; return [say("Sure. What else would you like?")]; }]);
+    return [card, { chips: chips }];
+  }
+  /** Who is signed in to the site's customer account on this device (assets/acct.js keeps it), with their saved details. */
+  function acctMe() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!/^acct:[^:]+$/.test(k || "")) continue;
+        var me = JSON.parse(localStorage.getItem(k) || "null"); if (!me || !me.key || !(+String(me.pass || "").split(".")[0] > Date.now())) continue;
+        var pr = JSON.parse(localStorage.getItem(k + ":p") || "null") || {};
+        return { email: me.kind === "email" ? me.key : pr.email || "", name: pr.name || "", phone: me.kind === "phone" ? me.typed || "+" + me.key : pr.phone || "", addresses: (Array.isArray(pr.addresses) ? pr.addresses : []).filter(function (a) { return a && String(a.line1 || "").trim(); }) };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function addrText(a) { return [a.line1, a.line2, a.city, a.pin].filter(function (x) { return x && String(x).trim(); }).join(", "); }
+  function payStep(api, o) {
+    var L = api.lines(), url = api.go(o);
+    BUY = null;
+    return [say(api.kind === "events" ? "All set. The registration page opens with your selection and email filled in; complete your details and payment there." : "You're all set. The checkout opens with your details filled in: choose how to pay and place the order. Once it's placed you'll see your order confirmation."),
+      btn((api.kind === "events" ? "Continue to register · " : "Pay " ) + api.money(L.total), { href: url })];
+  }
+  function checkout(api) {
+    if (!api.lines().items.length) return cartView(api);
+    var me = acctMe();
+    if (me) {
+      var base = { email: me.email, name: me.name, phone: me.phone };
+      if (api.delivers && me.addresses.length) {
+        BUY = { at: "addr", base: base };
+        return [say("Signed in" + (me.name ? " as " + me.name : "") + ". Where should we deliver?"), { chips: me.addresses.slice(0, 5).map(function (a, i) { return [(a.label ? a.label + ": " : "") + cut(addrText(a), 46), function () { return payStep(api, Object.assign({ addr: a, addrAt: i, addrText: addrText(a) }, base)); }]; }).concat([["Another address", function () { return payStep(api, base); }]]) }];
+      }
+      return payStep(api, base);
+    }
+    BUY = { at: "email" };
+    return [say("What's your email address? Your " + (api.kind === "events" ? "registration" : "order") + " confirmation goes there."), { chips: [["Skip", function () { BUY = null; return [say(api.kind === "events" ? "No problem. Complete your registration here:" : "No problem. You can sign in or check out as a guest here:"), btn(api.kind === "events" ? "Continue to register" : "Go to checkout", { href: api.go({}) })]; }]] }];
+  }
+  /** A message while buying: an answer to the current question, or null to answer it as a normal question. */
+  function buyReply(api, t) {
+    var b = BUY; if (!b) return null;
+    if (b.at === "email") {
+      var m = t.match(/[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}/i);
+      if (m) { BUY = null; var em = m[0].slice(0, 200); return [say("Thanks! " + (api.kind === "events" ? "Complete your registration on the next page; your email is filled in." : "Your details are ready. On the checkout page you can sign in with this email or continue as a guest, then pay.")), btn(api.kind === "events" ? "Continue to register" : "Go to checkout", { href: api.go({ email: em }) })]; }
+      if (/\b(skip|no|later|nahi|nahin)\b/i.test(t)) { BUY = null; return [btn(api.kind === "events" ? "Continue to register" : "Go to checkout", { href: api.go({}) })]; }
+      return [say("That doesn't look like an email address. Please type it like name@example.com, or tap Skip.")];
+    }
+    if (b.at === "step" && b.it) {
+      var st = b.it.steps[b.step]; if (st) { var lw = t.toLowerCase(), o = st.opts.filter(function (x) { return lw.indexOf(x.label.toLowerCase()) >= 0 || x.label.toLowerCase().indexOf(lw) === 0; })[0]; if (o) { b.picks.push(o.label); b.step++; return buyNext(api); } }
+    }
+    if (b.at === "addons" && b.it) {
+      var g = b.it.addons[b.g]; if (g) {
+        if (/^(no|none|nothing|that'?s all|done|no thanks|skip|nahi|bas)\b/i.test(t)) { if (!g.need || b.adds.length) { b.g++; return buyNext(api); } }
+        var lw2 = t.toLowerCase(), hit = g.opts.filter(function (x) { return lw2.indexOf(x.label.toLowerCase()) >= 0; }); if (hit.length) { hit.forEach(function (x) { if (b.adds.indexOf(x.label) < 0) b.adds.push(x.label); }); return buyNext(api); }
+      }
+    }
+    BUY = null; return null;
+  }
+  /** "order vada pav", "add 2 of these", "book 3 passes", "checkout": the buying journey, when the site sells online. */
+  function buyAnswer(t) {
+    var api = cartApi(); if (!api) return null;
+    if (BUY) { var br = buyReply(api, t); if (br) return br; }
+    if (/^(check ?out|my (cart|order|bag)|view (cart|order)|cart|basket|proceed|place (the |my )?order|pay( now)?)\b/i.test(t.trim()) && api.lines().items.length) return cartView(api);
+    if (/\bwhat (can|could) (i|we) (buy|order|book|get|purchase)\b|\b(for sale|sell online|available to (buy|order|book))\b|kya (order|kharid) kar sakte/i.test(t)) {
+      var all = api.items(); return [say(api.kind === "events" ? "You can book these here:" : "You can " + (api.kind === "restaurant" ? "order" : "buy") + " these right here in the chat. Tap one to add it:"), { chips: all.slice(0, 10).map(function (it) { return [it.name + " · " + (it.steps.length ? "from " : "") + api.money(it.price), function () { return buyStart(api, it, 1); }]; }) }].concat(all.length > 10 ? [say("And " + (all.length - 10) + " more: just type the name, e.g. \u201Cadd " + all[10].name + "\u201D.")] : []);
+    }
+    if (!BUYW.test(t)) return null;
+    var M = cartMatch(api, t), qty = qtyOf(t);
+    // "order it / add this": what was just shown
+    if (!M.length && PRONOUN.test(t) && LAST.length) M = api.items().filter(function (it) { return LAST.some(function (d) { return d.title.toLowerCase() === it.name.toLowerCase(); }); });
+    if (!M.length) return null;
+    if (M.length > 1) return [say("Which one would you like?"), { chips: M.slice(0, 6).map(function (it) { return [it.name + " · " + (it.steps.length ? "from " : "") + api.money(it.price), function () { return buyStart(api, it, qty); }]; }) }];
+    return buyStart(api, M[0], qty);
+  }
   function answer(text, noFlow) {
     var t = String(text || "").trim(); if (!t) return [];
+    if (!noFlow && !SECURE.test(t)) { var buy = buyAnswer(t); if (buy) return buy; }
     if (SECURE.test(t)) return [say("I can only help with what this website offers: its content, products, prices, availability, delivery and how to get in touch. I can't share anything about its systems or security."), { chips: flows() }];
     if ((GREET.test(t) || anyIn(t, LEX_HELLO)) && t.split(/\s+/).length <= 3) return [say(greeting()), { chips: flows().concat(talkChip()) }];
     if ((THANKS.test(t) || anyIn(t, LEX_THANKS)) && t.split(/\s+/).length <= 4) return [say("You're welcome! Is there anything else I can help with?")];
@@ -824,8 +940,11 @@
     if (YESNO.test(t) && top.facts && top.facts.price && !qNamed.length && r[0].s >= 2) lead = "Yes. " + (lead || "We have " + top.title + ".");
     // words the website doesn't use: say this is the nearest thing, not a sure answer
     else if (qNamed.length && !lead && r[0].s < 4) out.push(say("Here's the closest I found:"));
+    // something the site sells online: a button to add it right here
+    var capi = cartApi(), cit = capi && top.facts && top.facts.price ? capi.items().filter(function (it) { return it.name.toLowerCase() === top.title.toLowerCase(); })[0] : null;
+    var buyChip = cit ? [[(capi.kind === "events" ? "Book " : capi.kind === "restaurant" ? "Order " : "Add ") + "this", function () { return buyStart(capi, cit, 1); }]] : null;
     if (lead) out.push(say(fixed.length && lead.indexOf("Yes") !== 0 ? "Showing results for \u201C" + fixed.join(" ") + "\u201D. " + lead : lead));
-    out.push(cardOf(top, t));
+    out.push(cardOf(top, t)); if (buyChip) out.push({ chips: buyChip });
     // a product asked about with delivery or returns: the shop's own policy beside it
     var qw = words(t);
     if (top.facts && (qw.indexOf("shipping") >= 0 || qw.indexOf("refund") >= 0)) { var pol = search(IX, qw.indexOf("shipping") >= 0 ? "shipping delivery" : "refunds return").filter(function (x) { return !x.d.facts; })[0]; if (pol) out.push(cardOf(pol.d, t)); }
