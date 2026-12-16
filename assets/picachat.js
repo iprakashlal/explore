@@ -21,19 +21,52 @@
   // Whole parts of the content that are never read: settings, admin, orders, payments, code, look, links.
   var SKIP_TOP = /^(theme|cms|seo|poweredBy|backend|payments|checkout|orders|accountPage|settings|labels|nav|footer|contactForm|addons|velocity|ticker|warranty|sections|site|translations|lang|consent|festival|maint|maintenance|dna|look|fx|admin|members|users|customers|entries|forms?|api|code|analytics)$/i;
   // Keys never read anywhere: personal details, people, links, pictures, technical fields.
-  var SKIP_KEY = /^(e-?mail|mail|emails|phone|phones|tel|mobile|whatsapp|wa|address|addr|street|pin|pincode|zip|postcode|lat|lng|lon|map|maps|geo|url|urls|link|links|href|src|image|images|img|photo|photos|picture|video|videos|icon|logo|avatar|svg|color|colour|bg|font|style|css|html|js|script|code|token|secret|key|keys|password|hash|id|uid|slug|sku|at|created|updated|by|author|person|reviewer|client|customer|who|owner|handle|username|user|social|socials|instagram|facebook|twitter|linkedin|youtube|github|cv|resume|file|files|doc|docs|attachment|ip|meta|cfg|config|api|webhook|gateway|razorpay|stripe|upi|vpa|account|bank|ifsc|gst|gstin|pan|tax|coupon|coupons|code|admins|team_emails|sample|anim|motion|layout|variant|shape|on|hidden|hide|draft|visible|order|sort)$/i;
+  var SKIP_KEY = /^(art|arts|shapes|deco|decor|decoration|decorations|orbs|blobs|layers|particles|pattern|patterns|ornament|ornaments|stickers|bgfx|e-?mail|mail|emails|phone|phones|tel|mobile|whatsapp|wa|address|addr|street|pin|pincode|zip|postcode|lat|lng|lon|map|maps|geo|url|urls|link|links|href|src|image|images|img|photo|photos|picture|video|videos|icon|logo|avatar|svg|color|colour|bg|font|style|css|html|js|script|code|token|secret|key|keys|password|hash|id|uid|slug|sku|at|created|updated|by|author|person|reviewer|client|customer|who|owner|handle|username|user|social|socials|instagram|facebook|twitter|linkedin|youtube|github|cv|resume|file|files|doc|docs|attachment|ip|meta|cfg|config|api|webhook|gateway|razorpay|stripe|upi|vpa|account|bank|ifsc|gst|gstin|pan|tax|coupon|coupons|code|admins|team_emails|sample|anim|motion|layout|variant|shape|on|hidden|hide|draft|visible|order|sort)$/i;
   // Collections of people: their names (and roles) are left out; what they said or did stays.
   var PEOPLE = /(testimonial|review|team|people|staff|member|speaker|client|chef|crew|founder|author|host|guest|judge|mentor|quote)/i;
   var PEOPLE_KEY = /^(name|names|title|role|position|designation|company|org|organisation|organization|from|city|location)$/i;
   var MAIL = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi, PHONE = /(\+?\d[\d\s().-]{7,}\d)/g, URLISH = /(https?:\/\/|www\.)\S+/gi;
   var CODEISH = /(<\/?[a-z][^>]*>|[{};]\s*$|=>|function\s*\(|\$\{|<script|javascript:)/i;
   function clean(s) {
-    s = String(s == null ? "" : s).replace(/<[^>]+>/g, " ").replace(URLISH, " ").replace(MAIL, " ").replace(PHONE, function (m) { return /\d{4}\s*[-–]\s*\d{2,4}/.test(m) && m.replace(/\D/g, "").length <= 8 ? m : " "; });
+    s = String(s == null ? "" : s).replace(/<[^>]+>/g, " ").replace(/(\*\*|__|\*|~~)(\S[^*_~]*?\S|\S)\1/g, "$2").replace(URLISH, " ").replace(MAIL, " ").replace(PHONE, function (m) { return /\d{4}\s*[-–]\s*\d{2,4}/.test(m) && m.replace(/\D/g, "").length <= 8 ? m : " "; });
     // dates read as dates (12 Mar 2027)
     s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?\b/g, function (m, y, mo, d) { var M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+mo - 1]; return M ? +d + " " + M + " " + y : m; });
     return s.replace(/\s+/g, " ").trim();
   }
+  // a design word on its own (a card's shapes, a position, a size) is never an answer
+  var DESIGN = /^(circle|square|triangle|ring|rings|blob|dot|dots|line|lines|wave|waves|star|stars|hexagon|diamond|arc|grid|c\d|left|right|center|centre|top|bottom|small|medium|large|xs|sm|md|lg|xl|solid|outline|filled|none|auto)$/i;
   function off(o) { return o && typeof o === "object" && (o.on === false || o.hidden === true || o.hide === true || o.draft === true || o.visible === false || o.private === true); }
+
+  /* ---------------- an item's facts, for point-to-point answers ---------------- */
+  function num(v) { if (typeof v === "number") return v; var m = /^\s*(?:rs\.?|₹|inr|\$|€|£)?\s*([\d,]+(?:\.\d+)?)\s*$/i.exec(String(v == null ? "" : v)); return m ? +m[1].replace(/,/g, "") : NaN; }
+  function money(n, cur) { return cur + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+  function pick(it, keys) { for (var i = 0; i < keys.length; i++) if (it[keys[i]] != null && it[keys[i]] !== "") return it[keys[i]]; return undefined; }
+  function factsOf(it, cur) {
+    var f = {}, p = pick(it, ["price", "amount", "cost", "fee", "from"]), mrp = pick(it, ["mrp", "compareAt", "compare", "was", "oldPrice", "listPrice"]);
+    if (isFinite(num(p))) f.price = money(num(p), cur); else if (typeof p === "string" && /\d/.test(p) && clean(p)) f.price = clean(p);
+    if (isFinite(num(mrp)) && isFinite(num(p)) && num(mrp) > num(p)) f.was = money(num(mrp), cur);
+    var st = pick(it, ["stock", "qty", "quantity", "seatsLeft", "left", "seats"]);
+    if (it.soldOut === true || it.inStock === false || it.available === false) f.stock = "Out of stock";
+    else if (typeof st === "number") f.stock = st > 0 ? "In stock" + (st <= 10 ? " (" + st + " left)" : "") : "Out of stock";
+    else if (it.inStock === true || it.available === true) f.stock = "In stock";
+    var opt = pick(it, ["sizes", "options", "variants", "colors", "colours"]), on = it.sizes ? "Sizes" : it.colors || it.colours ? "Colours" : "Options";
+    if (Array.isArray(opt)) { var o = opt.map(function (x) { return typeof x === "string" ? clean(x) : x && typeof x === "object" ? clean(x.name || x.label || x.size || x.title || "") : ""; }).filter(function (x) { return x && !DESIGN.test(x) || /^(s|m|l|xl|xxl|xs)$/i.test(x); }); if (o.length) f.opts = on + ": " + o.slice(0, 8).join(", "); }
+    if (typeof it.veg === "boolean") f.diet = it.veg ? "Vegetarian" : "Non-vegetarian";
+    else if (typeof it.diet === "string" && clean(it.diet)) f.diet = /non/i.test(it.diet) ? "Non-vegetarian" : /egg/i.test(it.diet) ? "Contains egg" : /veg/i.test(it.diet) ? "Vegetarian" : "";
+    var when = pick(it, ["date", "start", "when", "day"]), time = pick(it, ["time", "slot"]);
+    if (typeof when === "string" && clean(when)) f.when = clean(when) + (typeof time === "string" && clean(time) ? ", " + clean(time) : "");
+    var org = pick(it, ["org", "company", "organisation", "organization", "school", "institution"]), per = pick(it, ["period", "years", "dates", "duration"]);
+    if (typeof org === "string" && clean(org)) f.org = clean(org); if (typeof per === "string" && clean(per)) f.period = clean(per);
+    var where = pick(it, ["venue", "where", "room", "hall", "stage"]); if (typeof where === "string" && clean(where)) f.where = clean(where);
+    if (it.open || it.close || it.closed === true) { f.hours = it.closed === true ? "Closed" : [clean(it.open), clean(it.close)].filter(Boolean).join(" to ") + (it.open2 && it.close2 ? " and " + clean(it.open2) + " to " + clean(it.close2) : ""); if (typeof it.day === "string" && clean(it.day)) { f.day = clean(it.day); delete f.when; } }
+    return Object.keys(f).length ? f : null;
+  }
+  function descOf(it) {
+    var d = pick(it, ["desc", "description", "summary", "blurb", "text", "body", "about", "note", "detail", "details", "a", "answer"]);
+    if (typeof d === "string" && !CODEISH.test(d)) return clean(d);
+    if (Array.isArray(it.bullets)) return it.bullets.filter(function (x) { return typeof x === "string"; }).map(clean).slice(0, 3).join(" ");
+    return "";
+  }
 
   /* ---------------- the index ---------------- */
   var LABEL = { about: "About", skills: "Skills", work: "Work", projects: "Projects", learning: "Learning", contact: "Contact", hero: "Home", products: "Products", categories: "Categories", shop: "Shop", policies: "Policies", home: "Home", highlights: "Highlights", specials: "Specials", food: "Menu", offers: "Offers", gallery: "Gallery", events: "Events", press: "Press", order: "Order online", reserve: "Book a table", hours: "Opening hours", faq: "Questions", cta: "Get in touch", services: "Services", stats: "Numbers", process: "How we work", pricing: "Pricing", schedule: "Schedule", tickets: "Tickets", register: "Register", venue: "Venue", event: "The event", portfolio: "Portfolio", testimonials: "What people say", clients: "Clients", team: "Team", notice: "Notice" };
@@ -43,7 +76,7 @@
     var docs = [];
     function texts(o, inPeople, depth, out, flat) {
       if (depth > 5 || o == null || off(o)) return;
-      if (typeof o === "string") { if (!CODEISH.test(o)) { var t = clean(o); if (t.length > 1 && !(/^[a-z]{1,3}$/.test(t))) out.push(t); } return; }
+      if (typeof o === "string") { if (!CODEISH.test(o)) { var t = clean(o); if (t.length > 1 && !(/^[a-z]{1,3}$/.test(t)) && !DESIGN.test(t)) out.push(t); } return; }
       if (typeof o === "number") return;
       if (Array.isArray(o)) { o.forEach(function (x) { texts(x, inPeople, depth + 1, out); }); return; }
       if (typeof o !== "object") return;
@@ -53,6 +86,7 @@
         var v = o[k];
         if (/^(price|amount|from|cost|fee|mrp)$/i.test(k) && (typeof v === "number" || /^\d[\d,.]*$/.test(String(v)))) { out.push("price " + cur + Number(String(v).replace(/,/g, "")).toLocaleString("en-IN")); return; }
         if (/^(veg|vegetarian)$/i.test(k) && typeof v === "boolean") { out.push(v ? "vegetarian veg" : "non-vegetarian non-veg"); return; }
+        if (/^(diet|food_type|foodType|type)$/i.test(k) && typeof v === "string" && /^(veg|vegetarian|non-?veg|egg|vegan)$/i.test(v.trim())) { out.push(/non/i.test(v) ? "non-vegetarian non-veg" : /egg/i.test(v) ? "egg" : /vegan/i.test(v) ? "vegan vegetarian veg" : "vegetarian veg"); return; }
         if (/^(stock|qty|seats|left|available)$/i.test(k) && typeof v === "number") { out.push(v > 0 ? "in stock available " + v + " left" : "sold out not available"); return; }
         if (/^open2?$/i.test(k) && v) { out.push("opens " + clean(v)); return; }
         if (/^close2?$/i.test(k) && v) { out.push("closes " + clean(v)); return; }
@@ -89,7 +123,9 @@
           if (!it || typeof it !== "object" || off(it)) return;
           var out = [], title = titleOf(it, ppl); texts(it, ppl, 1, out, true);
           out = out.filter(function (x) { return x !== title; });
-          if (out.length || title) docs.push({ sec: sec, title: title || ctx, text: (ctx && title && ctx !== head ? ctx + " · " : "") + out.join(" · "), item: it.slug || it.id || "", i: i, kind: key });
+          // an item with nothing of its own to say (no title, no words) isn't an answer
+          if (!title && !out.length) return;
+          if (out.length || title) docs.push({ sec: sec, title: title || ctx, text: (ctx && title && ctx !== head ? ctx + " · " : "") + out.join(" · "), item: it.slug || it.id || "", i: i, kind: key, facts: ppl ? null : factsOf(it, cur), desc: ppl ? "" : descOf(it), ctx: ctx !== head ? ctx : "" });
           Object.keys(it).forEach(function (k) { var v = it[k]; if (Array.isArray(v) && v.length && v[0] && typeof v[0] === "object" && !SKIP_KEY.test(k)) addList(k, v, ppl || PEOPLE.test(k), title || ctx, depth + 1); });
         });
       }
@@ -104,11 +140,57 @@
   /* ---------------- words ---------------- */
   var STOP = {}; "a an the is are am was were be been do does did i me my we our you your it its of to in on at for from with and or but if then so as by about can could would should will shall may might have has had this that these those there here what which who whom whose when where why how any some all please tell know want need get show give much many more most just also very there's what's i'm i'd let us".split(" ").forEach(function (w) { STOP[w] = 1; });
   var SYN = { veg: "vegetarian", vegetarian: "veg", nonveg: "non-veg", timing: "hours", timings: "hours", time: "hours", open: "hours", opening: "hours", close: "hours", closing: "hours", cost: "price", rate: "price", rates: "price", charges: "price", fees: "price", fee: "price", cheap: "price", budget: "price", rs: "price", rupees: "price", book: "reserve", booking: "reserve", reservation: "reserve", table: "reserve", ticket: "tickets", pass: "tickets", passes: "tickets", entry: "tickets", refund: "refunds", return: "refunds", returns: "refunds", exchange: "refunds", deliver: "shipping", delivery: "shipping", ship: "shipping", dispatch: "shipping", kurti: "kurta", kurtas: "kurta", job: "work", experience: "work", hire: "contact", available: "availability", reach: "contact", call: "contact", whatsapp: "contact", mail: "contact", email: "contact", phone: "contact", number: "contact", address: "contact", location: "venue", where: "venue", services: "service", offer: "offers", discount: "offers", deal: "offers", deals: "offers", sale: "offers", menu: "food", dish: "food", dishes: "food", eat: "food", skills: "skill", tech: "skill", stack: "skill", projects: "project", portfolio: "project" };
+  /* Questions in other languages and scripts: everyday words for what visitors ask about, each pointing to the English
+     words the website's content is searched with. Built in (no translation service): Hindi, Marathi, Gujarati, Punjabi,
+     Bengali, Tamil, Telugu, Kannada, Malayalam, Urdu (in their own scripts and in Roman letters, as people type them),
+     Arabic, Spanish, French and German. Answers come in the website's own language. */
+  var LEXICON = {
+    "price cost": "कीमत कीमतें दाम मूल्य कितना कितने कितनी रेट किंमत किती કિંમત કેટલા કેટલું ਕੀਮਤ ਕਿੰਨਾ ਕਿੰਨੇ দাম কত বিলে விலை எவ்வளவு ధర ఎంత ಬೆಲೆ ಎಷ್ಟು വില എത്ര قیمت کتنا کتنے کتنی سعر بكم كم kimat keemat kimmat daam kitna kitne kitni kiti ketla ketlu kinna koto vilai evvalavu dhara entha bele eshtu vila ethra precio cuanto cuánto cuesta prix combien coûte coute preis kostet wieviel",
+    "hours open timing": "समय टाइम बजे खुला खुलता खुलते खुली बंद वेळ उघडे केव्हा સમય ખુલ્લું ਸਮਾਂ ਖੁੱਲ੍ਹਾ সময় খোলা நேரம் திறந்து సమయం తెరిచి ಸಮಯ ತೆರೆದ സമയം തുറന്ന وقت کھلا مفتوح samay khula khulta khulte khuli band vel neram samayam horario abierto abren horaires ouvert öffnungszeiten geöffnet",
+    "food menu": "मेनू खाना भोजन व्यंजन जेवण ભોજન જમવાનું ਖਾਣਾ খাবার উণবু உணவு சாப்பாடு భోజనం ಊಟ ഭക്ഷണം کھانا طعام قائمة khana bhojan jevan jaman khaana saapadu bhojanam oota menú comida nourriture speisekarte essen",
+    "shipping delivery": "डिलीवरी पहुंचाना पहुँचाना शिपिंग भेजना डिलिव्हरी ડિલિવરી ਡਿਲੀਵਰੀ ডেলিভারি டெலிவரி డెలివరీ ಡೆಲಿವರಿ ഡെലിവറി ڈیلیوری ترسیل توصيل shipping envío envio entrega livraison lieferung versand",
+    "refunds return": "वापसी रिफंड लौटाना वापस परतावा પરત ਵਾਪਸੀ ফেরত திருப்பி వాపసు ಹಿಂತಿರುಗಿ തിരികെ واپسی استرجاع wapsi wapas vapas devolución devolucion reembolso retour remboursement rückgabe erstattung",
+    "reserve booking table": "बुक बुकिंग टेबल आरक्षण आरक्षित बुकिंग બુકિંગ ਬੁਕਿੰਗ বুকিং முன்பதிவு బుకింగ్ ಬುಕಿಂಗ್ ബുക്കിംഗ് بکنگ حجز booking reservar reserva mesa réserver reserver réservation tisch reservieren",
+    "stock available availability": "उपलब्ध स्टॉक मिलेगा मिलेगी मिलता मिलती उपलब्ध ઉપલબ્ધ ਉਪਲਬਧ পাওয়া উপলব্ধ கிடைக்கும் అందుబాటులో ಲಭ್ಯ ലഭ്യമാണ് دستیاب متوفر uplabdh milega milegi milta milti available disponible verfügbar",
+    "offers discount": "ऑफर छूट डिस्काउंट सेल सवलत ઑફર ડિસ્કાઉન્ટ ਛੋਟ ছাড় অফার தள்ளுபடி తగ్గింపు ರಿಯಾಯಿತಿ കിഴിവ് رعایت خصم عرض chhoot chhut offer oferta descuento promo réduction reduction angebot rabatt",
+    "vegetarian veg": "vegetarian शाकाहारी वेज शाकाहार શાકાહારી ਸ਼ਾਕਾਹਾਰੀ নিরামিষ சைவ శాకాహార ಸಸ್ಯಾಹಾರ സസ്യാഹാര سبزی نباتي shakahari vegetariano végétarien vegetarien vegetarisch",
+    "tickets": "टिकट टिकिट તિકિટ ਟਿਕਟ টিকিট டிக்கெட் టికెట్ ಟಿಕೆಟ್ ടിക്കറ്റ് ٹکٹ تذكرة tikat ticket entradas boleto billets billet",
+    "size": "साइज आकार माप સાઇઝ ਸਾਈਜ਼ সাইজ அளவு సైజు ಗಾತ್ರ വലിപ്പം سائز مقاس talla taille größe grösse",
+    "service": "सेवा सेवाएं सेवाएँ સેવા ਸੇਵਾ সেবা சேவை సేవ ಸೇವೆ സേവനം سروس خدمة sewa seva servicios servicio services dienstleistung",
+    "date day schedule": "कब तारीख दिन कधी तारीख ક્યારે ਕਦੋਂ কবে எப்போது ఎప్పుడు ಯಾವಾಗ എപ്പോൾ کب متى kab kadhi kyare kado kobe eppodhu eppudu yavaga eppol cuándo cuando fecha quand wann datum",
+    "about": "बारे परिचय માહિતી ਬਾਰੇ সম্পর্কে பற்றி గురించి ಬಗ್ಗೆ കുറിച്ച് بارے حول baare bare sobre propos über ueber",
+  };
+  var DAYS = { sunday: "रविवार इतवार ravivar itvaar itwar रविवारी ஞாயிறு ఆదివారం ಭಾನುವಾರ ഞായർ রবিবার રવિવાર ਐਤਵਾਰ اتوار الأحد domingo dimanche sonntag", monday: "सोमवार somvar सोमवारी திங்கள் సోమవారం ಸೋಮವಾರ തിങ്കൾ সোমবার સોમવાર ਸੋਮਵਾਰ پیر الاثنين lunes lundi montag", tuesday: "मंगलवार mangalvar मंगळवार செவ்வாய் మంగళవారం ಮಂಗಳವಾರ ചൊവ്വ মঙ্গলবার મંગળવાર ਮੰਗਲਵਾਰ منگل الثلاثاء martes mardi dienstag", wednesday: "बुधवार budhvar புதன் బుధవారం ಬುಧವಾರ ബുധൻ বুধবার બુધવાર ਬੁੱਧਵਾਰ بدھ الأربعاء miércoles miercoles mercredi mittwoch", thursday: "गुरुवार बृहस्पतिवार guruvar brihaspativar वियाழன் வியாழன் గురువారం ಗುರುವಾರ വ്യാഴം বৃহস্পতিবার ગુરુવાર ਵੀਰਵਾਰ جمعرات الخميس jueves jeudi donnerstag", friday: "शुक्रवार shukravar வெள்ளி శుక్రవారం ಶುಕ್ರವಾರ വെള്ളി শুক্রবার શુક્રવાર ਸ਼ੁੱਕਰਵਾਰ جمعہ الجمعة viernes vendredi freitag", saturday: "शनिवार shanivar சனி శనివారం ಶನಿವಾರ ശനി শনিবার શનિવાર ਸ਼ਨੀਵਾਰ ہفتہ السبت sábado sabado samedi samstag" };
+  Object.keys(DAYS).forEach(function (d) { LEXICON[d + " hours"] = DAYS[d]; });
+  // contact words (the answer is the website's own contact details, where it shows them)
+  var LEX_CONTACT = "संपर्क फोन फ़ोन नंबर मोबाइल ईमेल व्हाट्सएप पता कहाँ कहां कहा संपर्क पत्ता कुठे સંપર્ક ફોન સરનામું ક્યાં ਸੰਪਰਕ ਫ਼ੋਨ ਪਤਾ ਕਿੱਥੇ যোগাযোগ ফোন ঠিকানা কোথায় தொடர்பு தொலைபேசி முகவரி எங்கே సంప్రదించ ఫోన్ చిరునామా ఎక్కడ ಸಂಪರ್ಕ ಫೋನ್ ವಿಳಾಸ ಎಲ್ಲಿ ബന്ധപ്പെടുക ഫോൺ വിലാസം എവിടെ رابطہ فون پتہ کہاں اتصال هاتف عنوان أين sampark phone number mobile pata kahan kaha kuthe sarnamu kyan kithe thikana kothay mugavari enge chirunama ekkada vilasa elli vilasam evide contacto teléfono telefono correo dirección direccion dónde donde téléphone telephone adresse où kontakt telefon wo".split(" ");
+  var LEX_HELLO = "नमस्ते नमस्कार हेलो हाय नमस्कार નમસ્તે ਸਤਿ ਸ੍ਰੀ নমস্কার வணக்கம் నమస్కారం ನಮಸ್ಕಾರ നമസ്കാരം سلام مرحبا namaste namaskar namaskaram vanakkam hola bonjour salut hallo".split(" ");
+  var LEX_THANKS = "धन्यवाद शुक्रिया आभार આભાર ਧੰਨਵਾਦ ধন্যবাদ நன்றி ధన్యవాదాలు ಧನ್ಯವಾದ നന്ദി شکریہ شكرا dhanyavad dhanyavaad shukriya abhar nandri gracias merci danke".split(" ");
+  var LEX = {}, LEXP = [];
+  Object.keys(LEXICON).forEach(function (en) { LEXICON[en].split(/\s+/).forEach(function (w) { if (w) { LEX[w.toLowerCase()] = en; } }); });
+  Object.keys(LEX).forEach(function (w) { if (!/^[a-zà-ÿ]+$/.test(w) || w.length >= 6) LEXP.push(w); });
+  var CSET = {}; LEX_CONTACT.forEach(function (w) { CSET[w.toLowerCase()] = 1; });
+  function lexOf(w) {
+    if (LEX[w]) return LEX[w];
+    // a word with a grammatical ending (कीमतें, விலையை, ఎంతకు): its root
+    for (var i = 0; i < LEXP.length; i++) { var k = LEXP[i]; if (k.length >= 2 && w.length > k.length && w.indexOf(k) === 0) return LEX[k]; }
+    return "";
+  }
+  var DEVA = { "क": "k", "ख": "k", "ग": "g", "घ": "g", "च": "c", "छ": "c", "ज": "j", "झ": "j", "ट": "t", "ठ": "t", "ड": "d", "ढ": "d", "ण": "n", "त": "t", "थ": "t", "द": "d", "ध": "d", "न": "n", "प": "p", "फ": "f", "ब": "b", "भ": "b", "म": "m", "य": "y", "र": "r", "ल": "l", "व": "v", "श": "s", "ष": "s", "स": "s", "ह": "h", "ज़": "z", "फ़": "f", "ड़": "r", "क़": "k", "ગ": "g", "ક": "k", "ખ": "k", "ઘ": "g", "ચ": "c", "છ": "c", "જ": "j", "ટ": "t", "ઠ": "t", "ડ": "d", "ઢ": "d", "ણ": "n", "ત": "t", "થ": "t", "દ": "d", "ધ": "d", "ન": "n", "પ": "p", "ફ": "f", "બ": "b", "ભ": "b", "મ": "m", "ય": "y", "ર": "r", "લ": "l", "વ": "v", "શ": "s", "ષ": "s", "સ": "s", "હ": "h" };
+  /** A word's consonant sounds (Latin, Devanagari or Gujarati), to match an English word written in another script. */
+  function skel(w) {
+    if (/^[a-z]+$/.test(w)) return w.replace(/ph/g, "f").replace(/ck/g, "k").replace(/c(?=[eiy])/g, "s").replace(/q/g, "k").replace(/x/g, "ks").replace(/w/g, "v").replace(/sh|ch/g, function (m) { return m === "sh" ? "s" : "c"; }).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1");
+    var o = ""; for (var i = 0; i < w.length; i++) { var c = w[i] + (w[i + 1] === "\u093C" ? w[i + 1] : ""); if (DEVA[c]) o += DEVA[c]; else if (DEVA[w[i]]) o += DEVA[w[i]]; }
+    return o.replace(/(.)\1+/g, "$1");
+  }
+  var SKEL = null;
+  function anyIn(text, list) { var t = " " + String(text || "").toLowerCase() + " "; for (var i = 0; i < list.length; i++) { var w = list[i]; if (!w) continue; if (/^[a-zà-ÿ]+$/.test(w) ? new RegExp("[^\\p{L}]" + w + "[^\\p{L}]", "u").test(t) : t.indexOf(w) >= 0) return true; } return false; }
   function stem(w) { return w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ed|es|s)$/, "") : w; }
   function words(s) {
     var out = [];
-    String(s || "").toLowerCase().replace(/[’']/g, "").replace(/non[\s-]veg/g, "nonveg").split(/[^a-z0-9₹$€£]+/).forEach(function (w) {
+    String(s || "").toLowerCase().replace(/[’']/g, "").replace(/non[\s-]veg/g, "nonveg").split(/[^\p{L}\p{M}\p{N}₹$€£]+/u).forEach(function (w) {
       if (!w || STOP[w] || w.length < 2 && !/\d/.test(w)) return;
+      var lx = lexOf(w); if (lx) { lx.split(" ").forEach(function (x) { out.push(stem(x)); }); if (!/^[a-z0-9]+$/.test(w)) return; }
       if (/^[₹$€£]\d/.test(w)) out.push("price");
       if (/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/.test(w)) out.push("date");
       out.push(stem(w)); if (SYN[w]) out.push(stem(SYN[w]));
@@ -123,8 +205,10 @@
   }
   function expand(q, ix) {
     var out = [];
+    if (!ix.sk) { ix.sk = {}; ix.vocab.forEach(function (v) { if (/^[a-z]{3,}$/.test(v)) { var k = skel(v); if (k.length >= 2) (ix.sk[k] = ix.sk[k] || []).push(v); } }); }
     q.forEach(function (w) {
       if (ix.df[w]) { out.push(w); return; }
+      if (/[\u0900-\u097F\u0A80-\u0AFF]/.test(w)) { var sk = skel(w), m = ix.sk[sk]; if (m && (sk.length >= 3 || m.length === 1)) { out.push(m[0]); return; } }
       if (w.length >= 5) { var f = ix.vocab.filter(function (v) { return v.length >= 4 && near(w, v); }); if (f.length) { out.push(f[0]); return; } }
       out.push(w);
     });
@@ -132,6 +216,8 @@
   }
   function search(ix, text) {
     var q = expand(words(text), ix); if (!q.length) return [];
+    // words this website never uses (other languages' grammar words) don't count against a match
+    var known = Math.max(1, q.filter(function (w) { return ix.df[w]; }).length);
     var res = ix.docs.map(function (d) {
       var s = 0, hit = 0;
       q.forEach(function (w) {
@@ -141,7 +227,7 @@
         s += idf * ((tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * d.len / (ix.avg || 1)))) + idf * 2.6 * Math.min(tt, 2);
       });
       if (q.indexOf(stem(d.sec.toLowerCase())) >= 0) s += 1.2;
-      return { d: d, s: s * (0.6 + 0.4 * hit / q.length), hit: hit };
+      return { d: d, s: s * (0.6 + 0.4 * hit / known), hit: hit };
     }).filter(function (r) { return r.hit; });
     res.sort(function (a, b) { return b.s - a.s; });
     return res;
@@ -215,6 +301,8 @@
     ".pc-m{max-width:84%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.pc-bot{align-self:flex-start;background:var(--pc-soft);color:var(--pc-ink);border-bottom-left-radius:5px}.pc-me{align-self:flex-end;background:var(--pc-acc);color:var(--pc-on);border-bottom-right-radius:5px}",
     ".pc-card{align-self:stretch;border:1px solid var(--pc-line);border-radius:14px;padding:11px 12px;background:var(--pc-bg)}.pc-card b{display:block;margin-bottom:3px}.pc-card p{margin:0;color:var(--pc-mute);font-size:13.5px}",
     ".pc-row{display:flex;flex-wrap:wrap;gap:7px}.pc-chip{border:1px solid var(--pc-acc);background:transparent;color:var(--pc-link);border-radius:99px;padding:6px 11px;font:600 13px/1.2 var(--fb,system-ui,sans-serif);cursor:pointer}.pc-chip:hover{background:var(--pc-soft)}",
+    ".pc-facts{margin:6px 0 2px;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}.pc-facts li{position:relative;padding-left:14px;font-size:13.5px;color:var(--pc-ink)}.pc-facts li::before{content:\"\";position:absolute;left:2px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--pc-acc)}",
+    ".pc-sub{display:block;margin-top:1px;font-size:12px;color:var(--pc-mute)}.pc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.pc-acts .pc-go{margin-top:0;text-decoration:none;display:inline-flex;align-items:center}.pc-ghost{background:transparent!important;color:var(--pc-link)!important;box-shadow:inset 0 0 0 1px var(--pc-acc)}",
     ".pc-go{margin-top:9px;border:0;border-radius:99px;padding:7px 13px;background:var(--pc-acc);color:var(--pc-on);font:700 13px/1 var(--fb,system-ui,sans-serif);cursor:pointer}",
     ".pc-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--pc-line);background:var(--pc-bg)}",
     ".pc-in{flex:1;min-width:0;height:42px;border-radius:99px;border:1px solid var(--pc-line);background:var(--pc-soft);color:var(--pc-ink);padding:0 15px;font:inherit}.pc-in::placeholder{color:var(--pc-mute)}",
@@ -244,7 +332,14 @@
     (items || []).forEach(function (it) {
       if (!it) return;
       if (it.say) log.appendChild(el("div", "pc-m pc-bot", esc(it.say)));
-      if (it.card) { var c = el("div", "pc-card", "<b>" + esc(it.card.title) + "</b><p>" + esc(it.card.text) + "</p>"); if (it.card.place) { var g = el("button", "pc-go", esc(it.card.go || "Take me there")); g.type = "button"; g.onclick = function () { go(it.card.place); }; c.appendChild(g); } log.appendChild(c); }
+      if (it.card) {
+        var cd = it.card, c = el("div", "pc-card", "<b>" + esc(cd.title) + "</b>" + (cd.sub ? '<small class="pc-sub">' + esc(cd.sub) + "</small>" : "") + (cd.lines && cd.lines.length ? '<ul class="pc-facts">' + cd.lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" : "") + (cd.text ? "<p>" + esc(cd.text) + "</p>" : ""));
+        var acts = el("div", "pc-acts");
+        (cd.acts || []).forEach(function (x) { var a2 = el("a", "pc-go pc-ghost", esc(x.label)); a2.href = x.href; if (/^https?:/.test(x.href)) { a2.target = "_blank"; a2.rel = "noopener"; } acts.appendChild(a2); });
+        if (cd.place) { var g = el("button", "pc-go", esc(cd.go || "Take me there")); g.type = "button"; g.onclick = function () { go(cd.place); }; acts.appendChild(g); }
+        if (acts.childNodes.length) c.appendChild(acts);
+        log.appendChild(c);
+      }
       if (it.btn) { var r = el("div", "pc-row"), b = el("button", "pc-go", esc(it.btn)); b.type = "button"; b.onclick = function () { go(it.place); }; r.appendChild(b); log.appendChild(r); }
       if (it.chips) { var row = el("div", "pc-row"); it.chips.forEach(function (ch) { var x = el("button", "pc-chip", esc(ch[0])); x.type = "button"; x.onclick = function () { me(ch[0]); put(ch[1] ? ch[1]() : answer(ch[0])); }; row.appendChild(x); }); log.appendChild(row); }
     });
@@ -253,27 +348,97 @@
   function me(t) { log.appendChild(el("div", "pc-m pc-me", esc(t))); }
   function list(secId, lead) {
     var ds = IX.docs.filter(function (d) { return d.sec === secId && d.kind; }).slice(0, 6); if (!ds.length) return null;
-    return [say(lead)].concat(ds.map(function (d) { return { card: { title: d.title, text: snippet(d, d.title), place: placeOf(d), go: "Open" } }; }));
+    return [say(lead)].concat(ds.map(function (d) { return cardOf(d, d.title); }));
   }
   function flows() {
     var all = FLOWS[K] || []; var n = hideParts.indexOf("x-picachat-flows") >= 0 || P.flows === false ? Math.min(3, all.length) : all.length;
     return P.flows === "off" ? [] : all.slice(0, n);
   }
+  /* ---------------- point-to-point answers ---------------- */
+  function polish(t) { t = String(t || "").replace(/\s*·\s*/g, ". ").replace(/\s+/g, " ").trim(); if (!t) return ""; t = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?…:]$/.test(t) ? t : t + "."; }
+  function cut(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t; }
+  function factLines(d) {
+    var f = d.facts || {}, L = [];
+    if (f.price) L.push("Price: " + f.price + (f.was ? " (was " + f.was + ")" : ""));
+    if (f.stock) L.push("Availability: " + f.stock);
+    if (f.opts) L.push(f.opts);
+    if (f.diet) L.push(f.diet);
+    if (f.hours) L.push("Hours: " + f.hours);
+    if (f.when) L.push("When: " + f.when);
+    if (f.where) L.push("Where: " + f.where);
+    return L;
+  }
+  function cardOf(d, q) {
+    var lines = factLines(d), desc = d.desc || (lines.length ? "" : snippet(d, q));
+    var f = d.facts || {}, sub = [f.org, f.period].filter(Boolean).join(" · ");
+    return { card: { title: d.title, sub: sub || (d.ctx && d.ctx !== d.title ? d.ctx : ""), lines: lines, text: desc ? polish(cut(desc, 220)) : "", place: placeOf(d), go: d.kind ? "Open" : "Take me there" } };
+  }
+  function leadOf(d) {
+    var f = d.facts; if (!f) return "";
+    if (f.price && f.stock) return d.title + " is " + f.price + " and " + (/^in stock/i.test(f.stock) ? "in stock" + f.stock.replace(/^in stock/i, "") : "currently out of stock") + ".";
+    if (f.price) return d.title + " is " + f.price + ".";
+    if (f.stock) return d.title + (/^in stock/i.test(f.stock) ? " is in stock" + f.stock.replace(/^in stock/i, "") : " is currently out of stock") + ".";
+    return "";
+  }
+  /* The website's own contact details, only those the page shows visitors right now (never a hidden or admin address). */
+  function publicContact() {
+    var seen = {}, out = { phone: [], email: [], wa: [], address: [] }, page = (document.body && document.body.innerText || "").toLowerCase(), digits = page.replace(/\D/g, "");
+    function visible(kind, v) {
+      if (kind === "email") return page.indexOf(v.toLowerCase()) >= 0;
+      if (kind === "phone" || kind === "wa") { var d = v.replace(/\D/g, ""); return d.length >= 8 && digits.indexOf(d.slice(-8)) >= 0; }
+      return page.indexOf(v.toLowerCase().slice(0, 14)) >= 0;
+    }
+    function walk(o, depth, people) {
+      if (!o || typeof o !== "object" || depth > 3 || off(o)) return;
+      Object.keys(o).forEach(function (k) {
+        var v = o[k]; if (PEOPLE.test(k) && Array.isArray(v)) return;
+        var kind = /^(e-?mail|mail)$/i.test(k) ? "email" : /^(phone|tel|mobile|call|number)$/i.test(k) ? "phone" : /^(whatsapp|wa)$/i.test(k) ? "wa" : /^(address|addr)$/i.test(k) ? "address" : "";
+        if (kind && typeof v === "string" && !people) { var x = clean(v.replace(/^(mailto:|tel:)/i, "")); if (kind === "email") x = (v.match(/[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/i) || [""])[0]; if (x && !seen[kind + x] && visible(kind, x)) { seen[kind + x] = 1; out[kind].push(x); } }
+        else if (v && typeof v === "object") walk(v, depth + 1, people || PEOPLE.test(k));
+      });
+    }
+    ["contact", "info", "visit", "location", "footer", "brand", "site", "business", "restaurant", "store", "event", "venue", "hero", "cta"].forEach(function (k) { if (C && C[k]) walk(C[k], 0, false); });
+    return out;
+  }
+  function contactAnswer(t) {
+    var pc = publicContact(), want = /\b(e-?mail|mail|correo|courriel)\b|ईमेल|மின்னஞ்சல்/i.test(t) ? "email" : /\b(whats\s?app)\b|व्हाट्सएप/i.test(t) ? "wa" : /\b(address|where|located|location|direction|directions|map)\b|पता|कहाँ|कहां|पत्ता|કુઠે|ঠিকানা|முகவரி|చిరునామా|ವಿಳಾಸ|വിലാസം|پتہ|عنوان|dirección|direccion|adresse|kahan|pata/i.test(t) ? "address" : /\b(phone|call|number|mobile|tel)\b|फोन|फ़ोन|नंबर|मोबाइल|ফোন|தொலைபேசி|ఫోన్|ಫೋನ್|ഫോൺ|فون|هاتف|teléfono|telefono|téléphone|telefon/i.test(t) ? "phone" : "";
+    var L = [], acts = [];
+    function add(kind) {
+      (pc[kind] || []).slice(0, 2).forEach(function (v) {
+        if (kind === "phone") { L.push("Phone: " + v); acts.push({ label: "Call", href: "tel:" + v.replace(/[^\d+]/g, "") }); }
+        if (kind === "email") { L.push("E-mail: " + v); acts.push({ label: "E-mail", href: "mailto:" + v }); }
+        if (kind === "wa") { L.push("WhatsApp: " + v); acts.push({ label: "WhatsApp", href: "https://wa.me/" + v.replace(/\D/g, "") }); }
+        if (kind === "address") { L.push("Address: " + v); acts.push({ label: "Directions", href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) }); }
+      });
+    }
+    if (want) add(want);
+    if (!L.length) ["phone", "wa", "email", "address"].forEach(add);
+    var cp = contactPlace(), name = (C.brand && (C.brand.name || C.brand.logoText)) || "the team";
+    if (!L.length) return [say(liveOk() ? "You can write to the team right here, or use the Contact section." : cp ? "Every way to reach the team is in the Contact section." : "You can reach the team through this website's contact options."), cp && btn("Open Contact", cp), liveOk() && { chips: talkChip() }];
+    return [say("Here's how to reach " + clean(name) + ":"), { card: { title: "Contact", lines: L, acts: acts.slice(0, 4), place: cp, go: "Contact section" } }, liveOk() && { chips: talkChip() }];
+  }
+  /* Never about the website's systems: sign-in, security, hosting, code, databases, keys, admin. */
+  var SECURE = /\b(admin|administrator|hidden (settings|content|pages?|data|files?)|private (data|settings)|settings of (the|this) (site|website)|password|passcode|passwd|otp|one[- ]time code|pin code of (the )?admin|admin (panel|page|login|password|email|account|access)|login (details|credentials|page of admin)|credentials?|back-?end|server|hosting|host(ed)? on|cloudflare|worker|database|db password|sql|api ?keys?|secret|tokens?|source ?code|view source|html|javascript|script|cms|hack|hacking|exploit|vulnerab\w*|injection|firewall|ssh|ftp|cpanel|wp-admin|config(uration)? file|env(ironment)? var\w*|ip address|which (platform|host|cms|framework|technology)|built (with|on|using)|tech stack of (this|the) (site|website))\b|पासवर्ड|एडमिन|सर्वर|डेटाबेस|हैक|contraseña|mot de passe|passwort/i;
   var GREET = /^(hi+|hello+|hey+|hii+|namaste|good (morning|afternoon|evening)|yo)\b/i, THANKS = /^(thanks?|thank you|thx|ty|great|ok(ay)?|cool|nice|awesome)\b/i;
   var CONTACT = /\b(contact|reach|call|phone|number|e-?mail|mail|whats\s?app|address|talk to (a )?(person|human|someone)|speak to|get in touch)\b/i;
   function answer(text) {
     var t = String(text || "").trim(); if (!t) return [];
-    if (GREET.test(t) && t.split(/\s+/).length <= 3) return [say(P.greeting || "Hi! Ask me anything about this website."), { chips: flows().concat(talkChip()) }];
-    if (THANKS.test(t) && t.split(/\s+/).length <= 3) return [say("You're welcome! Anything else?")];
+    if (SECURE.test(t)) return [say("I can only help with what this website offers: its content, products, prices, availability, delivery and how to get in touch. I can't share anything about its systems or security."), { chips: flows() }];
+    if ((GREET.test(t) || anyIn(t, LEX_HELLO)) && t.split(/\s+/).length <= 3) return [say(P.greeting || "Hi! Ask me anything about this website."), { chips: flows().concat(talkChip()) }];
+    if ((THANKS.test(t) || anyIn(t, LEX_THANKS)) && t.split(/\s+/).length <= 4) return [say("You're welcome! Is there anything else I can help with?")];
     // orders are personal: the chat never looks one up
     if (/\b(track|tracking|where('?s| is)|status)\b[^.?!]*\border\b|\border (status|tracking)\b/i.test(t)) { var cpo = contactPlace(); return [say("For your order's status, use the link in your order e-mail. If you need help, the team can check it for you."), cpo && btn("Open Contact", cpo)]; }
-    if (CONTACT.test(t)) { var cp = contactPlace(); return [say(liveOk() ? "You can write to the team right here, or use the Contact section." : cp ? "The Contact section has every way to reach the team." : "You can reach the team through this website's contact options."), cp && btn("Open Contact", cp), liveOk() && { chips: talkChip() }]; }
+    var toks = String(t).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+    var askContact = CONTACT.test(t) || toks.some(function (w) { return CSET[w] || Object.keys(CSET).some(function (k) { return k.length >= 3 && !/^[a-z]+$/.test(k) && w.indexOf(k) === 0; }); });
+    // "where is the venue / the event": the venue, not the contact details
+    if (askContact && !(/\b(venue|event|hall|stage)\b/i.test(t) && K === "events")) return contactAnswer(t);
     // a guided button's words typed in: that button
     var fl = flows().filter(function (f) { return f[0].toLowerCase() === t.toLowerCase(); })[0]; if (fl) return fl[1]() || [];
     var q = t; if (ask === "veg") q += " vegetarian veg";
     if (/\b(how much|cost|costs|charges?|fees?|rates?|budget)\b/i.test(t)) q += " price pricing";
     if (/\b(when|what day|which day|dates?)\b/i.test(t)) q += " date day schedule";
-    var max = /(under|below|less than|upto|up to|within|max)\s*(?:rs\.?|₹|inr)?\s*([\d,]+)/i.exec(t), cap = max ? +max[2].replace(/,/g, "") : 0;
+    var max = /(under|below|less than|upto|up to|within|max|menos de|moins de|unter|bajo)\s*(?:rs\.?|₹|inr)?\s*([\d,]+)/i.exec(t) || /([\d,]+)\s*(?:rs\.?|₹|rupees?|रुपये|रुपए)?\s*(से कम|के अंदर|के अन्दर|तक|पर्यंत|पेक्षा कमी|ની અંદર|க்குள்|లోపు|ಒಳಗೆ|ഉള്ളിൽ|سے کم)/i.exec(t);
+    var cap = max ? +(/^\d/.test(max[1]) ? max[1] : max[2]).replace(/,/g, "") : 0;
     var r = search(IX, q);
     if (cap) r = r.filter(function (x) { var m = /price \D*([\d,]+)/.exec(x.d.text); return !m || +m[1].replace(/,/g, "") <= cap; });
     if (ask === "product") r = r.filter(function (x) { return x.d.sec === "products"; }).concat(r.filter(function (x) { return x.d.sec !== "products"; }));
@@ -282,17 +447,45 @@
       return [say("I couldn't find that on this website. Try other words, or ask the team directly."), cp2 && btn("Open Contact", cp2), { chips: talkChip().concat(flows()) }];
     }
     // asked for several (a budget, "veg dishes", "products in blue"): the matching items, those with a price first
-    if (cap || /\b(dishes|items|products|options|things|veg|vegetarian|vegan|which|list|all)\b/i.test(t)) {
+    if (cap || /\b(dishes|items|products|options|things|veg|vegetarian|vegan|which|list|all)\b/i.test(t) || words(t).indexOf("vegetarian") >= 0) {
       var priced = r.filter(function (x) { return /price /.test(x.d.text) && x.d.kind; });
       // only general words with a budget ("products under 1000"): every priced item within it
       if (!priced.length && cap) priced = IX.docs.filter(function (d) { var m = /price \D*([\d,]+)/.exec(d.text); return m && d.kind && +m[1].replace(/,/g, "") <= cap; }).map(function (d) { return { d: d, s: 1 }; });
       if (/\b(veg|vegetarian)\b/i.test(t) && !/non[\s-]?veg/i.test(t)) priced = priced.filter(function (x) { return /\bveg(etarian)?\b/.test(x.d.text) && !/non-?veg/.test(x.d.text); });
       var seenT = {}; priced = priced.filter(function (x) { var k = x.d.title.toLowerCase(); if (seenT[k]) return false; seenT[k] = 1; return true; });
-      if (priced.length > 1) return [say(priced.length > 4 ? "Here are some that match:" : "These match:")].concat(priced.slice(0, 4).map(function (x) { return { card: { title: x.d.title, text: snippet(x.d, t), place: placeOf(x.d), go: "Open" } }; }));
+      if (priced.length > 1) return [say(priced.length > 4 ? "Here are the closest matches:" : "These match what you asked:")].concat(priced.slice(0, 4).map(function (x) { return cardOf(x.d, t); }));
     }
-    var top = r[0].d, out = [{ card: { title: top.title, text: snippet(top, t), place: placeOf(top) } }];
-    var more = r.slice(1, 4).filter(function (x) { return x.s > r[0].s * 0.45 && x.d.title !== top.title; });
-    if (more.length) out.push(say("Also related:"), { chips: more.map(function (x) { var d = x.d; return [d.title, function () { return [{ card: { title: d.title, text: snippet(d, t), place: placeOf(d) } }]; }]; }) });
+    var qw0 = expand(words(t), IX), DAYN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    // opening hours: the whole week in one answer, the day asked about first
+    var hrs = IX.docs.filter(function (d) { return d.facts && d.facts.hours && d.facts.day; });
+    if (hrs.length && (qw0.indexOf("hour") >= 0 || r[0].d.facts && r[0].d.facts.hours)) {
+      var day = DAYN.filter(function (x) { return qw0.indexOf(stem(x)) >= 0 || qw0.indexOf(x) >= 0; })[0];
+      if (/\b(today|aaj)\b|आज|இன்று|ఈరోజు|ಇಂದು|ഇന്ന്|আজ|આજે|hoy|aujourd|heute/i.test(t)) day = DAYN[new Date().getDay()];
+      var hit = day && hrs.filter(function (d) { return d.facts.day.toLowerCase().indexOf(day) === 0; })[0];
+      var ln = hrs.map(function (d) { return d.facts.day + ": " + d.facts.hours; });
+      return [say(hit ? (hit.facts.hours === "Closed" ? "We're closed on " + hit.facts.day + "." : "On " + hit.facts.day + ", we're open " + hit.facts.hours + ".") : "Here are the opening hours:"), { card: { title: "Opening hours", lines: ln, place: placeOf(hrs[0]), go: "Take me there" } }];
+    }
+    // a section asked for by its name alone ("skills", "experience", "projects", "services"): its items
+    var SECS = { skill: "skills", work: "work", experience: "work", project: "projects", service: "services", schedule: "schedule", speaker: "speakers", process: "process", offer: "offers", special: "specials" };
+    var generic = qw0.filter(function (w) { return !SECS[w] && ["about", "list", "all", "show", "your", "tell"].indexOf(w) < 0; });
+    var secAsk = qw0.map(function (w) { return SECS[w]; }).filter(function (sid) { return sid && IX.docs.some(function (d) { return d.sec === sid && d.kind; }); })[0];
+    if (secAsk && !generic.some(function (w) { return IX.df[w] && !SECS[w]; })) { var Ls = list(secAsk, "Here's " + (secAsk === "work" ? "the work experience" : "what's listed under " + nice(secAsk)) + ":"); if (Ls) return Ls; }
+    // only "how much?" with nothing named: which one
+    var named = qw0.filter(function (w) { return IX.df[w] && ["price", "cost", "pricing", "food", "menu", "product", "item", "service", "ticket"].indexOf(w) < 0; });
+    if (!named.length && qw0.indexOf("price") >= 0) {
+      var pr = IX.docs.filter(function (d) { return d.facts && d.facts.price; }), seenP = {};
+      pr = pr.filter(function (d) { var k = d.title.toLowerCase(); if (seenP[k]) return false; seenP[k] = 1; return true; });
+      if (pr.length) return [say("Which one would you like the price of? Here are a few:"), { chips: pr.slice(0, 6).map(function (d) { return [d.title, function () { var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }) }];
+    }
+    var top = r[0].d, lead = leadOf(top), out = [];
+    if (lead) out.push(say(lead));
+    out.push(cardOf(top, t));
+    // a product asked about with delivery or returns: the shop's own policy beside it
+    var qw = words(t);
+    if (top.facts && (qw.indexOf("shipping") >= 0 || qw.indexOf("refund") >= 0)) { var pol = search(IX, qw.indexOf("shipping") >= 0 ? "shipping delivery" : "refunds return").filter(function (x) { return !x.d.facts; })[0]; if (pol) out.push(cardOf(pol.d, t)); }
+    var seenM = {}; seenM[top.title.toLowerCase()] = 1;
+    var more = r.slice(1, 6).filter(function (x) { var k = x.d.title.toLowerCase(); if (seenM[k] || x.s <= r[0].s * 0.45) return false; seenM[k] = 1; return true; }).slice(0, 3);
+    if (more.length) out.push(say("Related:"), { chips: more.map(function (x) { var d = x.d; return [d.title, function () { var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, t)]); }]; }) });
     return out;
   }
   /* ---------------- talk to a person ---------------- */
