@@ -21,7 +21,7 @@
   // Whole parts of the content that are never read: settings, admin, orders, payments, code, look, links.
   var SKIP_TOP = /^(theme|cms|seo|poweredBy|backend|payments|checkout|orders|accountPage|settings|labels|nav|footer|contactForm|addons|velocity|ticker|warranty|sections|site|translations|lang|consent|festival|maint|maintenance|dna|look|fx|admin|members|users|customers|entries|forms?|api|code|analytics)$/i;
   // Keys never read anywhere: personal details, people, links, pictures, technical fields.
-  var SKIP_KEY = /^(art|arts|shapes|deco|decor|decoration|decorations|orbs|blobs|layers|particles|pattern|patterns|ornament|ornaments|stickers|bgfx|e-?mail|mail|emails|phone|phones|tel|mobile|whatsapp|wa|address|addr|street|pin|pincode|zip|postcode|lat|lng|lon|map|maps|geo|url|urls|link|links|href|src|image|images|img|photo|photos|picture|video|videos|icon|logo|avatar|svg|color|colour|bg|font|style|css|html|js|script|code|token|secret|key|keys|password|hash|id|uid|slug|sku|at|created|updated|by|author|person|reviewer|client|customer|who|owner|handle|username|user|social|socials|instagram|facebook|twitter|linkedin|youtube|github|cv|resume|file|files|doc|docs|attachment|ip|meta|cfg|config|api|webhook|gateway|razorpay|stripe|upi|vpa|account|bank|ifsc|gst|gstin|pan|tax|coupon|coupons|code|admins|team_emails|sample|anim|motion|layout|variant|shape|on|hidden|hide|draft|visible|order|sort)$/i;
+  var SKIP_KEY = /^(art|arts|shapes|deco|decor|decoration|decorations|orbs|blobs|layers|particles|pattern|patterns|ornament|ornaments|stickers|bgfx|e-?mail|mail|emails|phone|phones|tel|mobile|whatsapp|wa|address|addr|street|pin|pincode|zip|postcode|lat|lng|lon|map|maps|geo|url|urls|link|links|href|src|image|images|img|photo|photos|picture|video|videos|icon|logo|avatar|svg|color|colour|bg|font|style|css|html|js|script|code|token|secret|key|keys|password|hash|id|uid|slug|sku|at|created|updated|by|author|person|reviewer|client|customer|who|owner|handle|username|user|social|socials|instagram|facebook|twitter|linkedin|youtube|github|cv|resume|file|files|doc|docs|attachment|ip|meta|cfg|config|api|webhook|gateway|razorpay|stripe|upi|vpa|account|bank|ifsc|gst|gstin|pan|tax|coupon|coupons|code|admins|team_emails|sample|whatsapptext|message|prefill|anim|motion|layout|variant|shape|on|hidden|hide|draft|visible|order|sort)$/i;
   // Collections of people: their names (and roles) are left out; what they said or did stays.
   var PEOPLE = /(testimonial|review|team|people|staff|member|speaker|client|chef|crew|founder|author|host|guest|judge|mentor|quote)/i;
   var PEOPLE_KEY = /^(name|names|title|role|position|designation|company|org|organisation|organization|from|city|location)$/i;
@@ -35,6 +35,13 @@
   }
   // a design word on its own (a card's shapes, a position, a size) is never an answer
   var DESIGN = /^(circle|square|triangle|ring|rings|blob|dot|dots|line|lines|wave|waves|star|stars|hexagon|diamond|arc|grid|c\d|left|right|center|centre|top|bottom|small|medium|large|xs|sm|md|lg|xl|solid|outline|filled|none|auto)$/i;
+  var NONVEG_W = /\b(non[- ]?veg(etarian)?|chicken|chikken|murg|murgh|mutton|lamb|gosht|keema|kheema|kima|beef|pork|bacon|ham|salami|pepperoni|sausages?|meat|meats|meatballs?|turkey|duck|quail|veal|venison|fish|fishes|seafood|prawns?|shrimps?|crabs?|lobsters?|squid|calamari|octopus|oysters?|mussels?|clams?|scallops?|tuna|salmon|anchov(y|ies)|sardines?|mackerel|pomfret|surmai|bangda|rawas|bombil|hilsa|ilish|rohu|katla|basa|tilapia|trout|cod|haddock|jhinga|machli|machchi|bheja|paya|nihari|haleem|liver|kaleji)\b|चिकन|मुर्ग|मटन|गोश्त|कीमा|मछली|मच्छी|झींगा|मांस/i, EGG_W = /\b(eggs?|omelett?e|anda|ande|frittata|shakshuka)\b|अंडा|अंडे|ऑमलेट/i;
+  /** A dish with no Diet choice: vegetarian unless its name, description or tag names meat, fish or egg (same rule as the menu). */
+  function dietOf(d) {
+    var t = [d.name, d.desc, d.tag].filter(function (x) { return typeof x === "string"; }).join(" ");
+    if (/\bveg(etarian)?\b/i.test(t.replace(/non[- ]?veg(etarian)?/gi, "")) && !NONVEG_W.test(t.replace(/non[- ]?veg(etarian)?/gi, "x"))) return "veg";
+    return NONVEG_W.test(t) ? "nonveg" : EGG_W.test(t) ? "egg" : "veg";
+  }
   function off(o) { return o && typeof o === "object" && (o.on === false || o.hidden === true || o.hide === true || o.draft === true || o.visible === false || o.private === true); }
 
   /* ---------------- an item's facts, for point-to-point answers ---------------- */
@@ -51,7 +58,8 @@
     else if (it.inStock === true || it.available === true) f.stock = "In stock";
     var opt = pick(it, ["sizes", "options", "variants", "colors", "colours"]), on = it.sizes ? "Sizes" : it.colors || it.colours ? "Colours" : "Options";
     if (Array.isArray(opt)) { var o = opt.map(function (x) { return typeof x === "string" ? clean(x) : x && typeof x === "object" ? clean(x.name || x.label || x.size || x.title || "") : ""; }).filter(function (x) { return x && !DESIGN.test(x) || /^(s|m|l|xl|xxl|xs)$/i.test(x); }); if (o.length) f.opts = on + ": " + o.slice(0, 8).join(", "); }
-    if (typeof it.veg === "boolean") f.diet = it.veg ? "Vegetarian" : "Non-vegetarian";
+    if (K === "restaurant" && typeof it.diet === "string" && !clean(it.diet) && (it.price != null || it.desc)) { var ad = dietOf(it); f.diet = ad === "nonveg" ? "Non-vegetarian" : ad === "egg" ? "Contains egg" : "Vegetarian"; }
+    else if (typeof it.veg === "boolean") f.diet = it.veg ? "Vegetarian" : "Non-vegetarian";
     else if (typeof it.diet === "string" && clean(it.diet)) f.diet = /non/i.test(it.diet) ? "Non-vegetarian" : /egg/i.test(it.diet) ? "Contains egg" : /veg/i.test(it.diet) ? "Vegetarian" : "";
     var when = pick(it, ["date", "start", "when", "day"]), time = pick(it, ["time", "slot"]);
     if (typeof when === "string" && clean(when)) f.when = clean(when) + (typeof time === "string" && clean(time) ? ", " + clean(time) : "");
@@ -80,8 +88,14 @@
   }
   /** The website's logo picture, if one is set. */
   function siteLogo() {
+    // the logo the page already shows (its address is already worked out, uploaded pictures included)
+    var sel = ["a.brand img", ".brand img", "header img.logo", "nav img.logo", "img.logo", ".logo img", "[class*=brand] img", "header [class*=logo] img"];
+    for (var i = 0; i < sel.length; i++) { var im = document.querySelector(sel[i]); if (im && !im.closest("#pc-root") && (im.currentSrc || im.src) && !/^data:image\/gif/.test(im.currentSrc || im.src)) return im.currentSrc || im.src; }
     var b = C.brand || {}, v = K === "portfolio" ? (b.icon || b.logo) : (b.logo || b.icon);
-    if (v && typeof v === "object") v = v.src || v.url || "";
+    if (v && typeof v === "object") {
+      var host = null; try { var he = document.getElementById("site-host"); host = he ? JSON.parse(he.textContent) : null; } catch (e) { host = null; }
+      v = v.url || v.src || (v.path ? (host && host.assets && /^assets\/uploads\//.test(v.path) ? host.assets + String(v.path).split("/").map(encodeURIComponent).join("/") : v.path) : "");
+    }
     return typeof v === "string" && /^(https?:|data:image\/|\/|\.\/|assets\/|media\/)/i.test(v.trim()) ? v.trim() : "";
   }
   function greeting() {
@@ -108,6 +122,7 @@
         var v = o[k];
         if (/^(price|amount|from|cost|fee|mrp)$/i.test(k) && (typeof v === "number" || /^\d[\d,.]*$/.test(String(v)))) { out.push("price " + cur + Number(String(v).replace(/,/g, "")).toLocaleString("en-IN")); return; }
         if (/^(veg|vegetarian)$/i.test(k) && typeof v === "boolean") { out.push(v ? "vegetarian veg" : "non-vegetarian non-veg"); return; }
+        if (k === "diet" && typeof v === "string" && !v.trim() && kind === "restaurant") { var ad0 = dietOf(o); out.push(ad0 === "nonveg" ? "non-vegetarian non-veg" : ad0 === "egg" ? "egg" : "vegetarian veg"); return; }
         if (/^(diet|food_type|foodType|type)$/i.test(k) && typeof v === "string" && /^(veg|vegetarian|non-?veg|egg|vegan)$/i.test(v.trim())) { out.push(/non/i.test(v) ? "non-vegetarian non-veg" : /egg/i.test(v) ? "egg" : /vegan/i.test(v) ? "vegan vegetarian veg" : "vegetarian veg"); return; }
         if (/^(stock|qty|seats|left|available)$/i.test(k) && typeof v === "number") { out.push(v > 0 ? "in stock available " + v + " left" : "sold out not available"); return; }
         if (/^open2?$/i.test(k) && v) { out.push("opens " + clean(v)); return; }
@@ -123,7 +138,7 @@
       return "";
     }
     Object.keys(C || {}).forEach(function (sec) {
-      if (SKIP_TOP.test(sec)) return;
+      if (SKIP_TOP.test(sec) || !shown(sec)) return;
       var S = C[sec]; if (S == null || off(S)) return;
       var people = PEOPLE.test(sec);
       if (typeof S === "string") { var t0 = clean(S); if (t0.length > 2 && !CODEISH.test(S)) docs.push({ sec: sec, title: nice(sec), text: t0 }); return; }
@@ -167,6 +182,7 @@
      Bengali, Tamil, Telugu, Kannada, Malayalam, Urdu (in their own scripts and in Roman letters, as people type them),
      Arabic, Spanish, French and German. Answers come in the website's own language. */
   var LEXICON = {
+    "events catering": "party parties birthday anniversary wedding function get-together gathering bulk पार्टी शादी समारोह कैटरिंग फंक्शन",
     "price cost": "कीमत कीमतें दाम मूल्य कितना कितने कितनी रेट किंमत किती કિંમત કેટલા કેટલું ਕੀਮਤ ਕਿੰਨਾ ਕਿੰਨੇ দাম কত বিলে விலை எவ்வளவு ధర ఎంత ಬೆಲೆ ಎಷ್ಟು വില എത്ര قیمت کتنا کتنے کتنی سعر بكم كم kimat keemat kimmat daam kitna kitne kitni kiti ketla ketlu kinna koto vilai evvalavu dhara entha bele eshtu vila ethra precio cuanto cuánto cuesta prix combien coûte coute preis kostet wieviel",
     "hours open timing": "समय टाइम बजे खुला खुलता खुलते खुली बंद वेळ उघडे केव्हा સમય ખુલ્લું ਸਮਾਂ ਖੁੱਲ੍ਹਾ সময় খোলা நேரம் திறந்து సమయం తెరిచి ಸಮಯ ತೆರೆದ സമയം തുറന്ന وقت کھلا مفتوح samay khula khulta khulte khuli band vel neram samayam horario abierto abren horaires ouvert öffnungszeiten geöffnet",
     "food menu": "मेनू खाना भोजन व्यंजन जेवण ભોજન જમવાનું ਖਾਣਾ খাবার উণবু உணவு சாப்பாடு భోజనం ಊಟ ഭക്ഷണം کھانا طعام قائمة khana bhojan jevan jaman khaana saapadu bhojanam oota menú comida nourriture speisekarte essen",
@@ -280,31 +296,87 @@
   function contactPlace() { var el = document.getElementById("contact") || document.getElementById("cta"); return el ? { el: el } : K === "store" ? { href: "index.html#contact" } : null; }
 
   /* ---------------- guided flows: buttons that take visitors where things get done on the site ---------------- */
-  function sec(id) { return document.getElementById(id) ? { el: document.getElementById(id) } : null; }
+  /** Is a section switched on (Sections list)? */
+  function shown(id) { var L = C && Array.isArray(C.sections) ? C.sections : []; for (var i = 0; i < L.length; i++) if (L[i] && L[i].id === id) return L[i].show !== false; return true; }
+  function visEl(id) { var e = document.getElementById(id); return e && e.getClientRects().length ? e : null; }
+  /** Does the website have this part, switched on and with something in it? */
+  function has(id) { if (!shown(id)) return false; if (visEl(id)) return true; return !!(IX && IX.docs.some(function (d) { return d.sec === id; })); }
+  /** Where a section is: on this page, or on the home page. */
+  function placeFor(id) { var e = visEl(IDS[id] || id); if (e) return { el: e }; if (!shown(id)) return null; var p = PAGES[K] && PAGES[K][id]; if (p) return { href: p({}) }; return has(id) ? { href: "index.html#" + (IDS[id] || id) } : null; }
+  function sec(id) { return placeFor(id); }
+  function introOf(id) { var S = C[id]; if (!S || typeof S !== "object") return ""; var t = [S.lede, S.text, S.intro, S.note].filter(function (x) { return typeof x === "string" && clean(x); }).map(clean)[0]; return t ? polish(cut(t, 200)) : ""; }
+  function vegDocs() { return IX.docs.filter(function (d) { return d.facts && /^veg|^vegan/i.test(d.facts.diet || ""); }); }
+  function menuCats() { var F = C.food || {}; return (Array.isArray(F.categories) ? F.categories : []).filter(function (c) { return c && !off(c) && clean(c.name || ""); }); }
+  function catAnswer(cat, i) {
+    var name = clean(cat.name), ds = IX.docs.filter(function (d) { return d.sec === "food" && d.kind && d.ctx === name; }), more = ds.length - 6;
+    var e = document.querySelector('[id^="mc-"][id$="-' + i + '"]'), pl = e && e.getClientRects().length ? { el: e } : (document.getElementById("food") ? null : { href: "menu.html" });
+    return [say(name + (cat.note && clean(cat.note) ? ": " + clean(cat.note).replace(/\.$/, "") : "") + ". " + ds.length + " dish" + (ds.length === 1 ? "" : "es") + ":")].concat(ds.slice(0, 6).map(function (d) { return cardOf(d, d.title); }), [more > 0 ? say("And " + more + " more.") : null, btn("See " + name, pl || placeFor("food"))]);
+  }
+  function menuAnswer() {
+    var cats = menuCats(), n = 0; cats.forEach(function (c) { n += (Array.isArray(c.items) ? c.items.filter(function (x) { return x && !off(x); }).length : 0); });
+    var full = document.getElementById("food") && /menu\.html$/.test(location.pathname) ? placeFor("food") : { href: "menu.html" };
+    if (!cats.length) return [say(introOf("food") || "Here's the menu."), btn("Open the menu", placeFor("food"))];
+    return [say("The menu has " + n + " dish" + (n === 1 ? "" : "es") + " in " + cats.length + " section" + (cats.length === 1 ? "" : "s") + ". " + (introOf("food") || "")), { card: { title: clean((C.food || {}).title || "Menu"), lines: cats.map(function (c) { var k = (c.items || []).filter(function (x) { return x && !off(x); }).length; return clean(c.name) + " (" + k + ")"; }), place: full, go: "Open the full menu" } },
+      say("Pick a section to see its dishes:"), { chips: cats.slice(0, 8).map(function (c, i) { return [clean(c.name), function () { return catAnswer(c, cats.indexOf(c)); }]; }) }];
+  }
+  function sectionAnswer(id, label, lead) {
+    var pl = placeFor(id); if (!pl) return answer(label);
+    var items = IX.docs.filter(function (d) { return d.sec === id && d.kind; }), head = clean((C[id] || {}).title || "") || label;
+    var stats = items.filter(thin), real = items.filter(function (d) { return !thin(d); });
+    if (!real.length) {
+      var own = IX.docs.filter(function (d) { return d.sec === id && !d.kind; })[0], txt = introOf(id) || (own ? polish(cut(snippet(own, label), 260)) : "");
+      var lines = stats.slice(0, 6).map(function (d) { var v = String(d.text || "").replace(d.title, "").replace(/^[\s·.:]+|[\s·.]+$/g, ""); return v ? d.title + ": " + v : d.title; });
+      return [{ card: { title: head, lines: lines, text: txt, place: pl, go: "Open " + head } }];
+    }
+    var L = list(id, lead || head + ":"); if (L) return [say(introOf(id) || "")].filter(function (x) { return x.say; }).concat(L.slice(1).length ? [L[0]].concat(L.slice(1)) : L, [btn("Open " + head, pl)]);
+    return [say((clean((C[id] || {}).title || "") ? clean(C[id].title) + ". " : "") + (introOf(id) || "")), btn(label, pl)];
+  }
+  function orderAnswer() {
+    var O = C.order || {}, links = (Array.isArray(O.links) ? O.links : []).filter(function (l) { return l && clean(l.label || "") && /^(https?:|\/|[a-z0-9-]+\.html)/i.test(String(l.url || "")); });
+    var out = [say(introOf("order") || "You can order online.")];
+    if (links.length) out.push({ card: { title: clean(O.title || "Order online"), lines: links.map(function (l) { return clean(l.label) + (l.note && clean(l.note) ? ": " + clean(l.note) : ""); }), acts: links.slice(0, 3).map(function (l) { return { label: clean(l.label), href: String(l.url) }; }) } });
+    var pc = publicContact(), acts = [];
+    if (O.call !== false && pc.phone[0]) acts.push({ label: "Call to order", href: "tel:" + pc.phone[0].replace(/[^\d+]/g, "") });
+    if (O.whatsapp !== false && (pc.wa[0] || pc.phone[0])) acts.push({ label: "Order on WhatsApp", href: "https://wa.me/" + (pc.wa[0] || pc.phone[0]).replace(/\D/g, "") + (O.whatsappText ? "?text=" + encodeURIComponent(clean(O.whatsappText)) : "") });
+    if (!links.length && acts.length) out.push({ card: { title: clean(O.title || "Order online"), lines: [], acts: acts } });
+    else if (links.length && acts.length) out[out.length - 1].card.acts = out[out.length - 1].card.acts.concat(acts).slice(0, 4);
+    out.push(btn("Open Order online", placeFor("order"))); return out;
+  }
   var FLOWS = {
-    portfolio: [["Work together", function () { return [say("Happy to hear it. The best way is the contact form; it goes straight to the owner."), contactPlace() && btn("Open Contact", contactPlace())]; }],
-      ["See projects", function () { return list("projects", "Here are the projects on this site:") || list("work", "Here's the work history:"); }],
-      ["Skills", function () { return list("skills", "The skills listed here:"); }],
-      ["Work history", function () { return list("work", "Work history:"); }]],
-    store: [["Find a product", function () { ask = "product"; return [say("What are you looking for? Type a name, a colour or a budget (for example \"blue kurta under 1500\").")]; }],
-      ["Shipping & returns", function () { return answer("shipping delivery returns refund"); }],
-      ["Browse the shop", function () { return [say("Here's everything in the shop."), btn("Open the shop", { href: "shop.html" })]; }],
-      ["Offers", function () { return answer("offer discount sale"); }]],
-    restaurant: [["See the menu", function () { return [say("Here's the menu."), sec("food") && btn("Open the menu", sec("food"))]; }],
-      ["Book a table", function () { return sec("reserve") ? [say("You can book a table on the page; it takes a minute."), btn("Book a table", sec("reserve"))] : answer("reserve table booking"); }],
-      ["Opening hours", function () { return answer("hours open timing"); }],
-      ["Veg options", function () { ask = "veg"; return answer("vegetarian veg"); }],
-      ["Order online", function () { return sec("order") ? [say("Order online here:"), btn("Order online", sec("order"))] : answer("order online delivery"); }]],
-    business: [["Get a quote", function () { return [say("Tell us what you need on the contact form; we'll reply with a quote."), contactPlace() && btn("Open Contact", contactPlace())]; }],
-      ["Services", function () { return list("services", "The services offered:"); }],
-      ["Pricing", function () { return sec("pricing") ? [say("Here are the plans and prices."), btn("See pricing", sec("pricing"))] : answer("price pricing plan"); }],
-      ["How it works", function () { return list("process", "How it works:"); }]],
-    events: [["Tickets", function () { return sec("tickets") ? [say("Here are the ticket types and prices."), btn("See tickets", sec("tickets"))] : answer("ticket price"); }],
-      ["Register", function () { return sec("register") ? [say("You can register on the page."), btn("Register", sec("register"))] : answer("register"); }],
-      ["Schedule", function () { return list("schedule", "The schedule:"); }],
-      ["Venue", function () { return answer("venue where location"); }]],
+    portfolio: [
+      { id: "contact", label: "Work together", need: ["contact"], run: function () { return [say("Happy to hear it. The best way is the contact form; it goes straight to the owner."), btn("Open Contact", contactPlace())]; } },
+      { id: "projects", label: "See projects", need: ["projects", "work"], run: function () { return list("projects", "Here are the projects on this site:") || list("work", "Here's the work history:"); } },
+      { id: "skills", label: "Skills", need: ["skills"], run: function () { return list("skills", "The skills listed here:"); } },
+      { id: "work", label: "Work history", need: ["work"], run: function () { return list("work", "Work history:"); } }],
+    store: [
+      { id: "find", label: "Find a product", run: function () { ask = "product"; return [say("What are you looking for? Type a name, a colour or a budget (for example \"blue kurta under 1500\").")]; } },
+      { id: "shipping", label: "Shipping & returns", need: ["policies"], run: function () { return answer("shipping delivery returns refund"); } },
+      { id: "shop", label: "Browse the shop", run: function () { return [say("Here's everything in the shop."), btn("Open the shop", { href: "shop.html" })]; } },
+      { id: "offers", label: "Offers", test: function () { return IX.docs.some(function (d) { return /\b(offer|discount|sale|off)\b/i.test(d.title + " " + d.text) && /\d/.test(d.text); }); }, run: function () { return answer("offer discount sale"); } }],
+    restaurant: [
+      { id: "menu", label: "See the menu", need: ["food"], run: menuAnswer },
+      { id: "reserve", label: "Book a table", need: ["reserve"], run: function () { return [say((introOf("reserve") || "You can book a table on the page; it takes a minute.") + (C.reserve && clean(C.reserve.note || "") && introOf("reserve").indexOf(clean(C.reserve.note)) < 0 ? " " + polish(clean(C.reserve.note)) : "")), btn("Book a table", placeFor("reserve"))]; } },
+      { id: "hours", label: "Opening hours", test: function () { return shown("contact") && !!C.hours; }, run: function () { return answer("hours open timing"); } },
+      { id: "veg", label: "Veg options", test: function () { return vegDocs().length > 0; }, run: function () { ask = "veg"; return answer("vegetarian veg"); } },
+      { id: "order", label: "Order online", need: ["order"], run: orderAnswer }],
+    business: [
+      { id: "quote", label: "Get a quote", need: ["contact", "enquiry", "cta"], run: function () { return [say("Tell us what you need on the contact form; we'll reply with a quote."), btn("Open Contact", contactPlace())]; } },
+      { id: "services", label: "Services", need: ["services"], run: function () { return sectionAnswer("services", "Services", "The services offered:"); } },
+      { id: "pricing", label: "Pricing", need: ["pricing"], run: function () { return sectionAnswer("pricing", "See pricing", "The plans and prices:"); } },
+      { id: "process", label: "How it works", need: ["process"], run: function () { return sectionAnswer("process", "How it works", "How it works:"); } }],
+    events: [
+      { id: "tickets", label: "Tickets", need: ["tickets"], run: function () { return sectionAnswer("tickets", "See tickets", "The ticket types:"); } },
+      { id: "register", label: "Register", need: ["register"], run: function () { return sectionAnswer("register", "Register"); } },
+      { id: "schedule", label: "Schedule", need: ["schedule"], run: function () { return sectionAnswer("schedule", "See the schedule", "The schedule:"); } },
+      { id: "venue", label: "Venue", need: ["venue", "contact"], run: function () { return answer("venue where location"); } }],
   };
-  FLOWS.portfolio.done = 1;
+  /** A button the owner added in the editor: answers a question, opens a part of the page, or opens a link. */
+  function moreRun(m) {
+    var label = clean(m.label || "");
+    if (m.does === "section" && m.section) return function () { return sectionAnswer(String(m.section), label); };
+    if (m.does === "link" && /^(https?:\/\/|\/|[a-z0-9-]+\.html)/i.test(String(m.url || "").trim())) return function () { return [say(label + ":"), btn(label, { href: String(m.url).trim() })]; };
+    return function () { return answer(clean(m.ask || "") || label, true); };
+  }
 
   /* ---------------- the window ---------------- */
   var C = null, IX = null, P = {}, root = null, log = null, input = null, ask = "", opened = false, hideParts = [], PREVIEW = false;
@@ -369,15 +441,19 @@
   }
   function me(t) { log.appendChild(el("div", "pc-m pc-me", esc(t))); }
   function list(secId, lead) {
-    var ds = IX.docs.filter(function (d) { return d.sec === secId && d.kind; }).slice(0, 6); if (!ds.length) return null;
+    var ds = IX.docs.filter(function (d) { return d.sec === secId && d.kind && !thin(d); }).slice(0, 6); if (!ds.length) return null;
     return [say(lead)].concat(ds.map(function (d) { return cardOf(d, d.title); }));
   }
   function flows() {
-    var all = FLOWS[K] || []; var n = hideParts.indexOf("x-picachat-flows") >= 0 || P.flows === false ? Math.min(3, all.length) : all.length;
-    return P.flows === "off" ? [] : all.slice(0, n);
+    if (P.flows === "off" || P.flows === false) return [];
+    var std = P.std && typeof P.std === "object" ? P.std : {};
+    var all = (FLOWS[K] || []).filter(function (f) { var o = std[f.id] || {}; if (o.show === false) return false; if (f.test && !f.test()) return false; return !f.need || f.need.some(has); })
+      .map(function (f) { var o = std[f.id] || {}; return [clean(o.label || "") || f.label, f.run]; });
+    (Array.isArray(P.more) ? P.more : []).forEach(function (m) { if (m && !off(m) && clean(m.label || "")) all.push([clean(m.label).slice(0, 40), moreRun(m)]); });
+    return hideParts.indexOf("x-picachat-flows") >= 0 ? all.slice(0, 3) : all;
   }
   /* ---------------- point-to-point answers ---------------- */
-  function polish(t) { t = String(t || "").replace(/\s*·\s*/g, ". ").replace(/\s+/g, " ").trim(); if (!t) return ""; t = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?…:]$/.test(t) ? t : t + "."; }
+  function polish(t) { t = String(t || "").replace(/\s*·\s*/g, ". ").replace(/([.!?])\s*\.+/g, "$1").replace(/\s+/g, " ").trim(); if (!t) return ""; t = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?…:]$/.test(t) ? t : t + "."; }
   function cut(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t; }
   function factLines(d) {
     var f = d.facts || {}, L = [];
@@ -443,7 +519,29 @@
   var SECURE = /\b(admin|administrator|hidden (settings|content|pages?|data|files?)|private (data|settings)|settings of (the|this) (site|website)|password|passcode|passwd|otp|one[- ]time code|pin code of (the )?admin|admin (panel|page|login|password|email|account|access)|login (details|credentials|page of admin)|credentials?|back-?end|server|hosting|host(ed)? on|cloudflare|worker|database|db password|sql|api ?keys?|secret|tokens?|source ?code|view source|html|javascript|script|cms|hack|hacking|exploit|vulnerab\w*|injection|firewall|ssh|ftp|cpanel|wp-admin|config(uration)? file|env(ironment)? var\w*|ip address|which (platform|host|cms|framework|technology)|built (with|on|using)|tech stack of (this|the) (site|website))\b|पासवर्ड|एडमिन|सर्वर|डेटाबेस|हैक|contraseña|mot de passe|passwort/i;
   var GREET = /^(hi+|hello+|hey+|hii+|namaste|good (morning|afternoon|evening)|yo)\b/i, THANKS = /^(thanks?|thank you|thx|ty|great|ok(ay)?|cool|nice|awesome)\b/i;
   var CONTACT = /\b(contact|reach|call|phone|number|e-?mail|mail|whats\s?app|address|talk to (a )?(person|human|someone)|speak to|get in touch)\b/i;
-  function answer(text) {
+  /** A button label or a one-word line ("Order Now", "Ordering."): nothing worth showing as an answer. */
+  function thin(d) {
+    if (d.facts && (d.facts.price || d.facts.hours || d.facts.when || d.facts.where || d.facts.stock)) return false;
+    if (d.desc && d.desc.split(/\s+/).length >= 4) return false;
+    var body = String(d.text || "").replace(d.title, "").replace(/[·.:\s]+/g, " ").trim();
+    return body.split(/\s+/).filter(Boolean).length < 4;
+  }
+  /** What a short question is really asking for, as one of the guided answers (even if its button is renamed or switched off). */
+  var INTENTS = {
+    restaurant: [["order", /\b(order|orders|ordering|takeaway|take away|take-away|delivery|deliver|pickup|pick up|parcel|zomato|swiggy)\b|ऑर्डर/i], ["reserve", /\b(book|booking|reserve|reservation|reservations|table)\b|बुक/i], ["menu", /\b(menu|menus|dishes|food)\b|मेनू/i]],
+    business: [["quote", /\b(quote|quotation|estimate|hire)\b/i], ["pricing", /\b(pricing|plans?|packages?)\b/i], ["services", /\b(services?|offerings?)\b/i], ["process", /\b(process|how (it|you) works?)\b/i]],
+    events: [["tickets", /\b(tickets?|passes?|entry)\b/i], ["schedule", /\b(schedule|agenda|programme|program|sessions?)\b/i], ["register", /\b(register|registration|sign up)\b/i]],
+    portfolio: [["contact", /\b(hire|work together|collaborate|freelance)\b/i]],
+    store: [],
+  };
+  var STOPQ = ["can", "i", "you", "do", "we", "the", "a", "an", "for", "is", "are", "there", "how", "what", "want", "like", "please", "now", "online", "here", "get", "my", "me", "to", "of", "it", "this", "your", "our", "with", "make", "place", "see", "show", "need"];
+  function intentOf(t) {
+    if (t.split(/\s+/).length > 5) return null;
+    var L = INTENTS[K] || [];
+    for (var i = 0; i < L.length; i++) if (L[i][1].test(t)) { var id = L[i][0], f = (FLOWS[K] || []).filter(function (x) { return x.id === id; })[0]; if (f && (!f.need || f.need.some(has)) && (!f.test || f.test())) return f; }
+    return null;
+  }
+  function answer(text, noFlow) {
     var t = String(text || "").trim(); if (!t) return [];
     if (SECURE.test(t)) return [say("I can only help with what this website offers: its content, products, prices, availability, delivery and how to get in touch. I can't share anything about its systems or security."), { chips: flows() }];
     if ((GREET.test(t) || anyIn(t, LEX_HELLO)) && t.split(/\s+/).length <= 3) return [say(greeting()), { chips: flows().concat(talkChip()) }];
@@ -455,13 +553,21 @@
     // "where is the venue / the event": the venue, not the contact details
     if (askContact && !(/\b(venue|event|hall|stage)\b/i.test(t) && K === "events")) return contactAnswer(t);
     // a guided button's words typed in: that button
-    var fl = flows().filter(function (f) { return f[0].toLowerCase() === t.toLowerCase(); })[0]; if (fl) return fl[1]() || [];
+    var fl = !noFlow && flows().filter(function (f) { return f[0].toLowerCase() === t.toLowerCase(); })[0]; if (fl) return fl[1]() || [];
     var q = t; if (ask === "veg") q += " vegetarian veg";
     if (/\b(how much|cost|costs|charges?|fees?|rates?|budget)\b/i.test(t)) q += " price pricing";
     if (/\b(when|what day|which day|dates?)\b/i.test(t)) q += " date day schedule";
     var max = /(under|below|less than|upto|up to|within|max|menos de|moins de|unter|bajo)\s*(?:rs\.?|₹|inr)?\s*([\d,]+)/i.exec(t) || /([\d,]+)\s*(?:rs\.?|₹|rupees?|रुपये|रुपए)?\s*(से कम|के अंदर|के अन्दर|तक|पर्यंत|पेक्षा कमी|ની અંદર|க்குள்|లోపు|ಒಳಗೆ|ഉള്ളിൽ|سے کم)/i.exec(t);
     var cap = max ? +(/^\d/.test(max[1]) ? max[1] : max[2]).replace(/,/g, "") : 0;
-    var r = search(IX, q);
+    var r = search(IX, q), r0 = r;
+    r = r.filter(function (x) { return !thin(x.d); });
+    // a short ask that is really "order", "book a table", "tickets"…: the full guided answer, unless a real question in the FAQ fits it better
+    var itn = !noFlow && intentOf(t);
+    if (itn) {
+      // other words the website knows ("party", "catering", "price"): a real question, answered from the content
+      var rest = expand(words(t.replace(INTENTS[K].filter(function (x) { return x[0] === itn.id; })[0][1], " ")), IX).filter(function (w) { return IX.df[w] && STOPQ.indexOf(w) < 0; });
+      if (!rest.length || !r.length) return itn.run() || [];
+    }
     if (cap) r = r.filter(function (x) { var m = /price \D*([\d,]+)/.exec(x.d.text); return !m || +m[1].replace(/,/g, "") <= cap; });
     if (ask === "product") r = r.filter(function (x) { return x.d.sec === "products"; }).concat(r.filter(function (x) { return x.d.sec !== "products"; }));
     if (!r.length || r[0].s < 0.8) {
@@ -507,7 +613,7 @@
     if (top.facts && (qw.indexOf("shipping") >= 0 || qw.indexOf("refund") >= 0)) { var pol = search(IX, qw.indexOf("shipping") >= 0 ? "shipping delivery" : "refunds return").filter(function (x) { return !x.d.facts; })[0]; if (pol) out.push(cardOf(pol.d, t)); }
     var seenM = {}; seenM[top.title.toLowerCase()] = 1;
     var more = r.slice(1, 6).filter(function (x) { var k = x.d.title.toLowerCase(); if (seenM[k] || x.s <= r[0].s * 0.45) return false; seenM[k] = 1; return true; }).slice(0, 3);
-    if (more.length) out.push(say("Related:"), { chips: more.map(function (x) { var d = x.d; return [d.title, function () { var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, t)]); }]; }) });
+    if (more.length) out.push(say("Related:"), { chips: more.map(function (x) { var d = x.d; return [d.title, function () { var fi = intentOf(d.title); if (fi) return fi.run() || []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, t)]); }]; }) });
     return out;
   }
   /* ---------------- talk to a person ---------------- */
@@ -592,7 +698,7 @@
     var name = String(A.name || "Picachat").slice(0, 40), site = String(o.site || "").slice(0, 60);
     root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
     var win = el("div", "pc-win"); win.setAttribute("role", "dialog"); win.setAttribute("aria-label", name); win.id = "pc-win";
-    win.innerHTML = '<div class="pc-head">' + dotHtml() + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat · answers come from this website only</div>');
+    win.innerHTML = '<div class="pc-head">' + dotHtml() + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
     var b = el("button", "pc-btn", '' + dotHtml() + '<span class="pc-l">' + esc(A.label || "Ask " + name) + "</span>");
     b.type = "button"; b.setAttribute("aria-controls", "pc-win"); b.setAttribute("aria-expanded", "false");
     root.appendChild(win); root.appendChild(b); document.body.appendChild(root);
