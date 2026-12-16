@@ -19,7 +19,7 @@
 
   /* ---------------- what may be read ---------------- */
   // Whole parts of the content that are never read: settings, admin, orders, payments, code, look, links.
-  var SKIP_TOP = /^(theme|cms|seo|poweredBy|backend|payments|checkout|orders|accountPage|settings|labels|nav|footer|contactForm|addons|velocity|ticker|warranty|sections|site|translations|lang|consent|festival|maint|maintenance|dna|look|fx|admin|members|users|customers|entries|forms?|api|code|analytics)$/i;
+  var SKIP_TOP = /^(theme|cms|seo|poweredBy|backend|payments|checkout|orders|ordering|cart|coupons|accountPage|settings|labels|nav|footer|contactForm|addons|velocity|ticker|warranty|sections|site|translations|lang|consent|festival|maint|maintenance|dna|look|fx|admin|members|users|customers|entries|forms?|api|code|analytics)$/i;
   // Keys never read anywhere: personal details, people, links, pictures, technical fields.
   var SKIP_KEY = /^(art|arts|shapes|deco|decor|decoration|decorations|orbs|blobs|layers|particles|pattern|patterns|ornament|ornaments|stickers|bgfx|e-?mail|mail|emails|phone|phones|tel|mobile|whatsapp|wa|address|addr|street|pin|pincode|zip|postcode|lat|lng|lon|map|maps|geo|url|urls|link|links|href|src|image|images|img|photo|photos|picture|video|videos|icon|logo|avatar|svg|color|colour|bg|font|style|css|html|js|script|code|token|secret|key|keys|password|hash|id|uid|slug|sku|at|created|updated|by|author|person|reviewer|client|customer|who|owner|handle|username|user|social|socials|instagram|facebook|twitter|linkedin|youtube|github|cv|resume|file|files|doc|docs|attachment|ip|meta|cfg|config|api|webhook|gateway|razorpay|stripe|upi|vpa|account|bank|ifsc|gst|gstin|pan|tax|coupon|coupons|code|admins|team_emails|sample|whatsapptext|message|prefill|anim|motion|layout|variant|shape|on|hidden|hide|draft|visible|order|sort)$/i;
   // Collections of people: their names (and roles) are left out; what they said or did stays.
@@ -171,7 +171,7 @@
     docs.forEach(function (d) { d.tw = words(d.title); d.bw = words(d.text + " " + nice(d.sec) + " " + (d.kind || "")); d.len = d.bw.length; });
     var avg = docs.reduce(function (a, d) { return a + d.len; }, 0) / Math.max(1, docs.length), df = {};
     docs.forEach(function (d) { var seen = {}; d.tw.concat(d.bw).forEach(function (w) { if (!seen[w]) { seen[w] = 1; df[w] = (df[w] || 0) + 1; } }); });
-    return { docs: docs, df: df, avg: avg, n: docs.length, vocab: Object.keys(df) };
+    return { docs: docs, df: df, avg: avg, n: docs.length, vocab: Object.keys(df), cur: cur };
   }
 
   /* ---------------- words ---------------- */
@@ -301,20 +301,39 @@
   function visEl(id) { var e = document.getElementById(id); return e && e.getClientRects().length ? e : null; }
   /** Does the website have this part, switched on and with something in it? */
   function has(id) { if (!shown(id)) return false; if (visEl(id)) return true; return !!(IX && IX.docs.some(function (d) { return d.sec === id; })); }
-  /** Where a section is: on this page, or on the home page. */
-  function placeFor(id) { var e = visEl(IDS[id] || id); if (e) return { el: e }; if (!shown(id)) return null; var p = PAGES[K] && PAGES[K][id]; if (p) return { href: p({}) }; return has(id) ? { href: "index.html#" + (IDS[id] || id) } : null; }
+  /** The site's own link to a section, the same way its menu links it: its page on a site with several pages,
+   *  section.html?s=<id> when the owner gave it a page of its own on a one-page site, else an anchor on the home page. */
+  var HOME_OF = {
+    restaurant: { food: "menu.html", order: "menu.html", about: "about.html", chef: "about.html", events: "about.html", gallery: "gallery.html", reserve: "contact.html", contact: "contact.html", faq: "contact.html" },
+    business: { products: "products.html", services: "services.html", process: "services.html", pricing: "services.html", faq: "services.html", work: "work.html", about: "about.html", team: "about.html", contact: "contact.html", testimonials: "work.html", clients: "work.html" },
+    events: { schedule: "schedule.html", venue: "schedule.html", faq: "schedule.html", team: "lineup.html", clients: "lineup.html", about: "about.html", gallery: "about.html", work: "about.html", process: "about.html", testimonials: "about.html", contact: "contact.html" },
+  };
+  var OWN_PAGE = { "menu.html": "food", "about.html": "about", "gallery.html": "gallery", "services.html": "services", "products.html": "products", "work.html": "work", "schedule.html": "schedule", "lineup.html": "team" };
+  function soloSet() {
+    var out = {}, M = C.menu; if ((C.site && C.site.multiPage) || !(M && M.custom)) return out;
+    (function walk(L) { (L || []).forEach(function (i) { if (!i || i.show === false) return; if (i.newTab && i.to && i.to !== "hero" && shown(i.to)) out[i.to] = 1; walk(i.children); }); })(M.items);
+    return out;
+  }
+  function siteHref(id) {
+    if (!HOME_OF[K]) return "index.html#" + id;
+    if (C.site && C.site.multiPage) { var pg = HOME_OF[K][id]; if (!pg) return "index.html#" + id; return pg + (OWN_PAGE[pg] === id ? "" : "#" + id); }
+    if (soloSet()[id]) return "section.html?s=" + encodeURIComponent(id);
+    return "index.html#" + id;
+  }
+  /** Where a section is: on this page, or wherever the site links it. */
+  function placeFor(id) { var e = visEl(IDS[id] || id); if (e) return { el: e }; if (!shown(id)) return null; var p = PAGES[K] && PAGES[K][id]; if (p) return { href: p({}) }; return has(id) ? { href: siteHref(IDS[id] || id) } : null; }
   function sec(id) { return placeFor(id); }
   function introOf(id) { var S = C[id]; if (!S || typeof S !== "object") return ""; var t = [S.lede, S.text, S.intro, S.note].filter(function (x) { return typeof x === "string" && clean(x); }).map(clean)[0]; return t ? polish(cut(t, 200)) : ""; }
   function vegDocs() { return IX.docs.filter(function (d) { return d.facts && /^veg|^vegan/i.test(d.facts.diet || ""); }); }
   function menuCats() { var F = C.food || {}; return (Array.isArray(F.categories) ? F.categories : []).filter(function (c) { return c && !off(c) && clean(c.name || ""); }); }
   function catAnswer(cat, i) {
     var name = clean(cat.name), ds = IX.docs.filter(function (d) { return d.sec === "food" && d.kind && d.ctx === name; }), more = ds.length - 6;
-    var e = document.querySelector('[id^="mc-"][id$="-' + i + '"]'), pl = e && e.getClientRects().length ? { el: e } : (document.getElementById("food") ? null : { href: "menu.html" });
+    var e = document.querySelector('[id^="mc-"][id$="-' + i + '"]'), pl = e && e.getClientRects().length ? { el: e } : null;
     return [say(name + (cat.note && clean(cat.note) ? ": " + clean(cat.note).replace(/\.$/, "") : "") + ". " + ds.length + " dish" + (ds.length === 1 ? "" : "es") + ":")].concat(ds.slice(0, 6).map(function (d) { return cardOf(d, d.title); }), [more > 0 ? say("And " + more + " more.") : null, btn("See " + name, pl || placeFor("food"))]);
   }
   function menuAnswer() {
     var cats = menuCats(), n = 0; cats.forEach(function (c) { n += (Array.isArray(c.items) ? c.items.filter(function (x) { return x && !off(x); }).length : 0); });
-    var full = document.getElementById("food") && /menu\.html$/.test(location.pathname) ? placeFor("food") : { href: "menu.html" };
+    var multi = !!(C.site && C.site.multiPage), full = multi ? (/\/menu(\.html)?$/.test(location.pathname) && visEl("food") ? { el: visEl("food") } : { href: "menu.html" }) : placeFor("food");
     if (!cats.length) return [say(introOf("food") || "Here's the menu."), btn("Open the menu", placeFor("food"))];
     return [say("The menu has " + n + " dish" + (n === 1 ? "" : "es") + " in " + cats.length + " section" + (cats.length === 1 ? "" : "s") + ". " + (introOf("food") || "")), { card: { title: clean((C.food || {}).title || "Menu"), lines: cats.map(function (c) { var k = (c.items || []).filter(function (x) { return x && !off(x); }).length; return clean(c.name) + " (" + k + ")"; }), place: full, go: "Open the full menu" } },
       say("Pick a section to see its dishes:"), { chips: cats.slice(0, 8).map(function (c, i) { return [clean(c.name), function () { return catAnswer(c, cats.indexOf(c)); }]; }) }];
@@ -331,7 +350,25 @@
     var L = list(id, lead || head + ":"); if (L) return [say(introOf(id) || "")].filter(function (x) { return x.say; }).concat(L.slice(1).length ? [L[0]].concat(L.slice(1)) : L, [btn("Open " + head, pl)]);
     return [say((clean((C[id] || {}).title || "") ? clean(C[id].title) + ". " : "") + (introOf(id) || "")), btn(label, pl)];
   }
+  /** The site's own "Order now" page (restaurant ordering) is on. */
+  function orderingOn() { var G = C.ordering; return !!(G && G.on && !off(G)) && menuCats().some(function (c) { return (c.items || []).some(function (d) { return d && !off(d) && !d.noOrder; }); }); }
+  function rupees(v) { var n = Number(String(v).replace(/[^\d.]/g, "")); return isFinite(n) ? IX.cur + n.toLocaleString("en-IN") : String(v); }
   function orderAnswer() {
+    if (orderingOn()) {
+      var G = C.ordering, md = G.modes || {}, L = [], ways = [];
+      if (md.delivery !== false) { ways.push("delivery"); L.push("Delivery" + (+G.deliveryMins ? ": about " + G.deliveryMins + " minutes" : "")); }
+      if (md.pickup !== false) { ways.push("pickup"); L.push("Pickup" + (+G.pickupMins ? ": ready in about " + G.pickupMins + " minutes" : "")); }
+      if (md.dinein) { ways.push("dine-in"); L.push("Dine-in" + (+G.dineMins ? ": served in about " + G.dineMins + " minutes" : "")); }
+      if (md.delivery !== false && +G.minOrder) L.push("Minimum order: " + rupees(G.minOrder));
+      if (md.delivery !== false && +G.deliveryFee) L.push("Delivery fee: " + rupees(G.deliveryFee) + (+G.freeAbove ? ", free above " + rupees(G.freeAbove) : ""));
+      else if (md.delivery !== false && G.deliveryFee !== undefined) L.push("Free delivery");
+      if (md.delivery !== false && clean(G.areas || "")) L.push("Delivery areas: " + cut(clean(G.areas), 120));
+      var pay = G.pay || {}, pm = []; if (pay.cod !== false) pm.push(clean(pay.codLabel || "") || "Cash on delivery"); if (pay.upi && clean(pay.upiId || "")) pm.push("UPI");
+      if (pm.length) L.push("Payment: " + pm.join(", "));
+      var label = clean(G.label || "") || "Order now";
+      return [say("Yes, you can order online. " + (clean(G.lede || "") ? polish(clean(G.lede)) : ways.length ? polish("We do " + ways.join(", ").replace(/, ([^,]*)$/, " and $1")) : "")),
+        { card: { title: clean(G.title || "") || "Order online", lines: L, place: { href: "order.html" }, go: label } }];
+    }
     var O = C.order || {}, links = (Array.isArray(O.links) ? O.links : []).filter(function (l) { return l && clean(l.label || "") && /^(https?:|\/|[a-z0-9-]+\.html)/i.test(String(l.url || "")); });
     var out = [say(introOf("order") || "You can order online.")];
     if (links.length) out.push({ card: { title: clean(O.title || "Order online"), lines: links.map(function (l) { return clean(l.label) + (l.note && clean(l.note) ? ": " + clean(l.note) : ""); }), acts: links.slice(0, 3).map(function (l) { return { label: clean(l.label), href: String(l.url) }; }) } });
@@ -355,10 +392,10 @@
       { id: "offers", label: "Offers", test: function () { return IX.docs.some(function (d) { return /\b(offer|discount|sale|off)\b/i.test(d.title + " " + d.text) && /\d/.test(d.text); }); }, run: function () { return answer("offer discount sale"); } }],
     restaurant: [
       { id: "menu", label: "See the menu", need: ["food"], run: menuAnswer },
-      { id: "reserve", label: "Book a table", need: ["reserve"], run: function () { return [say((introOf("reserve") || "You can book a table on the page; it takes a minute.") + (C.reserve && clean(C.reserve.note || "") && introOf("reserve").indexOf(clean(C.reserve.note)) < 0 ? " " + polish(clean(C.reserve.note)) : "")), btn("Book a table", placeFor("reserve"))]; } },
+      { id: "reserve", label: "Book a table", need: ["reserve"], test: function () { return !(C.contact && C.contact.form && C.contact.form.enabled === false); }, run: function () { return [say((introOf("reserve") || "You can book a table on the page; it takes a minute.") + (C.reserve && clean(C.reserve.note || "") && introOf("reserve").indexOf(clean(C.reserve.note)) < 0 ? " " + polish(clean(C.reserve.note)) : "")), btn("Book a table", placeFor("reserve"))]; } },
       { id: "hours", label: "Opening hours", test: function () { return shown("contact") && !!C.hours; }, run: function () { return answer("hours open timing"); } },
       { id: "veg", label: "Veg options", test: function () { return vegDocs().length > 0; }, run: function () { ask = "veg"; return answer("vegetarian veg"); } },
-      { id: "order", label: "Order online", need: ["order"], run: orderAnswer }],
+      { id: "order", label: "Order online", test: function () { return orderingOn() || has("order"); }, run: orderAnswer }],
     business: [
       { id: "quote", label: "Get a quote", need: ["contact", "enquiry", "cta"], run: function () { return [say("Tell us what you need on the contact form; we'll reply with a quote."), btn("Open Contact", contactPlace())]; } },
       { id: "services", label: "Services", need: ["services"], run: function () { return sectionAnswer("services", "Services", "The services offered:"); } },
@@ -535,6 +572,15 @@
     store: [],
   };
   var STOPQ = ["can", "i", "you", "do", "we", "the", "a", "an", "for", "is", "are", "there", "how", "what", "want", "like", "please", "now", "online", "here", "get", "my", "me", "to", "of", "it", "this", "your", "our", "with", "make", "place", "see", "show", "need"];
+  var INFO = ["price", "pricing", "cost", "charg", "charge", "fee", "time", "minut", "minimum", "min", "area", "pin", "pincod", "payment", "pay", "cod", "cash", "upi", "free", "fast", "long", "today", "tonight", "now", "how"];
+  /** A short ask for something this website doesn't offer online (ordering, table booking, tickets): say so and how to reach the team. */
+  var NA = { order: "Online ordering isn't available on this website.", reserve: "Table booking isn't available online here.", tickets: "Tickets aren't sold on this website.", register: "Registration isn't open on this website." };
+  function unavailable(t) {
+    if (t.split(/\s+/).length > 5) return null;
+    var L = INTENTS[K] || [];
+    for (var i = 0; i < L.length; i++) if (NA[L[i][0]] && L[i][1].test(t)) { var c = contactAnswer("contact"); return [say(NA[L[i][0]] + " You can reach the team directly:")].concat(c.filter(function (x) { return x && !x.say; })); }
+    return null;
+  }
   function intentOf(t) {
     if (t.split(/\s+/).length > 5) return null;
     var L = INTENTS[K] || [];
@@ -563,9 +609,10 @@
     r = r.filter(function (x) { return !thin(x.d); });
     // a short ask that is really "order", "book a table", "tickets"…: the full guided answer, unless a real question in the FAQ fits it better
     var itn = !noFlow && intentOf(t);
+    if (!noFlow && !itn) { var na = unavailable(t); if (na) return na; }
     if (itn) {
       // other words the website knows ("party", "catering", "price"): a real question, answered from the content
-      var rest = expand(words(t.replace(INTENTS[K].filter(function (x) { return x[0] === itn.id; })[0][1], " ")), IX).filter(function (w) { return IX.df[w] && STOPQ.indexOf(w) < 0; });
+      var rest = expand(words(t.replace(INTENTS[K].filter(function (x) { return x[0] === itn.id; })[0][1], " ")).filter(function (w) { return INFO.indexOf(w) < 0 && STOPQ.indexOf(w) < 0; }), IX).filter(function (w) { return IX.df[w] && STOPQ.indexOf(w) < 0 && INFO.indexOf(w) < 0; });
       if (!rest.length || !r.length) return itn.run() || [];
     }
     if (cap) r = r.filter(function (x) { var m = /price \D*([\d,]+)/.exec(x.d.text); return !m || +m[1].replace(/,/g, "") <= cap; });
