@@ -454,11 +454,22 @@
     /* the mascot: a chat-bubble robot head; skins set its colours, moods set its face */
     ".pc-mas{display:block;overflow:visible}.pc-mas .m-body{fill:var(--m-body);stroke:var(--m-line);stroke-width:2.4}.pc-mas .m-ear{fill:var(--m-ear)}.pc-mas .m-ant{stroke:var(--m-line);stroke-width:2.4;stroke-linecap:round}.pc-mas .m-ball{fill:var(--m-line)}",
     ".pc-mas .m-scr{fill:var(--m-screen)}.pc-mas .m-eye{fill:var(--m-eye);transform-box:fill-box;transform-origin:center}.pc-mas .m-hap,.pc-mas .m-mouth,.pc-mas .m-dots,.pc-mas .m-hand{display:none}.pc-mas .m-hap{fill:none;stroke:var(--m-eye);stroke-width:2.6;stroke-linecap:round}.pc-mas .m-mouth{fill:var(--m-eye);transform-box:fill-box;transform-origin:center}.pc-mas .m-dots circle{fill:var(--m-eye)}.pc-mas .m-hand{fill:var(--m-body);stroke:var(--m-line);stroke-width:2.2;transform-box:fill-box;transform-origin:50% 100%}",
-    ".pc-mas .m-eyes .m-eye{animation:pcBlink 4.6s infinite}",
+    ".pc-mas .m-eyes .m-eye{animation:pcBlink 4.6s infinite}.pc-mas[data-mood=happy] .m-all,.pc-mas[data-mood=wow] .m-all{transform:none}",
+    ".pc-mas{filter:drop-shadow(0 5px 6px rgba(0,0,0,.28))}.pc-mas .m-eye{filter:drop-shadow(0 0 1.6px var(--m-eye))}.pc-mas .m-all{transform-box:fill-box;transform-origin:50% 80%}.pc-mas .m-look{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}",
+    ".pc-mas .m-face{display:none}.pc-mas .m-love{fill:#FF5C8A;stroke:none}.pc-mas .m-conf rect,.pc-mas .m-sad rect,.pc-mas .m-wow circle,.pc-mas .m-wow ellipse{fill:var(--m-eye)}.pc-mas .m-wow ellipse{fill:none;stroke:var(--m-eye);stroke-width:1.8}.pc-mas .m-conf path,.pc-mas .m-sad path{fill:none;stroke:var(--m-eye);stroke-width:2.2;stroke-linecap:round}",
+    ".pc-mas[data-mood=love] .m-eyes,.pc-mas[data-mood=confused] .m-eyes,.pc-mas[data-mood=sad] .m-eyes,.pc-mas[data-mood=wow] .m-eyes{display:none}.pc-mas[data-mood=love] .m-love,.pc-mas[data-mood=confused] .m-conf,.pc-mas[data-mood=sad] .m-sad,.pc-mas[data-mood=wow] .m-wow{display:inline}",
+    ".pc-mas[data-mood=love] .m-all{animation:pcBounce .6s ease 2}.pc-mas[data-mood=love] .m-love{animation:pcBeat .5s ease-in-out 3}.pc-mas[data-mood=confused] .m-all{transform:rotate(-9deg)}.pc-mas[data-mood=sad] .m-all{transform:translateY(2px) rotate(4deg)}.pc-mas[data-mood=no] .m-all{animation:pcShake .45s ease-in-out 2}.pc-mas[data-mood=wow] .m-all{animation:pcBounce .5s ease 1}",
+    ".pc-mas[data-mood=happy] .m-all{animation:pcBounce .7s ease 1}.pc-mas[data-mood=think] .m-all{transform:rotate(6deg)}.pc-mas[data-mood=listen] .m-all{transform:rotate(-4deg) translateY(1px)}.pc-mas .m-all{transition:transform .35s ease}",
+    "@keyframes pcBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}@keyframes pcShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}@keyframes pcSway{0%,100%{transform:perspective(160px) rotateY(-9deg) rotateX(3deg) translateY(0)}50%{transform:perspective(160px) rotateY(9deg) rotateX(-2deg) translateY(-2px)}}",
+    /* the chat's own mascot, live and a little 3D, half outside the window's top-left corner */
+    ".pc-win{overflow:visible}.pc-head{border-radius:19px 19px 0 0;position:relative}.pc-win>:last-child{border-radius:0 0 19px 19px}.pc-log{background:var(--pc-bg)}",
+    ".pc-head .pc-mas.pc-hm{position:absolute;left:10px;top:-30px;width:68px;height:68px;margin:0;z-index:2;animation:pcSway 5.5s ease-in-out infinite}.pc-head.has-hm{padding-left:86px;min-height:58px}",
+    "@media (max-width:560px){.pc-head .pc-mas.pc-hm{top:-22px;width:60px;height:60px}.pc-root[data-full=true] .pc-head .pc-mas.pc-hm{top:4px;width:48px;height:48px}.pc-root[data-full=true] .pc-head.has-hm{padding-left:68px}}",
+    "@media (min-width:1100px){.pc-root[data-layout=dock] .pc-head .pc-mas.pc-hm{top:4px;width:50px;height:50px}.pc-root[data-layout=dock] .pc-head.has-hm{padding-left:70px}.pc-root[data-layout=dock] .pc-head,.pc-root[data-layout=dock] .pc-win>:last-child{border-radius:0}}",
     ".pc-mas[data-mood=listen] .m-eye{transform:scaleY(1.18) translateY(-1px)}",
     ".pc-mas[data-mood=think] .m-eyes{display:none}.pc-mas[data-mood=think] .m-dots{display:inline}.pc-mas[data-mood=think] .m-dots circle{animation:pcDot 1s infinite}.pc-mas[data-mood=think] .m-dots circle:nth-child(2){animation-delay:.15s}.pc-mas[data-mood=think] .m-dots circle:nth-child(3){animation-delay:.3s}",
     ".pc-mas[data-mood=talk] .m-mouth{display:inline;animation:pcTalk .32s infinite alternate}",
-    ".pc-mas[data-mood=happy] .m-eyes{display:none}.pc-mas[data-mood=happy] .m-hap{display:inline}.pc-mas[data-mood=happy]{animation:pcBounce .7s ease 1}",
+    ".pc-mas[data-mood=happy] .m-eyes{display:none}.pc-mas[data-mood=happy] .m-hap{display:inline}",
     ".pc-mas[data-mood=wave] .m-hand{display:inline;animation:pcWave .5s ease-in-out 3 alternate}.pc-mas[data-mood=wave] .m-eyes{display:none}.pc-mas[data-mood=wave] .m-hap{display:inline}",
     ".pc-mas.pc-peek{animation:pcPeek .7s cubic-bezier(.2,1.4,.4,1) both}.pc-mas.pc-float{animation:pcFloat 3.2s ease-in-out infinite}",
     "@keyframes pcBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@keyframes pcDot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}",
@@ -863,19 +874,29 @@
     if (!k) k = onAccent ? "light" : (root && root.getAttribute("data-dark") === "1" ? "dark" : "light");
     return SKINS[k];
   }
+  var MID = 0;
   function mascot(cls, onAccent) {
-    var sk = skinOf(onAccent);
+    var sk = skinOf(onAccent), id = "pcm" + (++MID);
     return '<svg class="pc-mas ' + (cls || "") + '" viewBox="0 0 64 64" aria-hidden="true" data-mood="idle" style="--m-body:' + sk[0] + ';--m-ear:' + sk[1] + ';--m-screen:' + sk[2] + ';--m-eye:' + sk[3] + ';--m-line:' + (onAccent ? "rgba(255,255,255,.95)" : "var(--pc-acc)") + '">' +
-      '<line class="m-ant" x1="32" y1="6" x2="32" y2="13"/><circle class="m-ball" cx="32" cy="5" r="3.4"/>' +
+      '<defs><linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>' +
+      '<radialGradient id="' + id + 's" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="var(--m-eye)" stop-opacity=".22"/><stop offset="1" stop-color="var(--m-eye)" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
+      '<g class="m-all"><line class="m-ant" x1="32" y1="6" x2="32" y2="13"/><circle class="m-ball" cx="32" cy="5" r="3.4"/><circle cx="31" cy="4" r="1.1" fill="#fff" opacity=".7"/>' +
       '<rect class="m-ear" x="5" y="24" width="6" height="14" rx="3"/><rect class="m-ear" x="53" y="24" width="6" height="14" rx="3"/>' +
       '<ellipse class="m-hand" cx="60" cy="16" rx="3.6" ry="5"/>' +
-      '<path class="m-body" d="M21 13H43A11 11 0 0 1 54 24V37A11 11 0 0 1 43 48H27L16.5 58.5L18.6 47.2A11 11 0 0 1 10 37V24A11 11 0 0 1 21 13Z"/>' +
-      '<rect class="m-scr" x="15.5" y="19" width="33" height="23" rx="7.5"/>' +
-      '<g class="m-eyes"><rect class="m-eye" x="22.5" y="25" width="5.5" height="10" rx="2.75"/><rect class="m-eye" x="36" y="25" width="5.5" height="10" rx="2.75"/></g>' +
-      '<path class="m-hap" d="M22 31.5q3-4.5 6 0M36 31.5q3-4.5 6 0M28.5 36q3.5 2.8 7 0"/>' +
+      '<path class="m-body" d="' + BODY + '"/><path d="' + BODY + '" fill="url(#' + id + 'g)" stroke="none"/>' +
+      '<rect class="m-scr" x="15.5" y="19" width="33" height="23" rx="7.5"/><rect x="15.5" y="19" width="33" height="23" rx="7.5" fill="url(#' + id + 's)"/>' +
+      '<g class="m-look"><g class="m-eyes"><rect class="m-eye" x="22.5" y="25" width="5.5" height="10" rx="2.75"/><rect class="m-eye" x="36" y="25" width="5.5" height="10" rx="2.75"/></g>' +
+      '<path class="m-hap m-face" d="M22 31.5q3-4.5 6 0M36 31.5q3-4.5 6 0M28.5 36q3.5 2.8 7 0"/>' +
+      '<path class="m-love m-face" d="M25.2 34.5l-3.6-3.4a2.1 2.1 0 1 1 3.6-2.2 2.1 2.1 0 1 1 3.6 2.2zM38.8 34.5l-3.6-3.4a2.1 2.1 0 1 1 3.6-2.2 2.1 2.1 0 1 1 3.6 2.2z"/>' +
+      '<g class="m-conf m-face"><rect x="22.5" y="27" width="5.5" height="7" rx="2.75"/><path d="M36 30.5h5.5" /><path d="M29.5 37.5q2.5-1.6 5 0"/></g>' +
+      '<g class="m-sad m-face"><rect x="22.5" y="28" width="5.5" height="7" rx="2.75"/><rect x="36" y="28" width="5.5" height="7" rx="2.75"/><path d="M29 38.5q3-2.4 6 0"/></g>' +
+      '<g class="m-wow m-face"><circle cx="25.2" cy="29.5" r="3.4"/><circle cx="38.8" cy="29.5" r="3.4"/><ellipse cx="32" cy="37.3" rx="2" ry="2.3"/></g>' +
       '<rect class="m-mouth" x="29" y="36" width="6" height="1.6" rx=".8"/>' +
-      '<g class="m-dots"><circle cx="25" cy="30.5" r="2.1"/><circle cx="32" cy="30.5" r="2.1"/><circle cx="39" cy="30.5" r="2.1"/></g></svg>';
+      '<g class="m-dots"><circle cx="25" cy="30.5" r="2.1"/><circle cx="32" cy="30.5" r="2.1"/><circle cx="39" cy="30.5" r="2.1"/></g></g>' +
+      '<rect x="15.5" y="19" width="33" height="23" rx="7.5" fill="url(#' + id + 'r)"/></g></svg>';
   }
+  var BODY = "M21 13H43A11 11 0 0 1 54 24V37A11 11 0 0 1 43 48H27L16.5 58.5L18.6 47.2A11 11 0 0 1 10 37V24A11 11 0 0 1 21 13Z";
   var moodT = 0;
   /** Every mascot on the page shows the same mood; one that passes goes back to idle by itself. */
   function mood(m, ms) {
@@ -884,13 +905,36 @@
     if (ms) moodT = setTimeout(function () { mood("idle"); }, ms);
   }
   var RM = function () { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; };
-  /** A question asked: think (dots in the chat), then answer, talk, and look happy when something was found. */
+  /** How the mascot feels about a message and its answer: a wave for hello, hearts for thanks, a head shake for
+   *  system questions, a puzzled look when it isn't sure, a sorry face when nothing was found, wide eyes for an offer. */
+  function feeling(t, res) {
+    var first = (res[0] && res[0].say) || "";
+    if (SECURE.test(t)) return "no";
+    if ((GREET.test(t) || anyIn(t, LEX_HELLO)) && t.split(/\s+/).length <= 3) return "wave";
+    if ((THANKS.test(t) || anyIn(t, LEX_THANKS)) && t.split(/\s+/).length <= 4) return "love";
+    if (/^I'm not sure|Which one do you mean|Did you mean/.test(first)) return "confused";
+    if (!res.length || /^I couldn't find|isn't available|aren't sold|isn't open|may not be offered/.test(first)) return "sad";
+    if (/\b(wow|amazing|awesome|great|love|best|cool|nice|superb|mast|badhiya|zabardast)\b/i.test(t)) return "love";
+    if (res.some(function (x) { return x && x.card && x.card.lines && x.card.lines.some(function (l) { return /\(was |off\b|free/i.test(l); }); })) return "wow";
+    return "happy";
+  }
+  /** A question asked: think (dots in the chat), answer while talking, then react the way a person would. */
   function reply(t) {
     me(t);
-    var res = answer(t), miss = !res.length || (res[0] && res[0].say && /^I couldn't find|^I'm not sure|isn't available|aren't sold|isn't open/.test(res[0].say));
-    if (RM()) { put(res); mood(miss ? "idle" : "happy", 900); return; }
+    var res = answer(t), f = feeling(t, res);
+    if (RM()) { put(res); mood(f, 1400); return; }
     mood("think"); var ty = el("div", "pc-typing", "<i></i><i></i><i></i>"); log.appendChild(ty); log.scrollTop = log.scrollHeight;
-    setTimeout(function () { ty.remove(); put(res); mood("talk"); setTimeout(function () { mood(miss ? "idle" : "happy", 1100); }, 800); }, 420);
+    setTimeout(function () { ty.remove(); put(res); mood("talk"); setTimeout(function () { mood(f, f === "sad" || f === "confused" ? 2200 : 1600); }, 700); }, 380 + Math.min(500, t.length * 8));
+  }
+  /** Alive while idle: now and then it glances around; while open, its eyes follow the pointer. */
+  var lookT = 0;
+  function look(x, y) { document.querySelectorAll(".pc-mas .m-look").forEach(function (g) { g.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)"; }); }
+  function idleLife() {
+    clearTimeout(lookT); if (RM()) return;
+    lookT = setTimeout(function () {
+      var m = document.querySelector(".pc-mas"); if (m && m.getAttribute("data-mood") === "idle") { var d = [[-2.2, 0], [2.2, 0], [0, -1.5], [-1.6, 1]][Math.floor(Math.random() * 4)]; look(d[0], d[1]); setTimeout(function () { look(0, 0); }, 1100); }
+      idleLife();
+    }, 3500 + Math.random() * 4000);
   }
   /* ---------------- layouts ---------------- */
   function layoutOf() { var l = P.layout; return /^(corner|dock|bar|hero|tab)$/.test(l || "") ? l : "corner"; }
@@ -989,26 +1033,31 @@
     var cur = (C.shop && C.shop.currency) || (C.settings && C.settings.currency) || "₹";
     var SYM = { INR: "₹", USD: "$", EUR: "€", GBP: "£", AED: "AED ", JPY: "¥" };
     IX = build(C, K, SYM[cur] || (/^[A-Z]{3}$/.test(cur) ? cur + " " : cur));
-    var sig = JSON.stringify([A.layout, A.mascot, A.skin, A.headerIcon, A.side, A.name, A.label, A.tabLabel, A.heroTitle, A.heroPh, A.barPh, A.full, A.suggest, A.more, A.std, A.flows]);
+    var sig = JSON.stringify([A.layout, A.mascot, A.skin, A.head, A.side, A.name, A.label, A.tabLabel, A.heroTitle, A.heroPh, A.barPh, A.full, A.suggest, A.more, A.std, A.flows]);
     if (old && old.getAttribute("data-sig") !== sig) { old.remove(); document.querySelectorAll(".pc-bar,.pc-hero,.pc-tab").forEach(function (x) { x.remove(); }); dock(false); old = null; opened = false; }
     if (old) { root = old; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); paint(); place(); return; }
     PREVIEW = !!o.preview; LIVE.host = hostOf(); if (LIVE.host) store(false);
     var name = String(A.name || "Picachat").slice(0, 40), site = String(o.site || "").slice(0, 60);
     root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-sig", sig); root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-layout", layoutOf()); root.setAttribute("data-full", String(A.full === true));
     paint();
-    var headIcon = mascotOn() && (A.headerIcon === "mascot" || !siteLogo()) ? mascot("", true) : dotHtml(); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
+    var hm = mascotOn() && (A.head !== "logo" || !siteLogo()), headIcon = hm ? mascot("pc-hm", false) : dotHtml(); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
     var win = el("div", "pc-win"); win.setAttribute("role", "dialog"); win.setAttribute("aria-label", name); win.id = "pc-win";
-    win.innerHTML = '<div class="pc-head">' + headIcon + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
+    win.innerHTML = '<div class="pc-head' + (hm ? " has-hm" : "") + '">' + headIcon + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
     var b = el("button", "pc-btn", '' + (mascotOn() ? mascot("pc-peek", true) : dotHtml()) + '<span class="pc-l">'  + esc(A.label || "Ask " + name) + "</span>");
     b.type = "button"; b.setAttribute("aria-controls", "pc-win"); b.setAttribute("aria-expanded", "false");
     root.appendChild(win); root.appendChild(b); document.body.appendChild(root);
     log = win.querySelector(".pc-log"); input = win.querySelector(".pc-in");
     b.onclick = function () { open(!opened); }; win.querySelector(".pc-x").onclick = function () { open(false); };
     win.querySelector(".pc-form").onsubmit = function (e) { e.preventDefault(); var t = input.value.trim().slice(0, LIVE.on ? 1000 : 200); if (!t) return; input.value = ""; if (LIVE.on) return sendLive(t); reply(t); ask = ask === "product" || ask === "veg" ? ask : ""; };
-    input.addEventListener("input", function () { if (mascotOn()) mood(input.value ? "listen" : "idle"); });
+    input.addEventListener("input", function () { if (mascotOn()) { mood(input.value ? "listen" : "idle"); look(input.value ? -1.2 : 0, input.value ? 2 : 0); } });
     // the layout's own pieces; the hero assistant falls back to the corner when the page has no hero
     if (!extras(layoutOf(), name)) root.setAttribute("data-layout", "corner");
-    nudge();
+    nudge(); idleLife();
+    document.addEventListener("pointermove", function (e) {
+      if (!opened || RM()) return; var m = root.querySelector(".pc-hm"); if (!m || m.getAttribute("data-mood") !== "idle" && m.getAttribute("data-mood") !== "listen") return;
+      var r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.max(1, Math.hypot(dx, dy));
+      look(dx / d * 2.4, dy / d * 1.8);
+    }, { passive: true });
     if (layoutOf() === "dock" && innerWidth >= 1100 && A.dockOpen !== false) { var was = null; try { was = sessionStorage.getItem("pc:dock"); } catch (e) {} if (was !== "0") open(true, true); }
     addEventListener("resize", function () { dock(opened); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened) open(false); });
