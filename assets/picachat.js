@@ -463,9 +463,19 @@
     "@keyframes pcBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}@keyframes pcShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}@keyframes pcSway{0%,100%{transform:perspective(160px) rotateY(-9deg) rotateX(3deg) translateY(0)}50%{transform:perspective(160px) rotateY(9deg) rotateX(-2deg) translateY(-2px)}}",
     /* the chat's own mascot, live and a little 3D, half outside the window's top-left corner */
     ".pc-win{overflow:visible}.pc-head{border-radius:19px 19px 0 0;position:relative}.pc-win>:last-child{border-radius:0 0 19px 19px}.pc-log{background:var(--pc-bg)}",
-    ".pc-head .pc-mas.pc-hm{position:absolute;left:10px;top:-30px;width:68px;height:68px;margin:0;z-index:2;animation:pcSway 5.5s ease-in-out infinite}.pc-head.has-hm{padding-left:86px;min-height:58px}",
-    "@media (max-width:560px){.pc-head .pc-mas.pc-hm{top:-22px;width:60px;height:60px}.pc-root[data-full=true] .pc-head .pc-mas.pc-hm{top:4px;width:48px;height:48px}.pc-root[data-full=true] .pc-head.has-hm{padding-left:68px}}",
-    "@media (min-width:1100px){.pc-root[data-layout=dock] .pc-head .pc-mas.pc-hm{top:4px;width:50px;height:50px}.pc-root[data-layout=dock] .pc-head.has-hm{padding-left:70px}.pc-root[data-layout=dock] .pc-head,.pc-root[data-layout=dock] .pc-win>:last-child{border-radius:0}}",
+    ".pc-head .pc-mas.pc-hm{position:absolute;left:8px;top:-38px;width:76px;height:70px;margin:0;z-index:2;animation:pcSway 5.5s ease-in-out infinite}.pc-head.has-hm{padding-left:92px;min-height:66px}",
+    ".pc-hlogo{position:absolute;left:14px;bottom:7px;width:26px;height:26px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 2px var(--pc-on),0 3px 8px rgba(0,0,0,.3);z-index:1}.pc-hlogo img{width:100%;height:100%;object-fit:contain;display:block}",
+    "@media (max-width:560px){.pc-head .pc-mas.pc-hm{top:-28px;width:66px;height:61px}.pc-head.has-hm{padding-left:84px}.pc-root[data-full=true] .pc-head .pc-mas.pc-hm{top:2px;width:50px;height:46px}.pc-root[data-full=true] .pc-head.has-hm{padding-left:96px}.pc-root[data-full=true] .pc-hlogo{left:58px;bottom:auto;top:18px}}",
+    "@media (min-width:1100px){.pc-root[data-layout=dock] .pc-head .pc-mas.pc-hm{top:4px;width:54px;height:50px}.pc-root[data-layout=dock] .pc-head.has-hm{padding-left:100px}.pc-root[data-layout=dock] .pc-hlogo{left:62px;bottom:auto;top:20px}.pc-root[data-layout=dock] .pc-head,.pc-root[data-layout=dock] .pc-win>:last-child{border-radius:0}}",
+    ".pc-mas .m-sleep path,.pc-mas .m-dizzy path{fill:none;stroke:var(--m-eye);stroke-width:2.2;stroke-linecap:round}.pc-mas[data-mood=sleep] .m-eyes,.pc-mas[data-mood=dizzy] .m-eyes{display:none}.pc-mas[data-mood=sleep] .m-sleep,.pc-mas[data-mood=dizzy] .m-dizzy{display:inline}.pc-mas[data-mood=sleep] .m-all{transform:rotate(-6deg) translateY(2px)}.pc-mas[data-mood=dizzy] .m-dizzy{animation:pcSpin .9s linear infinite;transform-box:fill-box;transform-origin:center}.pc-mas[data-mood=dizzy] .m-all{animation:pcShake .5s ease-in-out infinite}",
+    "@keyframes pcSpin{to{transform:rotate(360deg)}}",
+    /* the roaming mascot (chat minimised) */
+    ".pc-roam{position:fixed;left:0;top:0;width:58px;height:54px;z-index:2147482002;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}.pc-roam.grab{cursor:grabbing}.pc-roam .pc-mas{width:100%;height:100%;transition:transform .12s}",
+    ".pc-roam .pc-shadow{position:absolute;left:12px;right:12px;bottom:-3px;height:6px;border-radius:50%;background:rgba(0,0,0,.18);filter:blur(2px);transition:opacity .2s}.pc-roam.air .pc-shadow{opacity:0}",
+    ".pc-roam.squash .pc-mas{transform:scale(1.12,.86) translateY(3px)}.pc-roam .pc-say{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px);padding:4px 9px;border-radius:10px;background:var(--pc-bg);color:var(--pc-ink);border:1px solid var(--pc-line);font:700 12px/1.2 var(--fb,system-ui,sans-serif);white-space:nowrap;box-shadow:0 6px 16px -8px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none}.pc-roam .pc-say.on{opacity:1}",
+    ".pc-roam .pc-zz{position:absolute;right:-4px;top:-10px;font:800 13px/1 var(--fb,system-ui,sans-serif);color:var(--pc-acc);opacity:0}.pc-roam.zz .pc-zz{animation:pcZz 2s ease-in-out infinite}@keyframes pcZz{0%{opacity:0;transform:translate(0,4px)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}",
+    ".pc-roam.peek{cursor:pointer}.pc-roam:focus-visible{outline:2px solid var(--pc-acc);outline-offset:3px;border-radius:12px}",
+    ".pc-btn .pc-alt{display:none}.pc-root.pc-away .pc-btn .pc-mas{display:none}.pc-root.pc-away .pc-btn .pc-alt{display:inline-flex}",
     ".pc-mas[data-mood=listen] .m-eye{transform:scaleY(1.18) translateY(-1px)}",
     ".pc-mas[data-mood=think] .m-eyes{display:none}.pc-mas[data-mood=think] .m-dots{display:inline}.pc-mas[data-mood=think] .m-dots circle{animation:pcDot 1s infinite}.pc-mas[data-mood=think] .m-dots circle:nth-child(2){animation-delay:.15s}.pc-mas[data-mood=think] .m-dots circle:nth-child(3){animation-delay:.3s}",
     ".pc-mas[data-mood=talk] .m-mouth{display:inline;animation:pcTalk .32s infinite alternate}",
@@ -877,13 +887,13 @@
   var MID = 0;
   function mascot(cls, onAccent) {
     var sk = skinOf(onAccent), id = "pcm" + (++MID);
-    return '<svg class="pc-mas ' + (cls || "") + '" viewBox="0 0 64 64" aria-hidden="true" data-mood="idle" style="--m-body:' + sk[0] + ';--m-ear:' + sk[1] + ';--m-screen:' + sk[2] + ';--m-eye:' + sk[3] + ';--m-line:' + (onAccent ? "rgba(255,255,255,.95)" : "var(--pc-acc)") + '">' +
+    return '<svg class="pc-mas ' + (cls || "") + '" viewBox="-4 -2 74 68" aria-hidden="true" data-mood="idle" style="--m-body:' + sk[0] + ';--m-ear:' + sk[1] + ';--m-screen:' + sk[2] + ';--m-eye:' + sk[3] + ';--m-line:' + (onAccent ? "rgba(255,255,255,.95)" : "var(--pc-acc)") + '">' +
       '<defs><linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>' +
       '<radialGradient id="' + id + 's" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="var(--m-eye)" stop-opacity=".22"/><stop offset="1" stop-color="var(--m-eye)" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
       '<g class="m-all"><line class="m-ant" x1="32" y1="6" x2="32" y2="13"/><circle class="m-ball" cx="32" cy="5" r="3.4"/><circle cx="31" cy="4" r="1.1" fill="#fff" opacity=".7"/>' +
       '<rect class="m-ear" x="5" y="24" width="6" height="14" rx="3"/><rect class="m-ear" x="53" y="24" width="6" height="14" rx="3"/>' +
-      '<ellipse class="m-hand" cx="60" cy="16" rx="3.6" ry="5"/>' +
+      '<path class="m-hand" d="M58.6 22.5c-2.6 0-4.1-2-4.1-4.6v-5.2c0-1.3 1-2.3 2.2-2.3s2.2 1 2.2 2.3v1.2l.4-3c.2-1.2 1.3-2 2.5-1.8 1.2.2 2 1.3 1.8 2.5l-.9 6.4c-.4 2.6-1.8 4.5-4.1 4.5z"/>' +
       '<path class="m-body" d="' + BODY + '"/><path d="' + BODY + '" fill="url(#' + id + 'g)" stroke="none"/>' +
       '<rect class="m-scr" x="15.5" y="19" width="33" height="23" rx="7.5"/><rect x="15.5" y="19" width="33" height="23" rx="7.5" fill="url(#' + id + 's)"/>' +
       '<g class="m-look"><g class="m-eyes"><rect class="m-eye" x="22.5" y="25" width="5.5" height="10" rx="2.75"/><rect class="m-eye" x="36" y="25" width="5.5" height="10" rx="2.75"/></g>' +
@@ -893,6 +903,8 @@
       '<g class="m-sad m-face"><rect x="22.5" y="28" width="5.5" height="7" rx="2.75"/><rect x="36" y="28" width="5.5" height="7" rx="2.75"/><path d="M29 38.5q3-2.4 6 0"/></g>' +
       '<g class="m-wow m-face"><circle cx="25.2" cy="29.5" r="3.4"/><circle cx="38.8" cy="29.5" r="3.4"/><ellipse cx="32" cy="37.3" rx="2" ry="2.3"/></g>' +
       '<rect class="m-mouth" x="29" y="36" width="6" height="1.6" rx=".8"/>' +
+      '<g class="m-sleep m-face"><path d="M22.5 31.5q2.75 2 5.5 0M36 31.5q2.75 2 5.5 0"/><path d="M30 37.5h4"/></g>' +
+      '<g class="m-dizzy m-face"><path d="M25.2 30.2m-3 0a3 3 0 1 0 6 0a1.8 1.8 0 1 0 -3.6 0M38.8 30.2m-3 0a3 3 0 1 0 6 0a1.8 1.8 0 1 0 -3.6 0"/><path d="M29 37.5q1.5-1.4 3 0t3 0"/></g>' +
       '<g class="m-dots"><circle cx="25" cy="30.5" r="2.1"/><circle cx="32" cy="30.5" r="2.1"/><circle cx="39" cy="30.5" r="2.1"/></g></g>' +
       '<rect x="15.5" y="19" width="33" height="23" rx="7.5" fill="url(#' + id + 'r)"/></g></svg>';
   }
@@ -901,7 +913,7 @@
   /** Every mascot on the page shows the same mood; one that passes goes back to idle by itself. */
   function mood(m, ms) {
     clearTimeout(moodT);
-    document.querySelectorAll(".pc-mas").forEach(function (x) { x.setAttribute("data-mood", m); });
+    document.querySelectorAll(".pc-mas:not(.pc-rm)").forEach(function (x) { x.setAttribute("data-mood", m); });
     if (ms) moodT = setTimeout(function () { mood("idle"); }, ms);
   }
   var RM = function () { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; };
@@ -928,13 +940,163 @@
   }
   /** Alive while idle: now and then it glances around; while open, its eyes follow the pointer. */
   var lookT = 0;
-  function look(x, y) { document.querySelectorAll(".pc-mas .m-look").forEach(function (g) { g.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)"; }); }
+  function look(x, y) { document.querySelectorAll(".pc-mas:not(.pc-rm) .m-look").forEach(function (g) { g.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)"; }); }
   function idleLife() {
     clearTimeout(lookT); if (RM()) return;
     lookT = setTimeout(function () {
       var m = document.querySelector(".pc-mas"); if (m && m.getAttribute("data-mood") === "idle") { var d = [[-2.2, 0], [2.2, 0], [0, -1.5], [-1.6, 1]][Math.floor(Math.random() * 4)]; look(d[0], d[1]); setTimeout(function () { look(0, 0); }, 1100); }
       idleLife();
     }, 3500 + Math.random() * 4000);
+  }
+  /* ---------------- the roaming mascot: while the chat is minimised it hops out, wanders, naps, and can be picked up ---------------- */
+  var RO = null;
+  function roamOn() { return mascotOn() && P.roam === true && layoutOf() === "corner" && !RM(); }
+  function phoneish() { return innerWidth < 768 || (window.matchMedia && matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches); }
+  function rmood(m, ms) { if (!RO) return; clearTimeout(RO.mt); RO.svg.setAttribute("data-mood", m); RO.el.classList.toggle("zz", m === "sleep"); if (ms) RO.mt = setTimeout(function () { if (RO && !RO.drag) rmood("idle"); }, ms); }
+  function rsay(t, ms) { if (!RO) return; RO.say.textContent = t; RO.say.classList.add("on"); clearTimeout(RO.st); RO.st = setTimeout(function () { if (RO) RO.say.classList.remove("on"); }, ms || 1400); }
+  function rput(x, y, rot) { RO.x = x; RO.y = y; RO.el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) rotate(" + (rot || 0).toFixed(1) + "deg)"; }
+  function btnSeat() { var b = root.querySelector(".pc-btn").getBoundingClientRect(); return { x: b.left + 8, y: b.top - RO.h + 8, btn: true }; }
+  /** Places it may land: the top edges of pictures and cards (their corners, away from text), and the chat button. */
+  function seats() {
+    var out = [], W = RO.w, H = RO.h, navB = 0, nav = document.querySelector("header, nav");
+    if (nav) { var nr = nav.getBoundingClientRect(); if (nr.top <= 0 && nr.height < 160) navB = nr.bottom; }
+    document.querySelectorAll("img, picture, figure, video, [class*=card], article").forEach(function (e) {
+      if (out.length > 40 || e.closest(".pc-root,.pc-roam,header,nav,footer,a,button,form,label") || e.matches("a,button")) return;
+      var r = e.getBoundingClientRect(); if (r.width < 110 || r.height < 60 || r.top - H < navB + 6 || r.top > innerHeight - 80 || r.left < 4 || r.right > innerWidth - 4) return;
+      out.push({ x: r.left + 10, y: r.top - H + 6, el: e, dx: 10 }); out.push({ x: r.right - W - 10, y: r.top - H + 6, el: e, dx: r.width - W - 10 });
+    });
+    return out;
+  }
+  function anim(fn, dur, done) {
+    var t0 = performance.now(); cancelAnimationFrame(RO.raf);
+    (function step(now) { if (!RO) return; var k = Math.min(1, (now - t0) / dur); fn(k); if (k < 1) RO.raf = requestAnimationFrame(step); else if (done) done(); })(t0);
+  }
+  /** One hop along an arc, with a squash on landing. */
+  function hop(to, done, high) {
+    var x0 = RO.x, y0 = RO.y, d = Math.hypot(to.x - x0, to.y - y0), h = (high || 26) + Math.min(90, d * 0.25), dur = 380 + Math.min(500, d * 0.9);
+    RO.el.classList.add("air"); RO.seat = null; RO.svg.style.transform = to.x < x0 ? "scaleX(-1)" : "";
+    anim(function (k) { var e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; rput(x0 + (to.x - x0) * e, y0 + (to.y - y0) * e - h * Math.sin(Math.PI * k), (to.x - x0 > 0 ? 1 : -1) * 8 * Math.sin(Math.PI * k)); }, dur, function () {
+      RO.el.classList.remove("air"); RO.seat = to; RO.svg.style.transform = ""; RO.el.classList.add("squash"); setTimeout(function () { if (RO) RO.el.classList.remove("squash"); }, 140); if (done) done();
+    });
+  }
+  /** Small hops towards a seat far away. */
+  function walk(to, done) {
+    var d = Math.hypot(to.x - RO.x, to.y - RO.y); if (d < 200) return hop(to, done);
+    var mid = { x: RO.x + (to.x - RO.x) * 0.5, y: Math.min(innerHeight - RO.h - 10, Math.max(to.y, RO.y) + 10) };
+    hop(mid, function () { setTimeout(function () { if (RO && !RO.drag) hop(to, done); }, 160); });
+  }
+  function busy() { return !RO || RO.drag || RO.fly || opened; }
+  function roamTick() {
+    clearTimeout(RO.tt); if (busy()) return;
+    var t = performance.now() - RO.born;
+    if (t > RO.span) { if (!RO.seat || !RO.seat.btn) { walk(btnSeat(), function () { rmood("happy", 900); }); } RO.done = true; return napLater(); }
+    var r = Math.random(), S = seats();
+    if (r < 0.6 && S.length) { var near = S.filter(function (q) { return Math.hypot(q.x - RO.x, q.y - RO.y) < 460 && Math.hypot(q.x - RO.x, q.y - RO.y) > 30; }); var q = (near.length ? near : S)[Math.floor(Math.random() * (near.length || S.length))]; walk(q, function () { if (Math.random() < .4) rmood("happy", 800); }); }
+    else if (r < 0.72) walk(btnSeat());
+    else if (r < 0.88) { var d = [[-2.4, 0], [2.4, 0], [0, -1.6]][Math.floor(Math.random() * 3)]; rlook(d[0], d[1]); setTimeout(function () { rlook(0, 0); }, 900); }
+    else rmood("wave", 1200);
+    RO.tt = setTimeout(roamTick, 2200 + Math.random() * 1800);
+  }
+  function napLater() { clearTimeout(RO.nt); RO.nt = setTimeout(function () { if (!busy()) rmood("sleep"); }, 25000); }
+  function rlook(x, y) { var g = RO && RO.svg.querySelector(".m-look"); if (g) g.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)"; }
+  function roamOut() {
+    if (!RO || opened) return;
+    var b = root.querySelector(".pc-btn").getBoundingClientRect(); if (!b.width) return;
+    root.classList.add("pc-away"); RO.el.style.display = ""; rput(b.left + 6, b.top + 2); rmood("wave", 1200);
+    if (RO.peekOnly) { rput(b.left + 4, b.top - RO.h + 10); RO.el.classList.add("peek"); rsay("Hi!", 2200); RO.svg.classList.add("pc-peek"); RO.seat = btnSeat(); return; }
+    var first = !RO.done;
+    hop(first ? (seats()[0] || btnSeat()) : btnSeat(), function () { if (first) RO.tt = setTimeout(roamTick, 900); else napLater(); }, 70);
+  }
+  /** Back into the chat: it flies to the window's corner as the chat opens. */
+  function roamHome(openIt) {
+    if (!RO) return; clearTimeout(RO.tt); clearTimeout(RO.nt); RO.fly = true;
+    if (openIt) open(true);
+    var hm = root.querySelector(".pc-hm"), r = hm && hm.getBoundingClientRect(), x0 = RO.x, y0 = RO.y, tx = r ? r.left : x0, ty = r ? r.top : y0;
+    if (hm) hm.style.visibility = "hidden";
+    anim(function (k) { var e = 1 - Math.pow(1 - k, 3); rput(x0 + (tx - x0) * e, y0 + (ty - y0) * e - 60 * Math.sin(Math.PI * k), 360 * e); }, 520, function () {
+      if (!RO) return; RO.fly = false; RO.el.style.display = "none"; root.classList.remove("pc-away"); if (hm) hm.style.visibility = ""; mood("wave", 1200);
+    });
+  }
+  /** Pick it up, swing it, throw it: falls with gravity, bounces off the screen's edges and lands. */
+  function throwIt(vx, vy) {
+    var last = performance.now(), rot = 0, spin = Math.hypot(vx, vy) > 1.4 ? (vx >= 0 ? 1 : -1) * 0.9 : 0, S = seats(), g = 0.0032;
+    RO.el.classList.add("air"); RO.seat = null; if (spin) rmood("wow");
+    cancelAnimationFrame(RO.raf);
+    (function step(now) {
+      if (!RO || RO.drag) return; var dt = Math.min(32, now - last); last = now;
+      vy += g * dt; var nx = RO.x + vx * dt, ny = RO.y + vy * dt, floor = innerHeight - RO.h - 6;
+      if (nx < 2) { nx = 2; vx = -vx * 0.55; } if (nx > innerWidth - RO.w - 2) { nx = innerWidth - RO.w - 2; vx = -vx * 0.55; } if (ny < 2) { ny = 2; vy = Math.abs(vy) * 0.4; }
+      rot += spin * dt;
+      // landing on a card or picture's top edge while falling
+      var land = vy > 0 && S.filter(function (q) { return RO.y <= q.y && ny >= q.y && nx > q.x - 30 && nx < q.x + 30; })[0];
+      if (land || ny >= floor) {
+        var hard = vy > 1.5; ny = land ? land.y : floor;
+        if (!land && vy > 0.35) { vy = -vy * 0.38; vx *= 0.7; rput(nx, ny, rot); RO.raf = requestAnimationFrame(step); return; }
+        rput(nx, ny, 0); RO.el.classList.remove("air"); RO.seat = land || { x: nx, y: ny }; RO.el.classList.add("squash"); setTimeout(function () { if (RO) RO.el.classList.remove("squash"); }, 160);
+        if (hard || Math.abs(spin) > 0) { rmood("dizzy", 2400); rsay("Whoa…", 1600); } else rmood("happy", 900);
+        RO.tt = setTimeout(function () { if (!busy()) { if (RO.done) walk(btnSeat(), napLater); else roamTick(); } }, hard ? 2800 : 1400);
+        return;
+      }
+      rput(nx, ny, rot); RO.raf = requestAnimationFrame(step);
+    })(last);
+  }
+  function roamSetup() {
+    if (RO) { RO.el.remove(); RO = null; } root.classList.remove("pc-away");
+    if (!roamOn()) return;
+    var once = false; try { once = !PREVIEW && !!sessionStorage.getItem("pc:roamed"); } catch (e) {}
+    var el2 = el("div", "pc-roam"); el2.innerHTML = '<span class="pc-shadow"></span>' + mascot("pc-rm") + '<span class="pc-zz" aria-hidden="true">z</span><span class="pc-say" aria-hidden="true"></span>';
+    el2.setAttribute("role", "button"); el2.setAttribute("tabindex", "0"); el2.setAttribute("aria-label", "Open the chat"); el2.style.display = "none"; copyVars(el2); document.body.appendChild(el2);
+    RO = { el: el2, svg: el2.querySelector(".pc-mas"), say: el2.querySelector(".pc-say"), x: 0, y: 0, w: 58, h: 54, born: 0, span: 25000, done: once, peekOnly: phoneish(), seat: null };
+    if (RO.peekOnly && once) { RO.el.remove(); RO = null; return; }
+    // tap: open the chat; drag: pick it up
+    var down = null, hist = [];
+    el2.addEventListener("pointerdown", function (e) {
+      if (!RO || RO.fly) return; e.preventDefault(); down = { x: e.clientX, y: e.clientY, t: performance.now(), ox: e.clientX - RO.x, oy: e.clientY - RO.y }; hist = [[e.clientX, e.clientY, down.t]];
+      try { el2.setPointerCapture(e.pointerId); } catch (er) {} cancelAnimationFrame(RO.raf); clearTimeout(RO.tt); clearTimeout(RO.nt);
+    });
+    el2.addEventListener("pointermove", function (e) {
+      if (!down || RO.peekOnly) return; var now = performance.now();
+      if (!RO.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { RO.drag = true; el2.classList.add("grab", "air"); rmood("wow"); rsay("Wheee!", 1200); }
+      if (!RO.drag) return;
+      hist.push([e.clientX, e.clientY, now]); if (hist.length > 6) hist.shift();
+      var vx = (hist[hist.length - 1][0] - hist[0][0]) / Math.max(1, now - hist[0][2]);
+      rput(e.clientX - down.ox, e.clientY - down.oy, Math.max(-35, Math.min(35, -vx * 30)));
+    });
+    function up(e) {
+      if (!down) return; var was = RO.drag, now = performance.now(); el2.classList.remove("grab"); RO.drag = false;
+      if (!was) { down = null; roamHome(true); return; }
+      var a = hist[0], b = hist[hist.length - 1], dt = Math.max(1, b[2] - a[2]); down = null;
+      throwIt(Math.max(-2.6, Math.min(2.6, (b[0] - a[0]) / dt)), Math.max(-2.6, Math.min(2.6, (b[1] - a[1]) / dt)));
+    }
+    el2.addEventListener("pointerup", up); el2.addEventListener("pointercancel", up);
+    el2.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roamHome(true); } });
+    // eyes follow the pointer; it wakes and waves when you come near; a fast swipe close by makes it jump away
+    var lp = null;
+    document.addEventListener("pointermove", function (e) {
+      if (!RO || RO.el.style.display === "none" || RO.drag || RO.fly) return;
+      var cx = RO.x + RO.w / 2, cy = RO.y + RO.h / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.max(1, Math.hypot(dx, dy)), now = performance.now();
+      var sp = lp ? Math.hypot(e.clientX - lp[0], e.clientY - lp[1]) / Math.max(1, now - lp[2]) : 0; lp = [e.clientX, e.clientY, now];
+      rlook(dx / d * 2.4, dy / d * 1.8);
+      var m = RO.svg.getAttribute("data-mood");
+      if (d < 150 && m === "sleep") { rmood("wow", 700); rsay("Oh! Hi!", 1400); napLater(); return; }
+      if (RO.peekOnly) return;
+      if (d < 95 && sp > 2.2 && !RO.el.classList.contains("air")) { rsay("Eek!", 1000); rmood("wow", 900); var ax = Math.max(4, Math.min(innerWidth - RO.w - 4, RO.x - dx / d * 140)); hop({ x: ax, y: Math.min(innerHeight - RO.h - 6, RO.y) }, function () { if (!busy()) RO.tt = setTimeout(RO.done ? function () { walk(btnSeat(), napLater); } : roamTick, 1500); }); return; }
+      if (d < 140 && m === "idle" && !RO.waved) { RO.waved = true; rmood("wave", 1200); setTimeout(function () { if (RO) RO.waved = false; }, 6000); }
+      if (RO.done) napLater();
+    }, { passive: true });
+    // sitting on something that scrolls: it stays on it, or hops back to the button when it scrolls away
+    var sT = 0;
+    addEventListener("scroll", function () {
+      if (!RO || RO.el.style.display === "none" || RO.drag || RO.fly || RO.el.classList.contains("air") || !RO.seat) return;
+      cancelAnimationFrame(sT); sT = requestAnimationFrame(function () {
+        if (!RO || !RO.seat) return; var q = RO.seat;
+        if (q.el) { var r = q.el.getBoundingClientRect(); if (r.top - RO.h < 0 || r.top > innerHeight - 40) { RO.seat = null; walk(btnSeat(), napLater); return; } rput(r.left + q.dx, r.top - RO.h + 6); }
+        else if (q.btn) { var s2 = btnSeat(); rput(s2.x, s2.y); }
+        else { RO.seat = null; walk(btnSeat(), napLater); }
+      });
+    }, { passive: true });
+    addEventListener("resize", function () { if (RO && RO.el.style.display !== "none" && !RO.drag) { var s3 = btnSeat(); rput(s3.x, s3.y); RO.seat = s3; } });
+    setTimeout(function () { if (!RO || opened) return; RO.born = performance.now(); try { sessionStorage.setItem("pc:roamed", "1"); } catch (e) {} roamOut(); if (RO.peekOnly) setTimeout(function () { if (RO && !opened) { RO.el.style.display = "none"; root.classList.remove("pc-away"); } }, 5000); }, 2000);
   }
   /* ---------------- layouts ---------------- */
   function layoutOf() { var l = P.layout; return /^(corner|dock|bar|hero|tab)$/.test(l || "") ? l : "corner"; }
@@ -997,7 +1159,9 @@
   }
   function talkChip() { return liveOk() ? [["Talk to a person", goLive]] : []; }
   function open(on, fromAsk) {
+    var wasOpen = opened;
     opened = on; root.classList.toggle("pc-open", on); dock(on);
+    if (RO) { if (on && RO.el.style.display !== "none" && !RO.fly) { clearTimeout(RO.tt); clearTimeout(RO.nt); RO.el.style.display = "none"; root.classList.remove("pc-away"); } else if (!on && wasOpen && !RO.peekOnly) setTimeout(function () { if (RO && !opened) roamOut(); }, 500); }
     if (layoutOf() === "dock") { try { sessionStorage.setItem("pc:dock", on ? "1" : "0"); } catch (e) {} }
     var tb = document.getElementById("pc-tab"); if (tb) tb.setAttribute("aria-expanded", String(on));
     if (on && mascotOn() && !fromAsk) mood("wave", 1300);
@@ -1033,17 +1197,17 @@
     var cur = (C.shop && C.shop.currency) || (C.settings && C.settings.currency) || "₹";
     var SYM = { INR: "₹", USD: "$", EUR: "€", GBP: "£", AED: "AED ", JPY: "¥" };
     IX = build(C, K, SYM[cur] || (/^[A-Z]{3}$/.test(cur) ? cur + " " : cur));
-    var sig = JSON.stringify([A.layout, A.mascot, A.skin, A.head, A.side, A.name, A.label, A.tabLabel, A.heroTitle, A.heroPh, A.barPh, A.full, A.suggest, A.more, A.std, A.flows]);
-    if (old && old.getAttribute("data-sig") !== sig) { old.remove(); document.querySelectorAll(".pc-bar,.pc-hero,.pc-tab").forEach(function (x) { x.remove(); }); dock(false); old = null; opened = false; }
+    var sig = JSON.stringify([A.layout, A.mascot, A.roam, A.skin, A.head, A.side, A.name, A.label, A.tabLabel, A.heroTitle, A.heroPh, A.barPh, A.full, A.suggest, A.more, A.std, A.flows]);
+    if (old && old.getAttribute("data-sig") !== sig) { old.remove(); if (RO) { RO.el.remove(); RO = null; } document.querySelectorAll(".pc-bar,.pc-hero,.pc-tab").forEach(function (x) { x.remove(); }); dock(false); old = null; opened = false; }
     if (old) { root = old; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); paint(); place(); return; }
     PREVIEW = !!o.preview; LIVE.host = hostOf(); if (LIVE.host) store(false);
     var name = String(A.name || "Picachat").slice(0, 40), site = String(o.site || "").slice(0, 60);
     root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-sig", sig); root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-layout", layoutOf()); root.setAttribute("data-full", String(A.full === true));
     paint();
-    var hm = mascotOn() && (A.head !== "logo" || !siteLogo()), headIcon = hm ? mascot("pc-hm", false) : dotHtml(); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
+    var hm = mascotOn() && (A.head !== "logo" || !siteLogo()), lg = siteLogo(), headIcon = hm ? mascot("pc-hm", false) + (lg ? '<span class="pc-hlogo" aria-hidden="true"><img src="' + esc(lg) + '" alt=""></span>' : "") : dotHtml(); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
     var win = el("div", "pc-win"); win.setAttribute("role", "dialog"); win.setAttribute("aria-label", name); win.id = "pc-win";
     win.innerHTML = '<div class="pc-head' + (hm ? " has-hm" : "") + '">' + headIcon + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
-    var b = el("button", "pc-btn", '' + (mascotOn() ? mascot("pc-peek", true) : dotHtml()) + '<span class="pc-l">'  + esc(A.label || "Ask " + name) + "</span>");
+    var b = el("button", "pc-btn", '' + (mascotOn() ? mascot("pc-peek", true) + '<span class="pc-alt">' + dotHtml() + "</span>" : dotHtml()) + '<span class="pc-l">'  + esc(A.label || "Ask " + name) + "</span>");
     b.type = "button"; b.setAttribute("aria-controls", "pc-win"); b.setAttribute("aria-expanded", "false");
     root.appendChild(win); root.appendChild(b); document.body.appendChild(root);
     log = win.querySelector(".pc-log"); input = win.querySelector(".pc-in");
@@ -1052,7 +1216,7 @@
     input.addEventListener("input", function () { if (mascotOn()) { mood(input.value ? "listen" : "idle"); look(input.value ? -1.2 : 0, input.value ? 2 : 0); } });
     // the layout's own pieces; the hero assistant falls back to the corner when the page has no hero
     if (!extras(layoutOf(), name)) root.setAttribute("data-layout", "corner");
-    nudge(); idleLife();
+    nudge(); idleLife(); roamSetup();
     document.addEventListener("pointermove", function (e) {
       if (!opened || RM()) return; var m = root.querySelector(".pc-hm"); if (!m || m.getAttribute("data-mood") !== "idle" && m.getAttribute("data-mood") !== "listen") return;
       var r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.max(1, Math.hypot(dx, dy));
