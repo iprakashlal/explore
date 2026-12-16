@@ -71,6 +71,28 @@
   /* ---------------- the index ---------------- */
   var LABEL = { about: "About", skills: "Skills", work: "Work", projects: "Projects", learning: "Learning", contact: "Contact", hero: "Home", products: "Products", categories: "Categories", shop: "Shop", policies: "Policies", home: "Home", highlights: "Highlights", specials: "Specials", food: "Menu", offers: "Offers", gallery: "Gallery", events: "Events", press: "Press", order: "Order online", reserve: "Book a table", hours: "Opening hours", faq: "Questions", cta: "Get in touch", services: "Services", stats: "Numbers", process: "How we work", pricing: "Pricing", schedule: "Schedule", tickets: "Tickets", register: "Register", venue: "Venue", event: "The event", portfolio: "Portfolio", testimonials: "What people say", clients: "Clients", team: "Team", notice: "Notice" };
   var TITLE_KEYS = ["title", "name", "q", "question", "heading", "label", "dish", "item"];
+  /** The website's own name: the person on a portfolio, the business, restaurant, store or event elsewhere. */
+  function siteName() {
+    var b = C.brand || {}, h = C.hero || {};
+    var person = [h.firstName, h.lastName].filter(function (x) { return typeof x === "string" && x.trim(); }).join(" ").trim();
+    var n = K === "portfolio" ? (person || b.logoText || b.name) : (b.name || b.logoText || person);
+    return clean(String(n || "")).replace(/\s+/g, " ").slice(0, 60);
+  }
+  /** The website's logo picture, if one is set. */
+  function siteLogo() {
+    var b = C.brand || {}, v = K === "portfolio" ? (b.icon || b.logo) : (b.logo || b.icon);
+    if (v && typeof v === "object") v = v.src || v.url || "";
+    return typeof v === "string" && /^(https?:|data:image\/|\/|\.\/|assets\/|media\/)/i.test(v.trim()) ? v.trim() : "";
+  }
+  function greeting() {
+    var g = String(P.greeting || "").trim();
+    if (g && g !== "Hi! Ask me anything about this website.") return g;
+    var n = siteName(); return n ? "Hi! Ask me anything about " + n + "." : "Hi! Ask me anything about this website.";
+  }
+  function dotHtml() {
+    var src = siteLogo(), n = siteName() || String(P.name || "Picachat");
+    return '<span class="pc-dot' + (src ? ' pc-logo' : '') + '" aria-hidden="true">' + (src ? '<img src="' + esc(src) + '" alt="">' : esc(n.charAt(0).toUpperCase())) + '</span>';
+  }
   function nice(k) { return LABEL[k] || String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, function (c) { return c.toUpperCase(); }); }
   function build(C, kind, cur) {
     var docs = [];
@@ -292,7 +314,7 @@
     ".pc-root[data-side=right]{right:18px}.pc-root[data-side=left]{left:18px}",
     ".pc-btn{display:inline-flex;align-items:center;gap:9px;height:54px;padding:0 18px 0 14px;border:0;border-radius:99px;background:var(--pc-acc);color:var(--pc-on);font:700 14.5px/1 var(--fb,system-ui,sans-serif);cursor:pointer;box-shadow:0 12px 30px -12px rgba(0,0,0,.45);transition:transform .2s}",
     ".pc-btn:hover{transform:translateY(-2px)}.pc-btn:focus-visible,.pc-root button:focus-visible,.pc-in:focus-visible{outline:2px solid var(--pc-acc);outline-offset:2px}",
-    ".pc-dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pc-on);color:var(--pc-acc);font-weight:800}",
+    ".pc-dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pc-on);color:var(--pc-acc);font-weight:800;overflow:hidden;flex:none}.pc-dot.pc-logo{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.pc-dot img{width:100%;height:100%;object-fit:contain;display:block}",
     ".pc-win{position:absolute;bottom:66px;width:min(370px,calc(100vw - 36px));height:min(560px,calc(100dvh - 120px));display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--pc-bg);border:1px solid var(--pc-line);box-shadow:0 30px 70px -24px rgba(0,0,0,.5);opacity:0;transform:translateY(12px) scale(.98);pointer-events:none;transition:opacity .2s,transform .2s}",
     ".pc-root[data-side=right] .pc-win{right:0}.pc-root[data-side=left] .pc-win{left:0}.pc-root.pc-open .pc-win{opacity:1;transform:none;pointer-events:auto}",
     ".pc-head{display:flex;align-items:center;gap:10px;padding:13px 14px;background:var(--pc-acc);color:var(--pc-on)}.pc-head b{display:block;font-size:15px}.pc-head small{display:block;font-size:12px;opacity:.85}",
@@ -424,7 +446,7 @@
   function answer(text) {
     var t = String(text || "").trim(); if (!t) return [];
     if (SECURE.test(t)) return [say("I can only help with what this website offers: its content, products, prices, availability, delivery and how to get in touch. I can't share anything about its systems or security."), { chips: flows() }];
-    if ((GREET.test(t) || anyIn(t, LEX_HELLO)) && t.split(/\s+/).length <= 3) return [say(P.greeting || "Hi! Ask me anything about this website."), { chips: flows().concat(talkChip()) }];
+    if ((GREET.test(t) || anyIn(t, LEX_HELLO)) && t.split(/\s+/).length <= 3) return [say(greeting()), { chips: flows().concat(talkChip()) }];
     if ((THANKS.test(t) || anyIn(t, LEX_THANKS)) && t.split(/\s+/).length <= 4) return [say("You're welcome! Is there anything else I can help with?")];
     // orders are personal: the chat never looks one up
     if (/\b(track|tracking|where('?s| is)|status)\b[^.?!]*\border\b|\border (status|tracking)\b/i.test(t)) { var cpo = contactPlace(); return [say("For your order's status, use the link in your order e-mail. If you need help, the team can check it for you."), cpo && btn("Open Contact", cpo)]; }
@@ -516,7 +538,7 @@
   function goLive() {
     LIVE.on = true; input.placeholder = "Write a message…"; input.setAttribute("aria-label", "Your message to the team");
     root.querySelector(".pc-head small").textContent = P.away ? String(P.away).slice(0, 80) : "A person replies here";
-    var out = [say("You're writing to the team now. They'll reply here; come back to this page to see it. Please don't share personal details: e-mail addresses and phone numbers are hidden."), { chips: [["Back to answers", function () { LIVE.on = false; input.placeholder = "Ask anything about this website…"; input.setAttribute("aria-label", "Your question"); root.querySelector(".pc-head small").textContent = root.getAttribute("data-sub") || ""; return [say("Ask me anything about this website.")]; }]] }];
+    var out = [say("You're writing to the team now. They'll reply here; come back to this page to see it. Please don't share personal details: e-mail addresses and phone numbers are hidden."), { chips: [["Back to answers", function () { LIVE.on = false; input.placeholder = "Ask anything about this website…"; input.setAttribute("aria-label", "Your question"); root.querySelector(".pc-head small").textContent = root.getAttribute("data-sub") || ""; return [say(greeting())]; }]] }];
     if (LIVE.t) poll(true).then(tick);
     return out;
   }
@@ -536,7 +558,7 @@
     var b = root.querySelector(".pc-btn"); b.setAttribute("aria-expanded", String(on));
     if (on) {
       root.querySelector(".pc-btn").classList.remove("pc-new");
-      if (!log.childNodes.length) { put([say(P.greeting || "Hi! Ask me anything about this website."), { chips: (P.suggest || []).filter(Boolean).slice(0, 4).map(function (s) { return [s]; }).concat(flows(), talkChip()) }]); if (LIVE.t && liveOk()) { put([say("Your conversation with the team:")]); poll(true); } }
+      if (!log.childNodes.length) { put([say(greeting()), { chips: (P.suggest || []).filter(Boolean).slice(0, 4).map(function (s) { return [s]; }).concat(flows(), talkChip()) }]); if (LIVE.t && liveOk()) { put([say("Your conversation with the team:")]); poll(true); } }
       tick(); setTimeout(function () { input.focus(); }, 60);
     }
     else b.focus();
@@ -570,8 +592,8 @@
     var name = String(A.name || "Picachat").slice(0, 40), site = String(o.site || "").slice(0, 60);
     root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
     var win = el("div", "pc-win"); win.setAttribute("role", "dialog"); win.setAttribute("aria-label", name); win.id = "pc-win";
-    win.innerHTML = '<div class="pc-head"><span class="pc-dot" aria-hidden="true">' + esc(name.charAt(0).toUpperCase()) + '</span><span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat · answers come from this website only</div>');
-    var b = el("button", "pc-btn", '<span class="pc-dot" aria-hidden="true">' + esc(name.charAt(0).toUpperCase()) + '</span><span class="pc-l">' + esc(A.label || "Ask " + name) + "</span>");
+    win.innerHTML = '<div class="pc-head">' + dotHtml() + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat · answers come from this website only</div>');
+    var b = el("button", "pc-btn", '' + dotHtml() + '<span class="pc-l">' + esc(A.label || "Ask " + name) + "</span>");
     b.type = "button"; b.setAttribute("aria-controls", "pc-win"); b.setAttribute("aria-expanded", "false");
     root.appendChild(win); root.appendChild(b); document.body.appendChild(root);
     log = win.querySelector(".pc-log"); input = win.querySelector(".pc-in");
