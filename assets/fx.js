@@ -27,6 +27,26 @@
     seg.forEach(function (g) { var n = out.length; if (n && (mark.test(g) || join.test(out[n - 1]))) out[n - 1] += g; else out.push(g); });
     return out;
   });
+  /* Inside Picachat's checkout (the chat opens the site's own checkout page in a frame marked data-pc-pay):
+     only the checkout shows; no menu bar, footer, page loader, badge or a second chat. Payment pages that need the
+     whole tab (a gateway's own page) take it: the templates check window.__pcIn. */
+  if (window.__pcIn === undefined) {
+    var pcIn = false; try { pcIn = window.top !== window && !!window.frameElement && window.frameElement.hasAttribute("data-pc-pay"); } catch (e) { pcIn = false; }
+    window.__pcIn = pcIn;
+    if (pcIn) {
+      document.documentElement.classList.add("pc-in");
+      var pst = document.createElement("style"); pst.id = "pc-in-css";
+      pst.textContent = "html.pc-in #app>header,html.pc-in #app>footer,html.pc-in #app>nav,html.pc-in #app>.announce,html.pc-in #app>.skip,html.pc-in .fx-load,html.pc-in .fx-ov,html.pc-in .fx-badge,html.pc-in .pc-root,html.pc-in .pc-roam,html.pc-in .pc-bar,html.pc-in .pc-tab,html.pc-in .pc-hero{display:none!important}html.pc-in body{padding-top:0!important}html.pc-in .page-h,html.pc-in .phead{padding-top:18px!important;padding-bottom:12px!important;min-height:0!important}";
+      (document.head || document.documentElement).appendChild(pst);
+      // app links (UPI, phone, e-mail) open from the whole tab; other sites (WhatsApp, a map) in a new tab
+      document.addEventListener("click", function (e) {
+        var a = e.target && e.target.closest ? e.target.closest("a[href]") : null; if (!a || e.defaultPrevented) return;
+        var h = a.getAttribute("href") || "";
+        if (/^(upi|intent|tel|mailto|sms|whatsapp|phonepe|paytmmp|tez|gpay):/i.test(h)) { e.preventDefault(); try { window.top.location.href = a.href; } catch (x) { location.href = a.href; } }
+        else if (a.host && a.host !== location.host && !a.target) a.target = "_blank";
+      }, true);
+    }
+  }
   if (window.SiteFX) return;
   // ---- A picture that doesn't load (a photo service that didn't answer, a link gone): a drawn scene in the site's own
   // colours takes its place, so a theme never shows an empty or broken frame. Logos and small icons are left alone.

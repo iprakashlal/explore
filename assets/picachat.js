@@ -437,6 +437,20 @@
     ".pc-win{position:absolute;bottom:66px;width:min(370px,calc(100vw - 36px));height:min(560px,calc(100dvh - 120px));display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--pc-bg);border:1px solid var(--pc-line);box-shadow:0 30px 70px -24px rgba(0,0,0,.5);opacity:0;transform:translateY(12px) scale(.98);pointer-events:none;transition:opacity .2s,transform .2s}",
     ".pc-root[data-side=right] .pc-win{right:0}.pc-root[data-side=left] .pc-win{left:0}.pc-root.pc-open .pc-win{opacity:1;transform:none;pointer-events:auto}",
     ".pc-head{display:flex;align-items:center;gap:10px;padding:13px 14px;background:var(--pc-acc);color:var(--pc-on)}.pc-head b{display:block;font-size:15px}.pc-head small{display:block;font-size:12px;opacity:.85}",
+    ".pc-pay{display:flex;flex-direction:column;border:1px solid var(--pc-line);border-radius:14px;overflow:clip;background:var(--pc-bg);position:relative;flex:none}",
+    ".pc-pay-h{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;border-bottom:1px solid var(--pc-line);font-size:13px}",
+    ".pc-pay-o{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:inherit;text-decoration:none;padding:4px 9px;border-radius:999px;border:1px solid var(--pc-line)}.pc-pay-o:hover{background:rgba(127,127,127,.12)}",
+    ".pc-co-fr{position:fixed;left:-10000px;top:0;width:400px;height:900px;border:0;opacity:0;pointer-events:none}.pc-co-fr.pc-co-live{left:0;top:0;width:100vw;height:100dvh;opacity:1;pointer-events:auto;z-index:2147483647;background:transparent}",
+    ".pc-co-form{display:flex;flex-direction:column;gap:9px;padding:12px}.pc-pay.pc-old .pc-pay-h{border-bottom:0}",
+    ".pc-co-h{font-weight:700;font-size:13px;margin-top:4px}.pc-co-info{font-size:12.5px;line-height:1.45;white-space:pre-line;padding:9px 11px;border-radius:10px;background:var(--pc-soft)}.pc-co-err{font-size:12.5px;font-weight:600;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:10px;padding:8px 10px}",
+    ".pc-co-f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}.pc-co-f i{font-style:normal;opacity:.6}.pc-co-in{font:inherit;font-size:14px;font-weight:400;padding:9px 11px;border-radius:10px;border:1px solid var(--pc-line);background:var(--pc-bg);color:inherit;width:100%;box-sizing:border-box}.pc-co-in:focus{outline:2px solid var(--pc-acc);outline-offset:0;border-color:transparent}",
+    ".pc-co-opts{display:flex;flex-direction:column;gap:6px}.pc-co-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;font-size:13px;padding:9px 11px;border-radius:10px;border:1px solid var(--pc-line);background:var(--pc-bg);color:inherit;cursor:pointer}.pc-co-opt small{opacity:.7;font-size:11.5px}.pc-co-opt.on{border-color:var(--pc-acc);box-shadow:inset 0 0 0 1px var(--pc-acc)}",
+    ".pc-co-ck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.4}.pc-co-ck input{margin-top:2px;accent-color:var(--pc-acc)}.pc-co-ck a{color:inherit;text-decoration:underline}.pc-chip.on{background:var(--pc-acc);color:var(--pc-on);border-color:var(--pc-acc)}",
+    ".pc-co-qr{width:180px;height:180px;object-fit:contain;align-self:center;background:#fff;border-radius:10px;padding:6px}.pc-co-link{align-self:flex-start;text-decoration:none}",
+    ".pc-co-foot{position:sticky;bottom:-12px;margin:4px -12px -12px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:var(--pc-bg);border-top:1px solid var(--pc-line)}.pc-co-sum{font-size:12px;opacity:.8;flex:1;min-width:0}.pc-co-go{margin-left:auto;flex:none}.pc-co-go:disabled{opacity:.55;cursor:default}",
+    /* while paying the chat grows, so the form has room (the phone sheet is full height already) */
+    ".pc-paying .pc-win{height:min(860px,calc(100dvh - 110px));width:min(420px,calc(100vw - 36px))}",
+    ".pc-pay-wait{position:absolute;left:0;right:0;top:40px;display:flex;justify-content:center;gap:5px;padding:24px}.pc-pay-wait i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:pcDot 1s infinite}.pc-pay-wait i:nth-child(2){animation-delay:.15s}.pc-pay-wait i:nth-child(3){animation-delay:.3s}",
     ".pc-re{display:grid;place-items:center}.pc-re+.pc-x{margin-left:6px}.pc-was{align-self:center;font-size:11.5px;opacity:.65;padding:2px 10px}",
     ".pc-x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:inherit;font-size:18px;line-height:1;cursor:pointer}",
     ".pc-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}",
@@ -611,6 +625,7 @@
       if (it.card) { var cd = it.card; o.card = { title: hide(cd.title), sub: cd.sub ? hide(cd.sub) : "", lines: (cd.lines || []).map(hide), text: cd.text ? hide(cd.text) : "", acts: (cd.acts || []).map(function (x) { return { label: x.label, href: x.href }; }), go: cd.go || "", place: placeOut(cd.place) }; }
       if (it.btn) { var bp = placeOut(it.place); if (bp) { o.btn = it.btn; o.place = bp; } }
       if (it.chips) o.chips = it.chips.map(function (ch) { return [ch[0]]; });
+      if (it.pay) { o.btn = (it.pay.label || "Checkout") + " · open"; o.place = { href: it.pay.href }; }
       return o;
     }).filter(function (o) { return o.say || o.card || o.btn || o.chips; });
   }
@@ -636,7 +651,7 @@
   }
   function newChat() {
     try { localStorage.removeItem(HKEY); } catch (e) {}
-    LAST = []; PENDING = []; BUY = null; log.innerHTML = ""; LIVE.seen = {}; LIVE.last = 0;
+    LAST = []; PENDING = []; BUY = null; log.innerHTML = ""; root.classList.remove("pc-paying"); if (CO) CO.stop(); LIVE.seen = {}; LIVE.last = 0;
     if (LIVE.on) { LIVE.on = false; input.placeholder = "Ask anything about this website…"; input.setAttribute("aria-label", "Your question"); root.querySelector(".pc-head small").textContent = root.getAttribute("data-sub") || ""; }
     open(true);
   }
@@ -656,6 +671,7 @@
         log.appendChild(c);
       }
       if (it.btn) { var r = el("div", "pc-row"), b = el("button", "pc-go", esc(it.btn)); b.type = "button"; b.onclick = function () { go(it.place); }; r.appendChild(b); log.appendChild(r); }
+      if (it.pay) payRender(it.pay);
       if (it.chips) { var row = el("div", "pc-row"); it.chips.forEach(function (ch) { var x = el("button", "pc-chip", esc(ch[0])); x.type = "button"; x.onclick = function () { me(ch[0]); put(ch[1] ? ch[1]() : answer(ch[0])); }; row.appendChild(x); }); log.appendChild(row); }
     });
     log.scrollTop = log.scrollHeight;
@@ -873,6 +889,151 @@
     var desc = [b.picks.join(" · "), b.adds.length ? "+ " + b.adds.join(", + ") : ""].filter(Boolean).join(", ");
     return [say((api.kind === "events" ? "Selected: " : "Added to your " + api.noun + ": ") + b.qty + " × " + it.name + (desc ? " (" + desc + ")" : "") + ".")].concat(cartView(api, true));
   }
+  /* ---------------- checkout inside the chat: the site's own checkout page in a frame, with a link to open it in the page ----------------
+     The frame is the same site, so sign-in, saved addresses, coupons and payment all work as on the page. When the order is placed,
+     the whole page goes to the order's confirmation; a payment gateway's own page takes the whole tab (fx.js marks the frame). */
+  function payFrame(api, url, label) { return { pay: { href: String(url), label: label, kind: api.kind } }; }
+  function payDone(fr) {
+    var w, d, q, path;
+    try { w = fr.contentWindow; d = w.document; q = w.location.search; path = w.location.pathname; } catch (e) { return null; }
+    if (/[?&]order=/.test(q) && d.querySelector("main")) return w.location.href;                       // shop: checkout.html?order=…
+    if (/[?&]done=/.test(q)) return w.location.href;                                                     // business: pay?done=…
+    var od = d.querySelector(".od-done .od-tick:not(.no)"); if (od) return path + "?go=done";            // restaurant: the order's drawer
+    if (d.querySelector(".reg-done")) return "stay";                                                     // events: the ticket shows in the chat
+    return null;
+  }
+  /* The checkout, drawn by the chat itself. The site's own checkout page runs out of sight in a frame (so every rule, price,
+     sign-in, coupon and payment of the site applies unchanged); the chat shows its form as its own fields and buttons and
+     passes each answer and tap to it. Razorpay's window shows over the page while paying. */
+  var CO = null;
+  function vis(e) { if (!e || !e.getClientRects || !e.getClientRects().length) return false; var cs = e.ownerDocument.defaultView.getComputedStyle(e); return cs.visibility !== "hidden" && cs.display !== "none"; }
+  function coDoc() { try { return CO && CO.fr.contentWindow.document; } catch (e) { return null; } }
+  function coScope(d) {
+    var dr = d.querySelector(".ord-drawer"); if (dr && vis(dr)) return { s: d.querySelector(".ord-drawer .od-body") || dr, pri: d.querySelector(".ord-drawer .od-foot .btn.pri"), foot: d.querySelector(".ord-drawer .od-foot") };
+    var ids = ["#co", "#sell-form", "#regform"];
+    for (var i = 0; i < ids.length; i++) { var f = d.querySelector(ids[i]); if (f && vis(f)) return { s: f, pri: f.querySelector("button[type=submit]") }; }
+    return null;
+  }
+  function txt1(e) { return String((e && e.innerText) || "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim(); }
+  function tc(e) { return String((e && e.textContent) || "").replace(/\s+/g, " ").trim(); } // as written (innerText would carry the page's capitals)
+  function labelOf(d, i) { var l = (i.id && d.querySelector('label[for="' + i.id + '"]')) || i.closest("label"); var t = l ? tc(l) : i.getAttribute("aria-label") || i.placeholder || ""; return t.replace(/\s*\*\s*$/, ""); }
+  function keyOf(i) { return i.id || i.name || (i.dataset && i.dataset.f) || ""; }
+  function bkey(b) { return (b.dataset.act || "") + ":" + (b.dataset.id || "") + ":" + txt1(b); }
+  /** Links in a label (the privacy policy) stay links; everything else is plain text. */
+  function safeHtml(el) {
+    var out = ""; el.childNodes.forEach(function (n) { if (n.nodeType === 3) out += esc(n.textContent); else if (n.nodeType === 1 && n.tagName === "INPUT") {} else if (n.nodeType === 1 && n.tagName === "A") out += '<a href="' + esc(n.href) + '" target="_blank" rel="noopener">' + esc(n.textContent) + "</a>"; else if (n.nodeType === 1) out += safeHtml(n); });
+    return out;
+  }
+  var INFO = ".od-pay>p,.od-box,.od-me,.od-live,.od-amt,.od-no,.co-trust,.od-steps,.reg-sum,.mini,#sumrows,.sell-mini,.sell-tot,.sell-total,[class$=-total]";
+  function coItems(d) {
+    var sc = coScope(d); if (!sc) return null;
+    var S = sc.s, out = [], radios = {}, infos = [];
+    // what is being bought, when the page shows it beside the form (events)
+    var md = d.querySelector(".ord-mode"); if (md && vis(md) && !S.contains(md) && S.querySelector("#od-form")) { var ml = Array.prototype.filter.call(md.querySelectorAll("button"), vis).map(function (e) { return { key: bkey(e), text: txt1(e), on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true" || /\bon\b|active|sel/.test(e.className), off: e.disabled }; }); if (ml.length > 1) { out.push({ t: "h", text: md.getAttribute("aria-label") || "How would you like it?" }); out.push({ t: "btns", list: ml }); } }
+    var side = d.querySelector(".reg-sum"); if (side && vis(side) && !S.contains(side)) { var st = txt1(side); if (st) out.push({ t: "info", text: st }); }
+    S.querySelectorAll("legend,h2,h3,input,select,textarea,button,[role=alert],.od-bad," + INFO + ",canvas,img,a.btn").forEach(function (e) {
+      if (!vis(e) && !(e.type === "radio" || e.type === "checkbox")) return;
+      if (infos.some(function (x) { return x.contains(e); })) return;
+      var tg = e.tagName;
+      if (e.matches(INFO)) { if (e.querySelector("input,select,textarea,button,canvas")) return; var t0 = txt1(e); if (t0) { infos.push(e); out.push({ t: "info", text: t0 }); } return; }
+      if (tg === "LEGEND" || tg === "H2" || tg === "H3") { var h = tc(e); if (h) out.push({ t: "h", text: h }); return; }
+      if (e.matches("[role=alert],.od-bad")) { var er = txt1(e); if (er && !e.hidden) out.push({ t: "err", text: er }); return; }
+      if (tg === "CANVAS" || tg === "IMG") { var r = e.getBoundingClientRect(); if (r.width < 70 || !e.closest(".od-qr,[id*=qr],[class*=qr]")) return; var src = ""; try { src = tg === "CANVAS" ? e.toDataURL() : e.src; } catch (x) {} if (src) out.push({ t: "img", src: src }); return; }
+      if (tg === "A") { var hr = e.getAttribute("href") || ""; if (/^(upi|intent|tel|mailto|https?):/i.test(hr) || e.href) out.push({ t: "link", href: e.href, text: txt1(e) }); return; }
+      if (tg === "BUTTON") {
+        if (e === sc.pri || e.type === "submit" || /^[−+←×✕]$/.test(txt1(e)) || /^(close|cart)$/.test(e.dataset.act || "") || !txt1(e)) return;
+        var last = out[out.length - 1], it = { key: bkey(e), text: txt1(e), on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true", off: e.disabled };
+        if (last && last.t === "btns") last.list.push(it); else out.push({ t: "btns", list: [it] });
+        return;
+      }
+      var k = keyOf(e); if (!k || e.type === "hidden" || e.type === "search" || e.type === "file" || e.name === "website" || /^q\d+$/.test(e.name || "")) return;
+      if (e.type === "radio") {
+        if (!radios[e.name]) { radios[e.name] = { t: "radio", key: e.name, opts: [] }; out.push(radios[e.name]); }
+        var lb = e.closest("label"), sm = lb && lb.querySelector("small"), full = lb ? tc(lb) : e.value, note = sm ? tc(sm) : "";
+        radios[e.name].opts.push({ v: e.value, label: note ? full.replace(note, "").trim() : full, note: note, on: e.checked });
+        return;
+      }
+      if (e.type === "checkbox") { var cl = e.closest("label") || (e.id && d.querySelector('label[for="' + e.id + '"]')); out.push({ t: "check", key: k, html: cl ? safeHtml(cl) : esc(labelOf(d, e)), on: e.checked }); return; }
+      out.push({ t: "field", key: k, tag: tg, type: e.type, label: labelOf(d, e), req: e.required, val: e.value, ph: e.placeholder || "", im: e.getAttribute("inputmode") || "", ac: e.getAttribute("autocomplete") || "", max: e.maxLength > 0 ? e.maxLength : 0, off: e.disabled || e.readOnly,
+        opts: tg === "SELECT" ? Array.prototype.map.call(e.options, function (o) { return { v: o.value, label: o.text }; }) : null });
+    });
+    var pri = sc.pri && vis(sc.pri) ? { text: txt1(sc.pri), off: sc.pri.disabled } : null;
+    var sum = sc.foot ? txt1(sc.foot.querySelector("div")) : "";
+    return { items: out, pri: pri, sum: sum };
+  }
+  function coFind(d, key) { return d.getElementById(key) || d.querySelector('[name="' + key + '"]') || d.querySelector('[data-f="' + key + '"]'); }
+  function coSet(key, v) {
+    var d = coDoc(); if (!d) return; var e = coFind(d, key); if (!e) return;
+    var proto = e.tagName === "SELECT" ? d.defaultView.HTMLSelectElement.prototype : e.tagName === "TEXTAREA" ? d.defaultView.HTMLTextAreaElement.prototype : d.defaultView.HTMLInputElement.prototype;
+    var desc = Object.getOwnPropertyDescriptor(proto, "value"); if (desc && desc.set) desc.set.call(e, v); else e.value = v;
+    e.dispatchEvent(new d.defaultView.Event("input", { bubbles: true })); e.dispatchEvent(new d.defaultView.Event("change", { bubbles: true }));
+  }
+  function coClick(fn) { var d = coDoc(); if (!d) return; var e = fn(d); if (e) e.click(); setTimeout(coSync, 60); setTimeout(coSync, 400); }
+  function coDraw(m) {
+    var box = CO.form, act = document.activeElement, fk = act && box.contains(act) && act.getAttribute("data-k"), ss = fk && act.selectionStart, se = fk && act.selectionEnd;
+    box.innerHTML = "";
+    if (!m) { box.appendChild(el("div", "pc-pay-wait", "<i></i><i></i><i></i>")); return; }
+    m.items.forEach(function (it) {
+      if (it.t === "h") box.appendChild(el("div", "pc-co-h", esc(it.text)));
+      else if (it.t === "info") box.appendChild(el("div", "pc-co-info", esc(it.text)));
+      else if (it.t === "err") box.appendChild(el("div", "pc-co-err", esc(it.text))).setAttribute("role", "alert");
+      else if (it.t === "img") { var im = el("img", "pc-co-qr"); im.src = it.src; im.alt = "QR code to pay"; box.appendChild(im); }
+      else if (it.t === "link") { var a = el("a", "pc-go pc-ghost pc-co-link", esc(it.text)); a.href = it.href; if (/^https?:/.test(it.href)) { a.target = "_blank"; a.rel = "noopener"; } box.appendChild(a); }
+      else if (it.t === "btns") { var row = el("div", "pc-row"); it.list.forEach(function (b) { var x = el("button", "pc-chip" + (b.on ? " on" : ""), esc(b.text)); x.type = "button"; x.disabled = b.off; if (b.on) x.setAttribute("aria-pressed", "true"); x.onclick = function () { coClick(function (d) { return Array.prototype.filter.call(d.querySelectorAll("button"), function (y) { return bkey(y) === b.key; })[0]; }); }; row.appendChild(x); }); box.appendChild(row); }
+      else if (it.t === "radio") { var g = el("div", "pc-co-opts"); g.setAttribute("role", "radiogroup"); it.opts.forEach(function (o) { var x = el("button", "pc-co-opt" + (o.on ? " on" : ""), "<b>" + esc(o.label) + "</b>" + (o.note ? "<small>" + esc(o.note) + "</small>" : "")); x.type = "button"; x.setAttribute("role", "radio"); x.setAttribute("aria-checked", String(o.on)); x.onclick = function () { coClick(function (d) { return d.querySelector('input[type=radio][name="' + it.key + '"][value="' + String(o.v).replace(/"/g, '\\"') + '"]'); }); }; g.appendChild(x); }); box.appendChild(g); }
+      else if (it.t === "check") { var lb = el("label", "pc-co-ck"), cb = el("input"); cb.type = "checkbox"; cb.checked = it.on; cb.onchange = function () { coClick(function (d) { return coFind(d, it.key); }); }; lb.appendChild(cb); lb.appendChild(el("span", "", it.html)); box.appendChild(lb); }
+      else if (it.t === "field") {
+        var w = el("label", "pc-co-f"), inp = el(it.tag === "SELECT" ? "select" : it.tag === "TEXTAREA" ? "textarea" : "input", "pc-co-in");
+        w.appendChild(el("span", "", esc(it.label) + (it.req ? ' <i aria-hidden="true">*</i>' : "")));
+        if (it.opts) it.opts.forEach(function (o) { var op = document.createElement("option"); op.value = o.v; op.textContent = o.label; inp.appendChild(op); });
+        else { if (it.tag !== "TEXTAREA") inp.type = /^(email|tel|number|text|date|time)$/.test(it.type) ? it.type : "text"; else inp.rows = 2; if (it.ph) inp.placeholder = it.ph; if (it.im) inp.setAttribute("inputmode", it.im); if (it.ac) inp.setAttribute("autocomplete", it.ac); if (it.max) inp.maxLength = it.max; }
+        inp.value = it.val; inp.disabled = it.off; inp.required = it.req; inp.setAttribute("data-k", it.key);
+        inp.addEventListener(it.opts ? "change" : "input", function () { coSet(it.key, inp.value); });
+        if (!it.opts) inp.addEventListener("change", function () { coSet(it.key, inp.value); setTimeout(coSync, 200); });
+        w.appendChild(inp); box.appendChild(w);
+      }
+    });
+    if (m.pri) {
+      var f = el("div", "pc-co-foot"); if (m.sum) f.appendChild(el("span", "pc-co-sum", esc(m.sum.replace(/\n/g, " · "))));
+      var go = el("button", "pc-go pc-co-go", esc(m.pri.text)); go.type = "button"; go.disabled = m.pri.off;
+      go.onclick = function () { coClick(function (d) { var sc = coScope(d); return sc && sc.pri; }); };
+      f.appendChild(go); box.appendChild(f);
+    }
+    if (fk) { var back = box.querySelector('[data-k="' + fk + '"]'); if (back) { back.focus({ preventScroll: true }); try { if (ss != null) back.setSelectionRange(ss, se); } catch (e) {} } }
+  }
+  function coSync() {
+    if (!CO || !CO.fr.isConnected) return;
+    var d = coDoc(); if (!d) return;
+    // Razorpay's own window, while it is open, shows over the page
+    var rz = d.querySelector(".razorpay-container, iframe[src*='razorpay']"), live = !!(rz && vis(rz));
+    CO.fr.classList.toggle("pc-co-live", live);
+    var to = payDone(CO.fr);
+    if (to) { var fm = CO.form; CO.stop(); if (to === "stay") { var dn = d.querySelector(".reg-done"); fm.innerHTML = ""; fm.appendChild(el("div", "pc-co-info pc-co-done", esc(txt1(dn)))); put([say("That's done. Your confirmation is above.")]); return; } try { sessionStorage.setItem("pc:open", "0"); } catch (e) {} location.href = to; return; }
+    var m = coItems(d), act = document.activeElement, fk = act && CO.form.contains(act) && act.getAttribute("data-k");
+    var sig = JSON.stringify(m, function (k, v) { return k === "val" && this.key === fk ? undefined : v; });
+    if (sig !== CO.sig) { CO.sig = sig; coDraw(m); }
+    // the page put the cursor on a field (a missing name, say): the chat's own field takes it instead of the hidden page
+    if (document.activeElement === CO.fr) { var fa = d.activeElement, kk = fa && fa !== d.body ? keyOf(fa) : "", tgt = (kk && CO.form.querySelector('[data-k="' + kk + '"]')) || CO.form.querySelector(".pc-co-err") || CO.form.querySelector(".pc-co-go"); if (tgt) { if (!tgt.matches("input,select,textarea,button")) tgt.tabIndex = -1; tgt.focus({ preventScroll: true }); tgt.scrollIntoView({ block: "center", behavior: "smooth" }); } }
+    { if (m && !CO.shown) { CO.shown = true; var bx = CO.form.parentNode; log.scrollTop = bx.offsetTop - log.offsetTop - 8; } }
+  }
+  function payRender(p) {
+    if (CO) CO.stop();
+    log.querySelectorAll(".pc-pay").forEach(function (c) { c.classList.add("pc-old"); var f = c.querySelector(".pc-co-form"); if (f) f.remove(); });
+    var box = el("div", "pc-pay");
+    box.innerHTML = '<div class="pc-pay-h"><b>' + esc(p.label || "Checkout") + '</b><a href="' + esc(p.href) + '" class="pc-pay-o">Open in page<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h4v4M13 3L7 9M11 9.5V13H3V5h3.5"/></svg></a></div>';
+    var form = el("div", "pc-co-form"); box.appendChild(form);
+    var fr = document.createElement("iframe"); fr.setAttribute("data-pc-pay", ""); fr.className = "pc-co-fr"; fr.title = "Checkout"; fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1; fr.setAttribute("allow", "payment"); fr.src = p.href;
+    document.body.appendChild(fr); log.appendChild(box); root.classList.add("pc-paying");
+    CO = { fr: fr, form: form, sig: "", t: 0, obs: null };
+    CO.stop = function () { clearInterval(CO.t); if (CO.obs) CO.obs.disconnect(); if (CO.fr.isConnected) CO.fr.remove(); CO = null; };
+    coDraw(null);
+    fr.addEventListener("load", function () {
+      var d = coDoc(); if (!d) return; CO.sig = "";
+      try { CO.obs && CO.obs.disconnect(); CO.obs = new MutationObserver(function () { clearTimeout(CO.mt); CO.mt = setTimeout(coSync, 90); }); CO.obs.observe(d.documentElement, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (e) {}
+      setTimeout(coSync, 150);
+    });
+    CO.t = setInterval(coSync, 700);
+  }
   function cartView(api, justAdded) {
     var L = api.lines(); if (!L.items.length) return [say("Your " + api.noun + " is empty. Tell me what you'd like, for example “add 2 " + ((api.items()[0] || {}).name || "of these") + "”.")];
     var card = { card: { title: api.kind === "events" ? "Your registration" : "Your " + api.noun, lines: L.items.slice(0, 8).map(function (l) { return l.qty + " × " + l.name + (l.opt ? " (" + l.opt + ")" : "") + ": " + api.money(l.amount); }).concat(L.items.length > 8 ? ["and " + (L.items.length - 8) + " more"] : [], ["Total: " + api.money(L.total) + (api.kind === "events" ? "" : " (charges and offers are worked out at checkout)")]) } };
@@ -896,8 +1057,8 @@
   function payStep(api, o) {
     var L = api.lines(), url = api.go(o);
     BUY = null;
-    return [say(api.kind === "events" ? "All set. The registration page opens with your selection and email filled in; complete your details and payment there." : "You're all set. The checkout opens with your details filled in: choose how to pay and place the order. Once it's placed you'll see your order confirmation."),
-      btn((api.kind === "events" ? "Continue to register · " : "Pay " ) + api.money(L.total), { href: url })];
+    return [say(api.kind === "events" ? "All set. Complete your details and payment right here; your selection and email are filled in." : "You're all set. Choose how to pay and place the order right here; your details are filled in. Once it's placed, the page shows your order confirmation."),
+      payFrame(api, url, api.kind === "events" ? "Register" : "Checkout")];
   }
   function checkout(api) {
     if (!api.lines().items.length) return cartView(api);
@@ -911,15 +1072,15 @@
       return payStep(api, base);
     }
     BUY = { at: "email" };
-    return [say("What's your email address? Your " + (api.kind === "events" ? "registration" : "order") + " confirmation goes there."), { chips: [["Skip", function () { BUY = null; return [say(api.kind === "events" ? "No problem. Complete your registration here:" : "No problem. You can sign in or check out as a guest here:"), btn(api.kind === "events" ? "Continue to register" : "Go to checkout", { href: api.go({}) })]; }]] }];
+    return [say("What's your email address? Your " + (api.kind === "events" ? "registration" : "order") + " confirmation goes there."), { chips: [["Skip", function () { BUY = null; return [say(api.kind === "events" ? "No problem. Complete your registration here:" : "No problem. You can sign in or check out as a guest here:"), payFrame(api, api.go({}), api.kind === "events" ? "Register" : "Checkout")]; }]] }];
   }
   /** A message while buying: an answer to the current question, or null to answer it as a normal question. */
   function buyReply(api, t) {
     var b = BUY; if (!b) return null;
     if (b.at === "email") {
       var m = t.match(/[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}/i);
-      if (m) { BUY = null; var em = m[0].slice(0, 200); return [say("Thanks! " + (api.kind === "events" ? "Complete your registration on the next page; your email is filled in." : "Your details are ready. On the checkout page you can sign in with this email or continue as a guest, then pay.")), btn(api.kind === "events" ? "Continue to register" : "Go to checkout", { href: api.go({ email: em }) })]; }
-      if (/\b(skip|no|later|nahi|nahin)\b/i.test(t)) { BUY = null; return [btn(api.kind === "events" ? "Continue to register" : "Go to checkout", { href: api.go({}) })]; }
+      if (m) { BUY = null; var em = m[0].slice(0, 200); return [say("Thanks! " + (api.kind === "events" ? "Complete your registration right here; your email is filled in." : "Your details are ready. Sign in with this email or continue as a guest, then pay, right here.")), payFrame(api, api.go({ email: em }), api.kind === "events" ? "Register" : "Checkout")]; }
+      if (/\b(skip|no|later|nahi|nahin)\b/i.test(t)) { BUY = null; return [payFrame(api, api.go({}), api.kind === "events" ? "Register" : "Checkout")]; }
       return [say("That doesn't look like an email address. Please type it like name@example.com, or tap Skip.")];
     }
     if (b.at === "step" && b.it) {
@@ -1428,6 +1589,7 @@
     var sig = JSON.stringify([A.layout, A.mascot, A.roam, A.skin, A.head, A.side, A.name, A.label, A.tabLabel, A.heroTitle, A.heroPh, A.barPh, A.full, A.suggest, A.more, A.std, A.flows]);
     if (old && old.getAttribute("data-sig") !== sig) { old.remove(); if (RO) { RO.el.remove(); RO = null; } document.querySelectorAll(".pc-bar,.pc-hero,.pc-tab").forEach(function (x) { x.remove(); }); dock(false); old = null; opened = false; }
     if (old) { root = old; root.setAttribute("data-side", A.side === "left" ? "left" : "right"); paint(); place(); return; }
+    if (window.__pcIn) return;
     PREVIEW = !!o.preview; LIVE.host = hostOf(); if (LIVE.host) store(false);
     var name = String(A.name || "Picachat").slice(0, 40), site = String(o.site || "").slice(0, 60);
     root = el("div", "pc-root"); root.id = "pc-root"; root.setAttribute("data-sig", sig); root.setAttribute("data-side", A.side === "left" ? "left" : "right"); root.setAttribute("data-layout", layoutOf()); root.setAttribute("data-full", String(A.full === true));
