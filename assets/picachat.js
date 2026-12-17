@@ -437,6 +437,7 @@
     ".pc-win{position:absolute;bottom:66px;width:min(370px,calc(100vw - 36px));height:min(560px,calc(100dvh - 120px));display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--pc-bg);border:1px solid var(--pc-line);box-shadow:0 30px 70px -24px rgba(0,0,0,.5);opacity:0;transform:translateY(12px) scale(.98);pointer-events:none;transition:opacity .2s,transform .2s}",
     ".pc-root[data-side=right] .pc-win{right:0}.pc-root[data-side=left] .pc-win{left:0}.pc-root.pc-open .pc-win{opacity:1;transform:none;pointer-events:auto}",
     ".pc-head{display:flex;align-items:center;gap:10px;padding:13px 14px;background:var(--pc-acc);color:var(--pc-on)}.pc-head b{display:block;font-size:15px}.pc-head small{display:block;font-size:12px;opacity:.85}",
+    ".pc-re{display:grid;place-items:center}.pc-re+.pc-x{margin-left:6px}.pc-was{align-self:center;font-size:11.5px;opacity:.65;padding:2px 10px}",
     ".pc-x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:inherit;font-size:18px;line-height:1;cursor:pointer}",
     ".pc-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}",
     ".pc-m{max-width:84%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.pc-bot{align-self:flex-start;background:var(--pc-soft);color:var(--pc-ink);border-bottom-left-radius:5px}.pc-me{align-self:flex-end;background:var(--pc-acc);color:var(--pc-on);border-bottom-right-radius:5px}",
@@ -513,10 +514,30 @@
     /* phones: a round button and a sheet; full screen if chosen */
     "@media (max-width:560px){.pc-root[data-full=true] .pc-win{height:100dvh;border-radius:0;inset:0}.pc-root[data-layout] .pc-win{transform:translateY(24px)}.pc-root.pc-open[data-layout] .pc-win{transform:none}.pc-root[data-layout] .pc-win{left:0!important;right:0!important;top:auto;bottom:0;width:100vw}.pc-btn .pc-mas{width:38px;height:38px}.pc-root.pc-open .pc-btn{display:none}}",
     "@media (max-width:560px){.pc-btn .pc-l{display:none}.pc-btn{padding:0;width:54px;justify-content:center}.pc-win{position:fixed;inset:auto 0 0 0;width:100vw;height:min(88dvh,640px);border-radius:20px 20px 0 0}.pc-root[data-side] .pc-win{left:0;right:0}}",
+    /* "Match this website's theme": the window and button take the theme's fonts, corners, surface and button style */
+    "[data-look=theme] .pc-win,[data-look=theme].pc-hero{font-family:var(--pc-font);border-radius:var(--pc-r);border:var(--pc-wborder);box-shadow:var(--pc-wshadow);background:var(--pc-wglass);-webkit-backdrop-filter:var(--pc-blur);backdrop-filter:var(--pc-blur)}",
+    "[data-look=theme] .pc-head{border-radius:var(--pc-r-in) var(--pc-r-in) 0 0}[data-look=theme] .pc-win>:last-child{border-radius:0 0 var(--pc-r-in) var(--pc-r-in)}[data-look=theme] .pc-log{background:var(--pc-bg)}",
+    "[data-look=theme] .pc-head,[data-look=theme] .pc-send,[data-look=theme].pc-tab{background-color:var(--pc-acc);background-image:var(--pc-bimg)}[data-look=theme] .pc-head b,[data-look=theme] .pc-card b,[data-look=theme].pc-hero h2{font-family:var(--pc-hfont)}",
+    "[data-look=theme] .pc-btn{border-radius:var(--pc-br);background-color:var(--pc-acc);background-image:var(--pc-bimg);box-shadow:var(--pc-bshadow);border:var(--pc-bborder);font-family:var(--pc-bfont);font-weight:var(--pc-bweight);text-transform:var(--pc-bcase);letter-spacing:var(--pc-btrack)}",
+    "[data-look=theme] .pc-chip,[data-look=theme] .pc-go,[data-look=theme] .pc-in,[data-look=theme].pc-bar form{border-radius:var(--pc-br);font-family:var(--pc-font)}[data-look=theme] .pc-send{border-radius:min(var(--pc-br),50%)}[data-look=theme] .pc-card,[data-look=theme] .pc-m{border-radius:max(6px,calc(var(--pc-r) - 4px))}",
+    "[data-look=theme] .pc-nudge{border-radius:max(8px,var(--pc-r));font-family:var(--pc-font)}",
     "@media (prefers-reduced-motion:reduce){.pc-win,.pc-btn,.pc-nudge{transition:none}.pc-mas,.pc-mas *,.pc-typing i{animation:none!important}}@media print{.pc-root{display:none}}"
   ].join("\n");
   function lum(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return null; var n = parseInt(m[1], 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function rgbHex(s) { var m = /rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(s || ""); return m ? "#" + [m[1], m[2], m[3]].map(function (x) { return (+x).toString(16).padStart(2, "0"); }).join("") : (/^#[0-9a-f]{6}$/i.test(s || "") ? s : null); }
+  /** The website's theme, read from the page itself: fonts, the corners and surface of its cards, and its main button. */
+  function themeLook() {
+    var vis = function (e) { if (!e || e.closest("#pc-root,.pc-bar,.pc-hero,.pc-tab,.pc-roam")) return false; var r = e.getBoundingClientRect(); return r.width > 60 && r.height > 24; };
+    var pick = function (sels, min) { for (var i = 0; i < sels.length; i++) { var L = document.querySelectorAll(sels[i]); for (var j = 0; j < L.length && j < 30; j++) { var r = L[j].getBoundingClientRect(); if (vis(L[j]) && r.width >= (min || 0)) return L[j]; } } return null; };
+    var bt = pick([".btn.pri", ".btn-primary", ".btn.primary", ".btn--primary", "a.btn", "button.btn", ".btn", "a[class*=btn]", "button[class*=btn]", ".cta a"]);
+    var cd = pick([".card", "[class*=-card]:not([class*=cards])", "[class*=card]:not([class*=cards])", "article", "form"], 140);
+    var h = document.querySelector("h1, h2"), body = getComputedStyle(document.body), out = { font: body.fontFamily, hfont: h ? getComputedStyle(h).fontFamily : body.fontFamily };
+    if (cd) { var c = getComputedStyle(cd); out.r = Math.max(0, Math.min(28, parseFloat(c.borderTopLeftRadius) || 0)); out.cardBg = c.backgroundColor; out.cardBorder = c.borderTopWidth !== "0px" && c.borderTopStyle !== "none" ? c.borderTopWidth + " " + c.borderTopStyle + " " + c.borderTopColor : ""; out.cardShadow = c.boxShadow !== "none" ? c.boxShadow : ""; out.blur = c.backdropFilter && c.backdropFilter !== "none" ? c.backdropFilter : (c.webkitBackdropFilter && c.webkitBackdropFilter !== "none" ? c.webkitBackdropFilter : ""); }
+    if (bt) { var b = getComputedStyle(bt); out.br = Math.max(0, Math.min(99, parseFloat(b.borderTopLeftRadius) || 0)); out.btnBg = b.backgroundColor; out.btnImg = b.backgroundImage !== "none" && /gradient/.test(b.backgroundImage) ? b.backgroundImage : ""; out.btnInk = b.color; out.btnShadow = b.boxShadow !== "none" ? b.boxShadow : ""; out.btnBorder = b.borderTopWidth !== "0px" && b.borderTopStyle !== "none" ? b.borderTopWidth + " " + b.borderTopStyle + " " + b.borderTopColor : ""; out.btnFont = b.fontFamily; out.btnWeight = b.fontWeight; out.btnCase = b.textTransform; out.btnTrack = b.letterSpacing; }
+    return out;
+  }
+  function rgba(c) { var m = String(c || "").match(/rgba?\(([^)]+)\)/); if (!m) return null; var p = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
+  function mixOver(top, under) { var t = rgba(top), u = rgba(under) || { r: 255, g: 255, b: 255, a: 1 }; if (!t) return null; var a = t.a; var h = function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }; return "#" + h(t.r * a + u.r * (1 - a)) + h(t.g * a + u.g * (1 - a)) + h(t.b * a + u.b * (1 - a)); }
   function paint() {
     // the site's own colours; text and borders always contrast with what is behind them
     var cs = getComputedStyle(document.body), acc = rgbHex(P.color) || rgbHex(cs.getPropertyValue("--accent").trim()) || rgbHex(cs.getPropertyValue("--c1").trim()) || "#3D5AFE";
@@ -527,13 +548,100 @@
     s.setProperty("--pc-ink", dark ? "#F3F4F8" : "#14161C"); s.setProperty("--pc-mute", dark ? "rgba(243,244,248,.68)" : "rgba(20,22,28,.62)");
     s.setProperty("--pc-soft", dark ? "rgba(255,255,255,.07)" : "rgba(17,19,24,.05)"); s.setProperty("--pc-line", dark ? "rgba(255,255,255,.14)" : "rgba(17,19,24,.12)");
     s.setProperty("--pc-link", Math.abs((lum(acc) || 0) - (lum(bg) || 1)) > 0.25 ? acc : (dark ? "#F3F4F8" : "#14161C"));
+    var themed = P.look === "theme"; root.setAttribute("data-look", themed ? "theme" : "own");
+    if (!themed) return;
+    var T = themeLook(), pageBg = getComputedStyle(document.body).backgroundColor, cb = rgba(T.cardBg);
+    // the window: the theme's card surface (a see-through card is laid over the page's colour, so text stays readable), corners, border, shadow, blur
+    var wbg = cb && cb.a > 0.02 ? mixOver(T.cardBg, rgba(pageBg) && rgba(pageBg).a > 0.5 ? pageBg : "rgb(255,255,255)") : null;
+    if (wbg) { bg = wbg; dark = (lum(bg) || 1) < 0.25; root.setAttribute("data-dark", dark ? "1" : "0"); s.setProperty("--pc-bg", bg);
+      s.setProperty("--pc-ink", dark ? "#F3F4F8" : "#14161C"); s.setProperty("--pc-mute", dark ? "rgba(243,244,248,.68)" : "rgba(20,22,28,.62)");
+      s.setProperty("--pc-soft", dark ? "rgba(255,255,255,.07)" : "rgba(17,19,24,.05)"); s.setProperty("--pc-line", dark ? "rgba(255,255,255,.14)" : "rgba(17,19,24,.12)");
+      s.setProperty("--pc-link", Math.abs((lum(acc) || 0) - (lum(bg) || 1)) > 0.25 ? acc : (dark ? "#F3F4F8" : "#14161C")); }
+    s.setProperty("--pc-wglass", cb && cb.a < 0.95 && T.blur ? T.cardBg : bg);
+    s.setProperty("--pc-r", (T.r != null ? T.r : 20) + "px"); s.setProperty("--pc-r-in", Math.max(0, (T.r != null ? T.r : 20) - 1) + "px");
+    s.setProperty("--pc-br", (T.br != null ? T.br : 99) + "px");
+    s.setProperty("--pc-wborder", T.cardBorder || "1px solid " + (dark ? "rgba(255,255,255,.14)" : "rgba(17,19,24,.12)"));
+    s.setProperty("--pc-wshadow", T.cardShadow ? T.cardShadow + ", 0 30px 70px -24px rgba(0,0,0,.4)" : "0 30px 70px -24px rgba(0,0,0,.5)");
+    s.setProperty("--pc-blur", T.blur || "none");
+    s.setProperty("--pc-font", T.font || "system-ui,sans-serif"); s.setProperty("--pc-hfont", T.hfont || T.font || "system-ui,sans-serif");
+    // the button and other filled controls: the theme's main button, if its text stands out from it
+    var bb = rgba(T.btnBg), bbHex = bb && bb.a > 0.5 ? rgbHex(T.btnBg) : null, bi = rgbHex(T.btnInk);
+    if ((bbHex || T.btnImg) && bi && (!bbHex || Math.abs((lum(bbHex) || 0) - (lum(bi) || 0)) > 0.3) && !P.color) {
+      s.setProperty("--pc-acc", bbHex || acc); s.setProperty("--pc-on", bi); s.setProperty("--pc-bimg", T.btnImg || "none");
+      var a2 = bbHex || acc; s.setProperty("--pc-link", Math.abs((lum(a2) || 0) - (lum(bg) || 1)) > 0.25 ? a2 : (dark ? "#F3F4F8" : "#14161C"));
+    } else s.setProperty("--pc-bimg", "none");
+    s.setProperty("--pc-bshadow", T.btnShadow || "0 12px 30px -12px rgba(0,0,0,.45)"); s.setProperty("--pc-bborder", T.btnBorder || "0 solid transparent");
+    s.setProperty("--pc-bfont", T.btnFont || T.font || "system-ui,sans-serif"); s.setProperty("--pc-bweight", T.btnWeight || "700"); s.setProperty("--pc-bcase", T.btnCase || "none"); s.setProperty("--pc-btrack", T.btnTrack && T.btnTrack !== "normal" ? T.btnTrack : "0");
+    // the pieces outside the window carry the same look
+    document.querySelectorAll(".pc-bar,.pc-hero,.pc-tab,.pc-roam").forEach(function (x) { x.setAttribute("data-look", "theme"); copyVars(x); });
   }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function say(t) { return { say: t }; }
   /** The item(s) the last answer was about, for a follow-up ("what's its price?", "is it veg?"). */
   var LAST = [];
   function btn(label, place) { return place ? { btn: label, place: place } : null; }
+  /* ---------------- the conversation survives reloads and page changes in the same browser ----------------
+     Kept in this browser only (localStorage, per site), for 30 days after the last message, the latest 80 entries.
+     E-mail addresses and phone numbers are blanked before saving. Not kept in the Studio preview. */
+  var HKEY = "pc:chat:" + location.host, HMAX = 80, HDAYS = 30, RESTORING = false;
+  /** What the visitor typed is blanked where it looks like an e-mail or phone number; the site's own public details in answers stay. */
+  var TYPED = [], EM = /[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/gi, PH = /\+?\d[\d\s().-]{7,}\d/g;
+  function blank(t) { t = String(t || ""); (t.match(EM) || []).concat(t.match(PH) || []).forEach(function (x) { if (TYPED.indexOf(x) < 0) TYPED.push(x); }); return t.replace(EM, "•••").replace(PH, "•••"); }
+  function hide(t) { t = String(t || ""); TYPED.forEach(function (x) { t = t.split(x).join("•••"); }); return t; }
+  function hRead() { try { var v = JSON.parse(localStorage.getItem(HKEY) || "null"); if (!v || v.v !== 1 || !Array.isArray(v.items) || Date.now() - (+v.at || 0) > HDAYS * 864e5) return []; return v.items; } catch (e) { return []; } }
+  function hSave(add) {
+    if (PREVIEW || RESTORING || !add.length) return;
+    try { var items = hRead().concat(add).slice(-HMAX); localStorage.setItem(HKEY, JSON.stringify({ v: 1, at: Date.now(), items: items })); } catch (e) { /* storage full or off */ }
+  }
+  /** A place the chat can take you to, written so it still works after a reload or on another page. */
+  function placeOut(pl) {
+    if (!pl) return null; if (pl.href) return { href: String(pl.href) };
+    if (pl.el && pl.el.id) return { id: pl.el.id, page: location.pathname };
+    return null;
+  }
+  function placeIn(pl) {
+    if (!pl) return null; if (pl.href) return { href: pl.href };
+    if (pl.id) { var e = document.getElementById(pl.id); return e && pl.page === location.pathname ? { el: e } : { href: pl.page + "#" + encodeURIComponent(pl.id) }; }
+    return null;
+  }
+  function hOut(items) {
+    return (items || []).filter(Boolean).map(function (it) {
+      var o = {};
+      if (it.say) o.say = hide(it.say);
+      if (it.card) { var cd = it.card; o.card = { title: hide(cd.title), sub: cd.sub ? hide(cd.sub) : "", lines: (cd.lines || []).map(hide), text: cd.text ? hide(cd.text) : "", acts: (cd.acts || []).map(function (x) { return { label: x.label, href: x.href }; }), go: cd.go || "", place: placeOut(cd.place) }; }
+      if (it.btn) { var bp = placeOut(it.place); if (bp) { o.btn = it.btn; o.place = bp; } }
+      if (it.chips) o.chips = it.chips.map(function (ch) { return [ch[0]]; });
+      return o;
+    }).filter(function (o) { return o.say || o.card || o.btn || o.chips; });
+  }
+  /** Puts back what was said. A suggestion button from earlier asks its question again (or runs the guided step of the same name). */
+  function hRestore() {
+    var items = PREVIEW ? [] : hRead(); if (!items.length) return false;
+    var named = {}; flows().concat(talkChip()).forEach(function (ch) { if (ch && ch[1]) named[ch[0]] = ch[1]; });
+    RESTORING = true;
+    try {
+      items.forEach(function (o) {
+        if (o.me) { me(o.me); return; }
+        var it = {};
+        if (o.say) it.say = o.say;
+        if (o.card) { it.card = { title: o.card.title, sub: o.card.sub, lines: o.card.lines, text: o.card.text, acts: (o.card.acts || []).filter(function (x) { return x && /^(https?:|mailto:|tel:|[^:]*$)/i.test(x.href || ""); }), go: o.card.go, place: placeIn(o.card.place) }; }
+        if (o.btn) { it.btn = o.btn; it.place = placeIn(o.place); }
+        if (o.chips) it.chips = o.chips.map(function (ch) { return [ch[0], named[ch[0]]]; });
+        put([it]);
+      });
+    } finally { RESTORING = false; }
+    var sep = el("div", "pc-was", "Earlier in this browser"); log.insertBefore(sep, log.firstChild);
+    log.scrollTop = log.scrollHeight;
+    return true;
+  }
+  function newChat() {
+    try { localStorage.removeItem(HKEY); } catch (e) {}
+    LAST = []; PENDING = []; BUY = null; log.innerHTML = ""; LIVE.seen = {}; LIVE.last = 0;
+    if (LIVE.on) { LIVE.on = false; input.placeholder = "Ask anything about this website…"; input.setAttribute("aria-label", "Your question"); root.querySelector(".pc-head small").textContent = root.getAttribute("data-sub") || ""; }
+    open(true);
+  }
   function put(items) {
+    hSave(hOut(items));
     var shownDocs = (items || []).filter(function (it) { return it && it.card && it.card.doc; }).map(function (it) { return it.card.doc; }).filter(function (d) { return d.kind && d.facts; });
     if (shownDocs.length) LAST = shownDocs;
     (items || []).forEach(function (it) {
@@ -552,7 +660,7 @@
     });
     log.scrollTop = log.scrollHeight;
   }
-  function me(t) { log.appendChild(el("div", "pc-m pc-me", esc(t))); }
+  function me(t) { log.appendChild(el("div", "pc-m pc-me", esc(t))); hSave([{ me: blank(t) }]); }
   function list(secId, lead) {
     var ds = IX.docs.filter(function (d) { return d.sec === secId && d.kind && !thin(d); }).slice(0, 6); if (!ds.length) return null;
     return [say(lead)].concat(ds.map(function (d) { return cardOf(d, d.title); }));
@@ -1262,7 +1370,7 @@
     }
     return true;
   }
-  function copyVars(x) { ["--pc-acc", "--pc-on", "--pc-bg", "--pc-ink", "--pc-mute", "--pc-soft", "--pc-line", "--pc-link"].forEach(function (v) { x.style.setProperty(v, root.style.getPropertyValue(v)); }); }
+  function copyVars(x) { if (root.getAttribute("data-look") === "theme") x.setAttribute("data-look", "theme"); ["--pc-acc", "--pc-on", "--pc-bg", "--pc-ink", "--pc-mute", "--pc-soft", "--pc-line", "--pc-link", "--pc-r", "--pc-r-in", "--pc-br", "--pc-wborder", "--pc-wshadow", "--pc-blur", "--pc-wglass", "--pc-font", "--pc-hfont", "--pc-bimg", "--pc-bshadow", "--pc-bborder", "--pc-bfont", "--pc-bweight", "--pc-bcase", "--pc-btrack"].forEach(function (v) { x.style.setProperty(v, root.style.getPropertyValue(v)); }); }
   function dock(on) {
     var h = document.documentElement; h.classList.remove("pc-docked-right", "pc-docked-left");
     if (on && layoutOf() === "dock" && innerWidth >= 1100) h.classList.add("pc-docked-" + (P.side === "left" ? "left" : "right"));
@@ -1282,6 +1390,7 @@
     opened = on; root.classList.toggle("pc-open", on); dock(on);
     if (RO) { if (on && RO.el.style.display !== "none" && !RO.fly) { clearTimeout(RO.tt); clearTimeout(RO.nt); RO.el.style.display = "none"; root.classList.remove("pc-away"); } else if (!on && wasOpen && !RO.peekOnly) setTimeout(function () { if (RO && !opened) roamOut(); }, 500); }
     if (layoutOf() === "dock") { try { sessionStorage.setItem("pc:dock", on ? "1" : "0"); } catch (e) {} }
+    else if (!PREVIEW) { try { sessionStorage.setItem("pc:open", on ? "1" : "0"); } catch (e) {} }
     var tb = document.getElementById("pc-tab"); if (tb) tb.setAttribute("aria-expanded", String(on));
     if (on && mascotOn() && !fromAsk) mood("wave", 1300);
     var b = root.querySelector(".pc-btn"); b.setAttribute("aria-expanded", String(on));
@@ -1325,12 +1434,13 @@
     paint();
     var hm = mascotOn() && (A.head !== "logo" || !siteLogo()), lg = siteLogo(), headIcon = hm ? mascot("pc-hm", false) + (lg ? '<span class="pc-hlogo" aria-hidden="true"><img src="' + esc(lg) + '" alt=""></span>' : "") : dotHtml(); root.setAttribute("data-sub", site ? "Answers from " + site : "Answers from this website");
     var win = el("div", "pc-win"); win.setAttribute("role", "dialog"); win.setAttribute("aria-label", name); win.id = "pc-win";
-    win.innerHTML = '<div class="pc-head' + (hm ? " has-hm" : "") + '">' + headIcon + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
+    win.innerHTML = '<div class="pc-head' + (hm ? " has-hm" : "") + '">' + headIcon + '<span><b>' + esc(name) + '</b><small>' + esc(site ? "Answers from " + site : "Answers from this website") + '</small></span><button type="button" class="pc-x pc-re" aria-label="Start a new chat" title="Start a new chat"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2.5v3h3"/></svg></button><button type="button" class="pc-x" aria-label="Close">×</button></div><div class="pc-log" role="log" aria-live="polite"></div><form class="pc-form"><input class="pc-in" maxlength="1000" autocomplete="off" aria-label="Your question" placeholder="Ask anything about this website…"><button class="pc-send" aria-label="Send">↑</button></form>' + (hideParts.indexOf("x-picachat-brand") >= 0 || A.brand === false ? "" : '<div class="pc-by">Powered by Picachat</div>');
     var b = el("button", "pc-btn", '' + (mascotOn() ? mascot("pc-peek", true) + '<span class="pc-alt">' + dotHtml() + "</span>" : dotHtml()) + '<span class="pc-l">'  + esc(A.label || "Ask " + name) + "</span>");
     b.type = "button"; b.setAttribute("aria-controls", "pc-win"); b.setAttribute("aria-expanded", "false");
     root.appendChild(win); root.appendChild(b); document.body.appendChild(root);
     log = win.querySelector(".pc-log"); input = win.querySelector(".pc-in");
-    b.onclick = function () { open(!opened); }; win.querySelector(".pc-x").onclick = function () { open(false); };
+    b.onclick = function () { open(!opened); }; win.querySelector(".pc-x:not(.pc-re)").onclick = function () { open(false); }; win.querySelector(".pc-re").onclick = newChat;
+    hRestore();
     win.querySelector(".pc-form").onsubmit = function (e) { e.preventDefault(); var t = input.value.trim().slice(0, LIVE.on ? 1000 : 200); if (!t) return; input.value = ""; if (LIVE.on) return sendLive(t); reply(t); ask = ask === "product" || ask === "veg" ? ask : ""; };
     input.addEventListener("input", function () { if (mascotOn()) { mood(input.value ? "listen" : "idle"); look(input.value ? -1.2 : 0, input.value ? 2 : 0); } });
     // the layout's own pieces; the hero assistant falls back to the corner when the page has no hero
@@ -1342,6 +1452,8 @@
       look(dx / d * 2.4, dy / d * 1.8);
     }, { passive: true });
     if (layoutOf() === "dock" && innerWidth >= 1100 && A.dockOpen !== false) { var was = null; try { was = sessionStorage.getItem("pc:dock"); } catch (e) {} if (was !== "0") open(true, true); }
+    // open on the last page → open here too (not on phones, where it covers the page)
+    else if (layoutOf() !== "dock" && !PREVIEW && !phoneish()) { var wo = null; try { wo = sessionStorage.getItem("pc:open"); } catch (e) {} if (wo === "1") open(true, true); }
     addEventListener("resize", function () { dock(opened); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && opened) open(false); });
     // never over what else sits in its corner (the "Powered by" badge, the site's chat button, a badge): just above the highest

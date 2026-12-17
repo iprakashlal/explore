@@ -752,7 +752,7 @@
   /** Call after every render. opts.root: the element holding the site; opts.brand: name for the loader. */
   /* "Powered by" badge. Its look comes from the Studio (window.SITE_BADGE, assets/badge.js); each site only
      says whether it shows (content.poweredBy.show === false hides it, set in the Studio). */
-  var BADGE = { text: "Powered by Picaffectz", url: "https://iprakashlal.github.io/studio/#/themes", size: "m", bg: "#0E1118", fg: "#FFFFFF", icon: "mark" };
+  var BADGE = { text: "Powered by Picaffectz", url: "https://studio.picaffectz.com/#/themes", size: "m", bg: "#0E1118", fg: "#FFFFFF", icon: "mark" };
   var BSIZE = { s: [10, 4, 9, 11], m: [11, 5, 11, 14], l: [13, 7, 14, 18] }; // font, pad-y, pad-x, icon
   function badge(b) {
     b = b || {};
