@@ -194,7 +194,7 @@
   var LEXICON = {
     "events catering": "party parties birthday anniversary wedding function get-together gathering bulk पार्टी शादी समारोह कैटरिंग फंक्शन",
     "price cost": "कीमत कीमतें दाम मूल्य कितना कितने कितनी रेट किंमत किती કિંમત કેટલા કેટલું ਕੀਮਤ ਕਿੰਨਾ ਕਿੰਨੇ দাম কত বিলে விலை எவ்வளவு ధర ఎంత ಬೆಲೆ ಎಷ್ಟು വില എത്ര قیمت کتنا کتنے کتنی سعر بكم كم kimat keemat kimmat daam kitna kitne kitni kiti ketla ketlu kinna koto vilai evvalavu dhara entha bele eshtu vila ethra precio cuanto cuánto cuesta prix combien coûte coute preis kostet wieviel",
-    "hours open timing": "समय टाइम बजे खुला खुलता खुलते खुली बंद वेळ उघडे केव्हा સમય ખુલ્લું ਸਮਾਂ ਖੁੱਲ੍ਹਾ সময় খোলা நேரம் திறந்து సమయం తెరిచి ಸಮಯ ತೆರೆದ സമയം തുറന്ന وقت کھلا مفتوح samay khula khulta khulte khuli band vel neram samayam horario abierto abren horaires ouvert öffnungszeiten geöffnet",
+    "hours open timing": "समय टाइम बजे खुला खुलता खुलते खुली बंद वेळ उघडे केव्हा સમય ખુલ્લું ਸਮਾਂ ਖੁੱਲ੍ਹਾ সময় খোলা நேரம் திறந்து సమయం తెరిచి ಸಮಯ ತೆರೆದ സമയം തുറന്ന وقت کھلا مفتوح samay khula khulta khulte khuli khulega khulegi khule khulse khulshe baje vaage vage band vel ughadta ughde neram samayam horario abierto abren horaires ouvert öffnungszeiten geöffnet",
     "food menu": "मेनू खाना भोजन व्यंजन जेवण ભોજન જમવાનું ਖਾਣਾ খাবার উণবু உணவு சாப்பாடு భోజనం ಊಟ ഭക്ഷണം کھانا طعام قائمة khana bhojan jevan jaman khaana saapadu bhojanam oota menú comida nourriture speisekarte essen",
     "shipping delivery": "डिलीवरी पहुंचाना पहुँचाना शिपिंग भेजना डिलिव्हरी ડિલિવરી ਡਿਲੀਵਰੀ ডেলিভারি டெலிவரி డెలివరీ ಡೆಲಿವರಿ ഡെലിവറി ڈیلیوری ترسیل توصيل shipping envío envio entrega livraison lieferung versand",
     "refunds return": "वापसी रिफंड लौटाना वापस परतावा પરત ਵਾਪਸੀ ফেরত திருப்பி వాపసు ಹಿಂತಿರುಗಿ തിരികെ واپسی استرجاع wapsi wapas vapas devolución devolucion reembolso retour remboursement rückgabe erstattung",
@@ -239,6 +239,7 @@
     String(s || "").toLowerCase().replace(/[’']/g, "").replace(/non[\s-]veg/g, "nonveg").split(/[^\p{L}\p{M}\p{N}₹$€£]+/u).forEach(function (w) {
       if (!w || STOP[w] || w.length < 2 && !/\d/.test(w)) return;
       var lx = lexOf(w); if (lx) { lx.split(" ").forEach(function (x) { out.push(stem(x)); }); if (!/^[a-z0-9]+$/.test(w)) return; }
+      if (GRAM[w]) return;
       if (/^[₹$€£]\d/.test(w)) out.push("price");
       if (/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/.test(w)) out.push("date");
       out.push(stem(w)); if (SYN[w]) out.push(stem(SYN[w]));
@@ -287,6 +288,70 @@
     var i = parts.indexOf(best), out = best; if (out.length < 90 && parts[i + 1]) out += ". " + parts[i + 1];
     return out.length > 240 ? out.slice(0, 237).replace(/\s+\S*$/, "") + "…" : out;
   }
+
+  /* ---------------- replying in the visitor's language ----------------
+     The question's language is worked out from its script, or, for Indian languages typed in English letters
+     ("kitne ka hai", "kiti aahe", "ketla nu che"), from their everyday grammar words. Picachat's own sentences are then
+     written in that language (in the same letters the visitor used); the website's content stays as the site wrote it.
+     Built in: no translation service. */
+  var LANG = "en";
+  var ROMAN = {
+    hil: { s: /\b(kya|kyaa|hai|hain|kitna|kitne|kitni|kab|kahan|kaise|kaisa|kaun|kon|mujhe|muje|mjhe|chahiye|chaiye|chahie|milega|milegi|milta|milti|batao|bataiye|bataye|nahi|nahin|aap|apka|aapka|apki|dikhao|sakte|sakta|sakti|hoga|hogi|wala|wali|kuch|kidhar|yahan|waha|abhi)\b/g },
+    mrl: { s: /\b(aahe|ahe|ahet|aahet|kiti|kuthe|kadhi|pahije|milel|milte|sanga|sangal|tumhi|tumcha|tumchi|amhala|mala|kasa|kashi|nahi\s+ka|hota|hoil|kay\s+aahe)\b/g },
+    gul: { s: /\b(chhe|che|shu|su\s+che|ketla|ketlu|ketli|kyare|kya\s+che|joie|joiye|malse|male|tame|tamne|amne|mane|kem|kevi|kevu|nathi|hatu)\b/g },
+    pal: { s: /\b(kinna|kinne|kithe|kado|chahida|chahidi|tusi|tuhade|sanu|menu\s+dasso|dasso|haiga|hegi|milu|miluga)\b/g },
+    bnl: { s: /\b(koto|kothay|kobe|achhe|ache|apnar|amar\s+jonno|lagbe|pabo|paowa|jabe|keno|kemon|bolun|dekhan)\b/g },
+  };
+  function langOf(t) {
+    t = String(t || "");
+    if (/[\u0A80-\u0AFF]/.test(t)) return "gu";
+    if (/[\u0A00-\u0A7F]/.test(t)) return "pa";
+    if (/[\u0980-\u09FF]/.test(t)) return "bn";
+    if (/[\u0B80-\u0BFF]/.test(t)) return "ta";
+    if (/[\u0C00-\u0C7F]/.test(t)) return "te";
+    if (/[\u0C80-\u0CFF]/.test(t)) return "kn";
+    if (/[\u0D00-\u0D7F]/.test(t)) return "ml";
+    if (/[\u0600-\u06FF]/.test(t)) return /[ٹڈڑںےہکگپچژ]/.test(t) ? "ur" : "en";
+    if (/[\u0900-\u097F]/.test(t)) return /(आहे|आहेत|काय|किती|कुठे|कधी|पाहिजे|मिळेल|सांगा|तुम्ही|आम्हाला|मला|नाही का)/.test(t) ? "mr" : "hi";
+    var l = " " + t.toLowerCase().replace(/[’']/g, "") + " ", best = "", bn = 0;
+    Object.keys(ROMAN).forEach(function (k) { var m = l.match(ROMAN[k].s) || []; if (m.length > bn) { bn = m.length; best = k; } });
+    // one telling word is enough in a short question; a longer one needs two (English has a "hai" or a "che" now and then)
+    if (best && (bn >= 2 || l.trim().split(/\s+/).length <= 6)) return best;
+    if (/[¿¡ñ]|\b(qué|que|cuánto|cuanto|cuánta|dónde|donde|tienen|hay|precio|horario|abren|está|esta abierto|ustedes)\b/i.test(l) && /\b(qué|cuánto|cuanto|dónde|donde|tienen|hay|precio|horario|abren|ustedes)\b|[¿¡]/i.test(l)) return "es";
+    if (/\b(combien|où|quel|quelle|quels|est-ce|avez-vous|vous|prix|horaires|ouvert|ouverte)\b/i.test(l)) return "fr";
+    if (/\b(wie viel|wieviel|wo ist|wann|haben sie|preis|geöffnet|gibt es|kostet|öffnungszeiten)\b/i.test(l)) return "de";
+    return "en";
+  }
+  var TR = {
+    en: { costs: "{x} is {p}.", nf: "I couldn't find anything about “{x}” on this website.", nf0: "I couldn't find that on this website.", close: "The closest I have is this:", no: "It doesn't look like this is offered here. The team can tell you for sure.", team: "You can ask the team directly:", eg: "You could ask me, for example:", off: "I can only help with questions about this website: what it offers, prices, timings and how to get in touch.", match: "These match what you asked:", many: "Here are the closest matches:", which: "I found a few that match. Which one do you mean?", whichP: "Which one would you like the price of? Here are a few:", dym: "I'm not sure I understood “{x}”. Did you mean one of these?", fix: "Showing results for “{x}”.", yes: "Yes.", rel: "Related:", hrs: "Here are the opening hours:", openOn: "On {d}, we're open {h}.", shut: "We're closed on {d}.", reach: "Here's how to reach {x}:", ty: "You're welcome! Is there anything else I can help with?", sec: "I can only help with what this website offers: its content, products, prices, availability, delivery and how to get in touch. I can't share anything about its systems or security.", count: "There are {n}:", low: "The lowest price is {x}:", high: "The highest price is {x}:", under: "Here's what's listed under {x}:", status: "For your order's status, use the link in your order e-mail. If you need help, the team can check it for you.", more: "Tell me a little more, like the name of the dish, product or service, and I'll look again." },
+    hi: { costs: "{x} की कीमत {p} है।", nf: "इस वेबसाइट पर “{x}” के बारे में कुछ नहीं मिला।", nf0: "यह इस वेबसाइट पर नहीं मिला।", close: "सबसे करीब यह है:", no: "लगता है यह यहाँ उपलब्ध नहीं है। पक्का जानने के लिए टीम से पूछ सकते हैं।", team: "आप सीधे टीम से पूछ सकते हैं:", eg: "आप ऐसे पूछ सकते हैं:", off: "मैं सिर्फ़ इस वेबसाइट के बारे में मदद कर सकता हूँ: क्या मिलता है, दाम, समय और संपर्क।", match: "ये आपके सवाल से मेल खाते हैं:", many: "सबसे करीबी नतीजे:", which: "कुछ मिलते-जुलते मिले। आप कौन-सा पूछ रहे हैं?", whichP: "किसका दाम जानना है? कुछ ये हैं:", dym: "“{x}” समझ नहीं आया। क्या आपका मतलब इनमें से कोई है?", fix: "“{x}” के नतीजे:", yes: "हाँ।", rel: "इनसे जुड़े:", hrs: "खुलने का समय:", openOn: "{d} को हम {h} खुले रहते हैं।", shut: "{d} को हम बंद रहते हैं।", reach: "{x} से ऐसे संपर्क करें:", ty: "आपका स्वागत है! और कुछ मदद चाहिए?", sec: "मैं सिर्फ़ इस वेबसाइट की जानकारी दे सकता हूँ: सामान, दाम, उपलब्धता, डिलीवरी और संपर्क। इसके सिस्टम या सुरक्षा के बारे में कुछ नहीं बता सकता।", count: "कुल {n} हैं:", low: "सबसे कम दाम {x} है:", high: "सबसे ज़्यादा दाम {x} है:", under: "{x} में ये हैं:", status: "ऑर्डर की स्थिति के लिए अपने ऑर्डर ई-मेल का लिंक खोलें। ज़रूरत हो तो टीम देख लेगी।", more: "थोड़ा और बताइए, जैसे डिश, प्रोडक्ट या सेवा का नाम, मैं फिर से देखता हूँ।" },
+    hil: { costs: "{x} ki keemat {p} hai.", nf: "Is website par “{x}” ke baare mein kuch nahi mila.", nf0: "Yeh is website par nahi mila.", close: "Sabse kareeb yeh hai:", no: "Lagta hai yeh yahan available nahi hai. Pakka jaanne ke liye team se pooch sakte hain.", team: "Aap seedha team se pooch sakte hain:", eg: "Aap aise pooch sakte hain:", off: "Main sirf is website ke baare mein madad kar sakta hoon: kya milta hai, daam, timing aur contact.", match: "Yeh aapke sawaal se match karte hain:", many: "Sabse kareebi results:", which: "Kuch milte-julte mile. Aap kaunsa pooch rahe hain?", whichP: "Kiska daam jaanna hai? Kuch yeh hain:", dym: "“{x}” samajh nahi aaya. Kya aapka matlab inmein se koi hai?", fix: "“{x}” ke results:", yes: "Haan.", rel: "Inse jude:", hrs: "Khulne ka samay:", openOn: "{d} ko hum {h} khule rehte hain.", shut: "{d} ko hum band rehte hain.", reach: "{x} se aise contact karein:", ty: "Aapka swagat hai! Aur kuch madad chahiye?", sec: "Main sirf is website ki jaankari de sakta hoon: saamaan, daam, availability, delivery aur contact. Iske system ya security ke baare mein kuch nahi bata sakta.", count: "Kul {n} hain:", low: "Sabse kam daam {x} hai:", high: "Sabse zyada daam {x} hai:", under: "{x} mein yeh hain:", status: "Order ka status dekhne ke liye apne order e-mail ka link kholiye. Zaroorat ho toh team dekh legi.", more: "Thoda aur bataiye, jaise dish, product ya service ka naam, main phir se dekhta hoon." },
+    mr: { costs: "{x} ची किंमत {p} आहे.", nf: "या वेबसाइटवर “{x}” बद्दल काही सापडले नाही.", nf0: "हे या वेबसाइटवर सापडले नाही.", close: "सर्वात जवळचे हे आहे:", no: "हे इथे उपलब्ध नाही असे दिसते. खात्रीसाठी टीमला विचारा.", team: "तुम्ही थेट टीमला विचारू शकता:", eg: "तुम्ही असे विचारू शकता:", off: "मी फक्त या वेबसाइटबद्दल मदत करू शकतो: काय मिळते, किंमत, वेळ आणि संपर्क.", match: "हे तुमच्या प्रश्नाशी जुळतात:", many: "सर्वात जवळचे निकाल:", which: "काही जुळणारे सापडले. तुम्हाला कोणते हवे?", whichP: "कशाची किंमत हवी? काही हे आहेत:", dym: "“{x}” समजले नाही. तुम्हाला यापैकी काही म्हणायचे आहे का?", fix: "“{x}” चे निकाल:", yes: "हो.", rel: "संबंधित:", hrs: "उघडण्याच्या वेळा:", openOn: "{d} ला आम्ही {h} उघडे असतो.", shut: "{d} ला आम्ही बंद असतो.", reach: "{x} शी असा संपर्क करा:", ty: "स्वागत आहे! आणखी काही मदत हवी आहे का?", sec: "मी फक्त या वेबसाइटची माहिती देऊ शकतो: वस्तू, किंमत, उपलब्धता, डिलिव्हरी आणि संपर्क. तिच्या सिस्टम किंवा सुरक्षेबद्दल काही सांगू शकत नाही.", count: "एकूण {n} आहेत:", low: "सर्वात कमी किंमत {x} आहे:", high: "सर्वात जास्त किंमत {x} आहे:", under: "{x} मध्ये हे आहेत:", status: "ऑर्डरच्या स्थितीसाठी ऑर्डर ई-मेलमधील लिंक उघडा. गरज असल्यास टीम पाहील.", more: "थोडे अधिक सांगा, जसे डिश, उत्पादन किंवा सेवेचे नाव, मी पुन्हा पाहतो." },
+    mrl: { costs: "{x} chi kimmat {p} aahe.", nf: "Ya website var “{x}” baddal kahi sapadla nahi.", nf0: "He ya website var sapadla nahi.", close: "Sarvat javalcha he aahe:", no: "He ithe uplabdha nahi asa dista. Khatrisathi team la vichara.", team: "Tumhi thet team la vicharu shakta:", eg: "Tumhi asa vicharu shakta:", off: "Mi fakta ya website baddal madat karu shakto: kay milta, kimmat, vel aani samparka.", match: "He tumchya prashnashi julatat:", many: "Sarvat javalche nikal:", which: "Kahi julnare sapadle. Tumhala konta hava?", whichP: "Kashachi kimmat havi? Kahi he aahet:", dym: "“{x}” samajla nahi. Tumhala yapaiki kahi mhanayche aahe ka?", fix: "“{x}” che nikal:", yes: "Ho.", rel: "Sambandhit:", hrs: "Ughadnyachya vela:", openOn: "{d} la aamhi {h} ughde asto.", shut: "{d} la aamhi band asto.", reach: "{x} shi asa samparka kara:", ty: "Swagat aahe! Aankhi kahi madat havi aahe ka?", sec: "Mi fakta ya website chi mahiti deu shakto: vastu, kimmat, uplabdhata, delivery aani samparka. Tichya system kinva surakshebaddal kahi sangu shakat nahi.", count: "Ekun {n} aahet:", low: "Sarvat kami kimmat {x} aahe:", high: "Sarvat jasta kimmat {x} aahe:", under: "{x} madhe he aahet:", status: "Order chya sthitisathi order e-mail madhil link ughda. Garaj asel tar team baghel.", more: "Thoda adhik sanga, jasa dish, product kinva service cha naav, mi punha baghto." },
+    gu: { costs: "{x} ની કિંમત {p} છે.", nf: "આ વેબસાઇટ પર “{x}” વિશે કંઈ મળ્યું નહીં.", nf0: "આ વેબસાઇટ પર તે મળ્યું નહીં.", close: "સૌથી નજીકનું આ છે:", no: "લાગે છે કે આ અહીં ઉપલબ્ધ નથી. ખાતરી માટે ટીમને પૂછો.", team: "તમે સીધું ટીમને પૂછી શકો છો:", eg: "તમે આમ પૂછી શકો છો:", off: "હું ફક્ત આ વેબસાઇટ વિશે મદદ કરી શકું છું: શું મળે છે, કિંમત, સમય અને સંપર્ક.", match: "આ તમારા પ્રશ્ન સાથે મેળ ખાય છે:", many: "સૌથી નજીકના પરિણામો:", which: "થોડા મળતા આવતા મળ્યા. તમે કયું પૂછો છો?", whichP: "કોની કિંમત જાણવી છે? થોડા આ છે:", dym: "“{x}” સમજાયું નહીં. શું તમારો મતલબ આમાંથી કોઈ છે?", fix: "“{x}” ના પરિણામો:", yes: "હા.", rel: "સંબંધિત:", hrs: "ખુલવાનો સમય:", openOn: "{d} એ અમે {h} ખુલ્લા છીએ.", shut: "{d} એ અમે બંધ છીએ.", reach: "{x} નો આ રીતે સંપર્ક કરો:", ty: "તમારું સ્વાગત છે! બીજી કોઈ મદદ જોઈએ?", sec: "હું ફક્ત આ વેબસાઇટની માહિતી આપી શકું છું: વસ્તુઓ, કિંમત, ઉપલબ્ધતા, ડિલિવરી અને સંપર્ક. તેની સિસ્ટમ કે સુરક્ષા વિશે કંઈ કહી શકું નહીં.", count: "કુલ {n} છે:", low: "સૌથી ઓછી કિંમત {x} છે:", high: "સૌથી વધુ કિંમત {x} છે:", under: "{x} માં આ છે:", status: "ઓર્ડરની સ્થિતિ માટે ઓર્ડર ઈ-મેલની લિંક ખોલો. જરૂર હોય તો ટીમ જોઈ લેશે.", more: "થોડું વધુ જણાવો, જેમ કે વાનગી, પ્રોડક્ટ કે સેવાનું નામ, હું ફરી જોઉં છું." },
+    gul: { costs: "{x} ni kimmat {p} che.", nf: "Aa website par “{x}” vishe kai malyu nahi.", nf0: "Aa website par te malyu nahi.", close: "Sauthi najiknu aa che:", no: "Laage che ke aa ahiya available nathi. Khatri maate team ne pucho.", team: "Tame sidhu team ne puchi shako cho:", eg: "Tame aam puchi shako cho:", off: "Hu fakt aa website vishe madad kari shaku chu: shu male che, kimmat, samay ane sampark.", match: "Aa tamara prashna sathe mel khaay che:", many: "Sauthi najikna parinamo:", which: "Thoda malta aavta malya. Tame kayu pucho cho?", whichP: "Koni kimmat janvi che? Thoda aa che:", dym: "“{x}” samjayu nahi. Shu tamaro matlab aamathi koi che?", fix: "“{x}” na parinamo:", yes: "Ha.", rel: "Sambandhit:", hrs: "Khulvano samay:", openOn: "{d} e ame {h} khulla chhiye.", shut: "{d} e ame bandh chhiye.", reach: "{x} no aa rite sampark karo:", ty: "Tamaru swagat che! Biji koi madad joie?", sec: "Hu fakt aa website ni mahiti aapi shaku chu: vastuo, kimmat, uplabdhata, delivery ane sampark. Teni system ke suraksha vishe kai kahi shaku nahi.", count: "Kul {n} che:", low: "Sauthi ochhi kimmat {x} che:", high: "Sauthi vadhu kimmat {x} che:", under: "{x} ma aa che:", status: "Order ni sthiti maate order e-mail ni link kholo. Jarur hoy to team joi leshe.", more: "Thodu vadhu janavo, jem ke vangi, product ke seva nu naam, hu fari jou chu." },
+    pa: { costs: "{x} ਦੀ ਕੀਮਤ {p} ਹੈ।", nf: "ਇਸ ਵੈੱਬਸਾਈਟ ਉੱਤੇ “{x}” ਬਾਰੇ ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ।", nf0: "ਇਹ ਇਸ ਵੈੱਬਸਾਈਟ ਉੱਤੇ ਨਹੀਂ ਮਿਲਿਆ।", close: "ਸਭ ਤੋਂ ਨੇੜੇ ਇਹ ਹੈ:", no: "ਲੱਗਦਾ ਹੈ ਇਹ ਇੱਥੇ ਉਪਲਬਧ ਨਹੀਂ। ਪੱਕਾ ਜਾਣਨ ਲਈ ਟੀਮ ਨੂੰ ਪੁੱਛੋ।", team: "ਤੁਸੀਂ ਸਿੱਧਾ ਟੀਮ ਨੂੰ ਪੁੱਛ ਸਕਦੇ ਹੋ:", eg: "ਤੁਸੀਂ ਇੰਝ ਪੁੱਛ ਸਕਦੇ ਹੋ:", off: "ਮੈਂ ਸਿਰਫ਼ ਇਸ ਵੈੱਬਸਾਈਟ ਬਾਰੇ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ: ਕੀ ਮਿਲਦਾ ਹੈ, ਕੀਮਤ, ਸਮਾਂ ਅਤੇ ਸੰਪਰਕ।", match: "ਇਹ ਤੁਹਾਡੇ ਸਵਾਲ ਨਾਲ ਮੇਲ ਖਾਂਦੇ ਹਨ:", many: "ਸਭ ਤੋਂ ਨੇੜਲੇ ਨਤੀਜੇ:", which: "ਕੁਝ ਮਿਲਦੇ-ਜੁਲਦੇ ਮਿਲੇ। ਤੁਸੀਂ ਕਿਹੜਾ ਪੁੱਛ ਰਹੇ ਹੋ?", whichP: "ਕਿਸ ਦੀ ਕੀਮਤ ਜਾਣਨੀ ਹੈ? ਕੁਝ ਇਹ ਹਨ:", dym: "“{x}” ਸਮਝ ਨਹੀਂ ਆਇਆ। ਕੀ ਤੁਹਾਡਾ ਮਤਲਬ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਹੈ?", fix: "“{x}” ਦੇ ਨਤੀਜੇ:", yes: "ਹਾਂ।", rel: "ਸੰਬੰਧਿਤ:", hrs: "ਖੁੱਲ੍ਹਣ ਦਾ ਸਮਾਂ:", openOn: "{d} ਨੂੰ ਅਸੀਂ {h} ਖੁੱਲ੍ਹੇ ਹਾਂ।", shut: "{d} ਨੂੰ ਅਸੀਂ ਬੰਦ ਹਾਂ।", reach: "{x} ਨਾਲ ਇੰਝ ਸੰਪਰਕ ਕਰੋ:", ty: "ਜੀ ਆਇਆਂ ਨੂੰ! ਹੋਰ ਕੋਈ ਮਦਦ ਚਾਹੀਦੀ ਹੈ?", sec: "ਮੈਂ ਸਿਰਫ਼ ਇਸ ਵੈੱਬਸਾਈਟ ਦੀ ਜਾਣਕਾਰੀ ਦੇ ਸਕਦਾ ਹਾਂ। ਇਸਦੇ ਸਿਸਟਮ ਜਾਂ ਸੁਰੱਖਿਆ ਬਾਰੇ ਕੁਝ ਨਹੀਂ ਦੱਸ ਸਕਦਾ।", count: "ਕੁੱਲ {n} ਹਨ:", low: "ਸਭ ਤੋਂ ਘੱਟ ਕੀਮਤ {x} ਹੈ:", high: "ਸਭ ਤੋਂ ਵੱਧ ਕੀਮਤ {x} ਹੈ:", under: "{x} ਵਿੱਚ ਇਹ ਹਨ:", status: "ਆਰਡਰ ਦੀ ਸਥਿਤੀ ਲਈ ਆਰਡਰ ਈ-ਮੇਲ ਦਾ ਲਿੰਕ ਖੋਲ੍ਹੋ। ਲੋੜ ਹੋਵੇ ਤਾਂ ਟੀਮ ਦੇਖ ਲਵੇਗੀ।", more: "ਥੋੜ੍ਹਾ ਹੋਰ ਦੱਸੋ, ਜਿਵੇਂ ਡਿਸ਼, ਪ੍ਰੋਡਕਟ ਜਾਂ ਸੇਵਾ ਦਾ ਨਾਂ, ਮੈਂ ਫਿਰ ਦੇਖਦਾ ਹਾਂ।" },
+    pal: { costs: "{x} di keemat {p} hai.", nf: "Is website te “{x}” baare kujh nahi milya.", nf0: "Eh is website te nahi milya.", close: "Sab ton nede eh hai:", no: "Lagda hai eh ithe available nahi. Pakka jaanan layi team nu puchho.", team: "Tusi sidha team nu puchh sakde ho:", eg: "Tusi inj puchh sakde ho:", off: "Main sirf is website baare madad kar sakda haan: ki milda hai, keemat, samaan te sampark.", match: "Eh tuhade sawaal naal mel khande ne:", many: "Sab ton nedle nateeje:", which: "Kujh milde-julde mile. Tusi kehda puchh rahe ho?", whichP: "Kis di keemat jaanni hai? Kujh eh ne:", dym: "“{x}” samajh nahi aaya. Ki tuhada matlab inhan vichon koi hai?", fix: "“{x}” de nateeje:", yes: "Haan.", rel: "Sambandhit:", hrs: "Khullan da samaan:", openOn: "{d} nu asi {h} khulle haan.", shut: "{d} nu asi band haan.", reach: "{x} naal inj sampark karo:", ty: "Ji aayan nu! Hor koi madad chahidi hai?", sec: "Main sirf is website di jaankari de sakda haan. Isde system ya suraksha baare kujh nahi dass sakda.", count: "Kul {n} ne:", low: "Sab ton ghatt keemat {x} hai:", high: "Sab ton vadh keemat {x} hai:", under: "{x} vich eh ne:", status: "Order di sthiti layi order e-mail da link kholo. Lod hove ta team dekh legi.", more: "Thoda hor dasso, jiven dish, product ya service da naa, main phir dekhda haan." },
+    bn: { costs: "{x}-এর দাম {p}।", nf: "এই ওয়েবসাইটে “{x}” সম্পর্কে কিছু পাওয়া যায়নি।", nf0: "এটি এই ওয়েবসাইটে পাওয়া যায়নি।", close: "সবচেয়ে কাছের এটি:", no: "মনে হচ্ছে এটি এখানে পাওয়া যায় না। নিশ্চিত হতে টিমকে জিজ্ঞেস করুন।", team: "আপনি সরাসরি টিমকে জিজ্ঞেস করতে পারেন:", eg: "আপনি এভাবে জিজ্ঞেস করতে পারেন:", off: "আমি শুধু এই ওয়েবসাইট নিয়ে সাহায্য করতে পারি: কী পাওয়া যায়, দাম, সময় আর যোগাযোগ।", match: "এগুলো আপনার প্রশ্নের সাথে মেলে:", many: "সবচেয়ে কাছের ফলাফল:", which: "কয়েকটি মিলেছে। আপনি কোনটি জানতে চান?", whichP: "কোনটির দাম জানতে চান? কয়েকটি:", dym: "“{x}” বুঝতে পারিনি। আপনি কি এগুলোর কোনোটি বোঝাচ্ছেন?", fix: "“{x}” এর ফলাফল:", yes: "হ্যাঁ।", rel: "সম্পর্কিত:", hrs: "খোলার সময়:", openOn: "{d} আমরা {h} খোলা থাকি।", shut: "{d} আমরা বন্ধ থাকি।", reach: "{x}-এর সাথে এভাবে যোগাযোগ করুন:", ty: "আপনাকে স্বাগত! আর কোনো সাহায্য লাগবে?", sec: "আমি শুধু এই ওয়েবসাইটের তথ্য দিতে পারি। এর সিস্টেম বা নিরাপত্তা নিয়ে কিছু বলতে পারি না।", count: "মোট {n}টি:", low: "সবচেয়ে কম দাম {x}:", high: "সবচেয়ে বেশি দাম {x}:", under: "{x}-এ এগুলো আছে:", status: "অর্ডারের অবস্থা জানতে অর্ডার ই-মেলের লিঙ্ক খুলুন। দরকার হলে টিম দেখে নেবে।", more: "আরেকটু বলুন, যেমন খাবার, পণ্য বা সেবার নাম, আমি আবার দেখছি।" },
+    bnl: { costs: "{x} er dam {p}.", nf: "Ei website e “{x}” niye kichu paowa jayni.", nf0: "Eta ei website e paowa jayni.", close: "Sobcheye kacher eta:", no: "Mone hochhe eta ekhane paowa jay na. Nishchit hote team ke jigges korun.", team: "Apni sorasori team ke jigges korte paren:", eg: "Apni evabe jigges korte paren:", off: "Ami shudhu ei website niye sahajjo korte pari: ki paowa jay, dam, somoy ar jogajog.", match: "Egulo apnar proshner sathe mele:", many: "Sobcheye kacher folafol:", which: "Koyekta mileche. Apni konta jante chan?", whichP: "Kontar dam jante chan? Koyekta:", dym: "“{x}” bujhte parini. Apni ki egulor konota bojhachhen?", fix: "“{x}” er folafol:", yes: "Hya.", rel: "Somporkito:", hrs: "Kholar somoy:", openOn: "{d} amra {h} khola thaki.", shut: "{d} amra bondho thaki.", reach: "{x} er sathe evabe jogajog korun:", ty: "Apnake swagoto! Ar kono sahajjo lagbe?", sec: "Ami shudhu ei website er tothyo dite pari. Er system ba nirapotta niye kichu bolte pari na.", count: "Mot {n}ti:", low: "Sobcheye kom dam {x}:", high: "Sobcheye beshi dam {x}:", under: "{x} e egulo ache:", status: "Order er obostha jante order e-mail er link khulun. Dorkar hole team dekhe nebe.", more: "Arektu bolun, jemon khabar, product ba service er naam, ami abar dekhchhi." },
+    ta: { costs: "{x} விலை {p}.", nf: "இந்த இணையதளத்தில் “{x}” பற்றி எதுவும் கிடைக்கவில்லை.", nf0: "இது இந்த இணையதளத்தில் கிடைக்கவில்லை.", close: "மிக அருகில் உள்ளது இது:", no: "இது இங்கே கிடைக்காது போல் தெரிகிறது. உறுதியாக அறிய குழுவிடம் கேளுங்கள்.", team: "நீங்கள் நேரடியாக குழுவிடம் கேட்கலாம்:", eg: "நீங்கள் இப்படிக் கேட்கலாம்:", off: "இந்த இணையதளம் பற்றிய கேள்விகளுக்கு மட்டுமே உதவ முடியும்: என்ன கிடைக்கும், விலை, நேரம், தொடர்பு.", match: "இவை உங்கள் கேள்விக்குப் பொருந்துகின்றன:", many: "மிக நெருக்கமான முடிவுகள்:", which: "சில பொருந்துகின்றன. நீங்கள் எதைக் கேட்கிறீர்கள்?", whichP: "எதன் விலை வேண்டும்? சில இதோ:", dym: "“{x}” புரியவில்லை. இவற்றில் ஏதாவது சொல்கிறீர்களா?", fix: "“{x}” முடிவுகள்:", yes: "ஆம்.", rel: "தொடர்புடையவை:", hrs: "திறந்திருக்கும் நேரம்:", openOn: "{d} அன்று நாங்கள் {h} திறந்திருப்போம்.", shut: "{d} அன்று விடுமுறை.", reach: "{x} ஐ இப்படித் தொடர்பு கொள்ளுங்கள்:", ty: "நன்றி! வேறு ஏதாவது உதவி வேண்டுமா?", sec: "இந்த இணையதளத் தகவல்களை மட்டுமே தர முடியும். அதன் அமைப்பு அல்லது பாதுகாப்பு பற்றி எதுவும் சொல்ல முடியாது.", count: "மொத்தம் {n}:", low: "குறைந்த விலை {x}:", high: "அதிக விலை {x}:", under: "{x} இல் உள்ளவை:", status: "ஆர்டர் நிலைக்கு உங்கள் ஆர்டர் மின்னஞ்சலில் உள்ள இணைப்பைத் திறக்கவும். தேவைப்பட்டால் குழு பார்க்கும்.", more: "இன்னும் கொஞ்சம் சொல்லுங்கள், உணவு, பொருள் அல்லது சேவையின் பெயர் போல; மீண்டும் தேடுகிறேன்." },
+    te: { costs: "{x} ధర {p}.", nf: "ఈ వెబ్‌సైట్‌లో “{x}” గురించి ఏమీ దొరకలేదు.", nf0: "ఇది ఈ వెబ్‌సైట్‌లో దొరకలేదు.", close: "దగ్గరగా ఉన్నది ఇది:", no: "ఇది ఇక్కడ అందుబాటులో లేనట్టుంది. ఖచ్చితంగా తెలుసుకోవడానికి టీమ్‌ని అడగండి.", team: "మీరు నేరుగా టీమ్‌ని అడగవచ్చు:", eg: "మీరు ఇలా అడగవచ్చు:", off: "నేను ఈ వెబ్‌సైట్ గురించి మాత్రమే సహాయం చేయగలను: ఏమి దొరుకుతుంది, ధర, సమయం, సంప్రదింపు.", match: "ఇవి మీ ప్రశ్నకు సరిపోతాయి:", many: "దగ్గరి ఫలితాలు:", which: "కొన్ని సరిపోయాయి. మీరు ఏది అడుగుతున్నారు?", whichP: "దేని ధర కావాలి? కొన్ని ఇవి:", dym: "“{x}” అర్థం కాలేదు. వీటిలో ఏదైనా అంటున్నారా?", fix: "“{x}” ఫలితాలు:", yes: "అవును.", rel: "సంబంధితవి:", hrs: "తెరిచే సమయాలు:", openOn: "{d} రోజు మేము {h} తెరిచి ఉంటాము.", shut: "{d} రోజు మూసి ఉంటాము.", reach: "{x}ని ఇలా సంప్రదించండి:", ty: "స్వాగతం! ఇంకేమైనా సహాయం కావాలా?", sec: "నేను ఈ వెబ్‌సైట్ సమాచారం మాత్రమే ఇవ్వగలను. దాని సిస్టమ్ లేదా భద్రత గురించి ఏమీ చెప్పలేను.", count: "మొత్తం {n}:", low: "అతి తక్కువ ధర {x}:", high: "అత్యధిక ధర {x}:", under: "{x}లో ఇవి ఉన్నాయి:", status: "ఆర్డర్ స్థితి కోసం మీ ఆర్డర్ ఇ-మెయిల్‌లోని లింక్ తెరవండి. అవసరమైతే టీమ్ చూస్తుంది.", more: "ఇంకొంచెం చెప్పండి, వంటకం, ఉత్పత్తి లేదా సేవ పేరు లాగా; మళ్లీ వెతుకుతాను." },
+    kn: { costs: "{x} ಬೆಲೆ {p}.", nf: "ಈ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ “{x}” ಬಗ್ಗೆ ಏನೂ ಸಿಗಲಿಲ್ಲ.", nf0: "ಇದು ಈ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸಿಗಲಿಲ್ಲ.", close: "ಹತ್ತಿರದಲ್ಲಿರುವುದು ಇದು:", no: "ಇದು ಇಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ ಎನಿಸುತ್ತದೆ. ಖಚಿತವಾಗಿ ತಿಳಿಯಲು ತಂಡವನ್ನು ಕೇಳಿ.", team: "ನೀವು ನೇರವಾಗಿ ತಂಡವನ್ನು ಕೇಳಬಹುದು:", eg: "ನೀವು ಹೀಗೆ ಕೇಳಬಹುದು:", off: "ನಾನು ಈ ವೆಬ್‌ಸೈಟ್ ಬಗ್ಗೆ ಮಾತ್ರ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ: ಏನು ಸಿಗುತ್ತದೆ, ಬೆಲೆ, ಸಮಯ ಮತ್ತು ಸಂಪರ್ಕ.", match: "ಇವು ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಹೊಂದುತ್ತವೆ:", many: "ಹತ್ತಿರದ ಫಲಿತಾಂಶಗಳು:", which: "ಕೆಲವು ಹೊಂದಿವೆ. ನೀವು ಯಾವುದನ್ನು ಕೇಳುತ್ತಿದ್ದೀರಿ?", whichP: "ಯಾವುದರ ಬೆಲೆ ಬೇಕು? ಕೆಲವು ಇಲ್ಲಿವೆ:", dym: "“{x}” ಅರ್ಥವಾಗಲಿಲ್ಲ. ಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ ಹೇಳುತ್ತಿದ್ದೀರಾ?", fix: "“{x}” ಫಲಿತಾಂಶಗಳು:", yes: "ಹೌದು.", rel: "ಸಂಬಂಧಿತ:", hrs: "ತೆರೆಯುವ ಸಮಯ:", openOn: "{d} ರಂದು ನಾವು {h} ತೆರೆದಿರುತ್ತೇವೆ.", shut: "{d} ರಂದು ಮುಚ್ಚಿರುತ್ತೇವೆ.", reach: "{x} ಅನ್ನು ಹೀಗೆ ಸಂಪರ್ಕಿಸಿ:", ty: "ಸ್ವಾಗತ! ಇನ್ನೇನಾದರೂ ಸಹಾಯ ಬೇಕೇ?", sec: "ನಾನು ಈ ವೆಬ್‌ಸೈಟ್‌ನ ಮಾಹಿತಿ ಮಾತ್ರ ನೀಡಬಲ್ಲೆ. ಅದರ ವ್ಯವಸ್ಥೆ ಅಥವಾ ಭದ್ರತೆಯ ಬಗ್ಗೆ ಏನೂ ಹೇಳಲಾರೆ.", count: "ಒಟ್ಟು {n}:", low: "ಕಡಿಮೆ ಬೆಲೆ {x}:", high: "ಹೆಚ್ಚಿನ ಬೆಲೆ {x}:", under: "{x} ನಲ್ಲಿ ಇವು ಇವೆ:", status: "ಆರ್ಡರ್ ಸ್ಥಿತಿಗೆ ನಿಮ್ಮ ಆರ್ಡರ್ ಇ-ಮೇಲ್‌ನ ಲಿಂಕ್ ತೆರೆಯಿರಿ. ಬೇಕಿದ್ದರೆ ತಂಡ ನೋಡುತ್ತದೆ.", more: "ಸ್ವಲ್ಪ ಹೆಚ್ಚು ಹೇಳಿ, ಖಾದ್ಯ, ಉತ್ಪನ್ನ ಅಥವಾ ಸೇವೆಯ ಹೆಸರಿನಂತೆ; ಮತ್ತೆ ಹುಡುಕುತ್ತೇನೆ." },
+    ml: { costs: "{x} വില {p}.", nf: "ഈ വെബ്സൈറ്റിൽ “{x}” നെക്കുറിച്ച് ഒന്നും കണ്ടെത്തിയില്ല.", nf0: "ഇത് ഈ വെബ്സൈറ്റിൽ കണ്ടെത്തിയില്ല.", close: "ഏറ്റവും അടുത്തത് ഇതാണ്:", no: "ഇത് ഇവിടെ ലഭ്യമല്ലെന്ന് തോന്നുന്നു. ഉറപ്പിക്കാൻ ടീമിനോട് ചോദിക്കൂ.", team: "നിങ്ങൾക്ക് നേരിട്ട് ടീമിനോട് ചോദിക്കാം:", eg: "നിങ്ങൾക്ക് ഇങ്ങനെ ചോദിക്കാം:", off: "ഈ വെബ്സൈറ്റിനെക്കുറിച്ച് മാത്രമേ എനിക്ക് സഹായിക്കാനാകൂ: എന്ത് ലഭിക്കും, വില, സമയം, ബന്ധപ്പെടൽ.", match: "ഇവ നിങ്ങളുടെ ചോദ്യവുമായി യോജിക്കുന്നു:", many: "ഏറ്റവും അടുത്ത ഫലങ്ങൾ:", which: "ചിലത് യോജിക്കുന്നു. ഏതാണ് നിങ്ങൾ ചോദിക്കുന്നത്?", whichP: "ഏതിന്റെ വിലയാണ് വേണ്ടത്? ചിലത് ഇതാ:", dym: "“{x}” മനസ്സിലായില്ല. ഇവയിൽ ഏതെങ്കിലുമാണോ ഉദ്ദേശിച്ചത്?", fix: "“{x}” ഫലങ്ങൾ:", yes: "അതെ.", rel: "ബന്ധപ്പെട്ടവ:", hrs: "തുറക്കുന്ന സമയം:", openOn: "{d} ഞങ്ങൾ {h} തുറന്നിരിക്കും.", shut: "{d} അവധിയാണ്.", reach: "{x} നെ ഇങ്ങനെ ബന്ധപ്പെടാം:", ty: "സ്വാഗതം! മറ്റെന്തെങ്കിലും സഹായം വേണോ?", sec: "ഈ വെബ്സൈറ്റിലെ വിവരങ്ങൾ മാത്രമേ എനിക്ക് നൽകാനാകൂ. അതിന്റെ സിസ്റ്റത്തെക്കുറിച്ചോ സുരക്ഷയെക്കുറിച്ചോ പറയാനാവില്ല.", count: "ആകെ {n}:", low: "കുറഞ്ഞ വില {x}:", high: "കൂടിയ വില {x}:", under: "{x} ൽ ഉള്ളവ:", status: "ഓർഡർ നിലയ്ക്ക് നിങ്ങളുടെ ഓർഡർ ഇ-മെയിലിലെ ലിങ്ക് തുറക്കുക. ആവശ്യമെങ്കിൽ ടീം നോക്കും.", more: "കുറച്ചുകൂടി പറയൂ, വിഭവം, ഉൽപ്പന്നം അല്ലെങ്കിൽ സേവനത്തിന്റെ പേര് പോലെ; വീണ്ടും നോക്കാം." },
+    ur: { costs: "{x} کی قیمت {p} ہے۔", nf: "اس ویب سائٹ پر “{x}” کے بارے میں کچھ نہیں ملا۔", nf0: "یہ اس ویب سائٹ پر نہیں ملا۔", close: "سب سے قریب یہ ہے:", no: "لگتا ہے یہ یہاں دستیاب نہیں۔ یقینی جاننے کے لیے ٹیم سے پوچھیں۔", team: "آپ براہِ راست ٹیم سے پوچھ سکتے ہیں:", eg: "آپ ایسے پوچھ سکتے ہیں:", off: "میں صرف اس ویب سائٹ کے بارے میں مدد کر سکتا ہوں: کیا ملتا ہے، قیمت، وقت اور رابطہ۔", match: "یہ آپ کے سوال سے ملتے ہیں:", many: "سب سے قریبی نتائج:", which: "کچھ ملتے جلتے ملے۔ آپ کون سا پوچھ رہے ہیں؟", whichP: "کس کی قیمت جاننی ہے؟ کچھ یہ ہیں:", dym: "“{x}” سمجھ نہیں آیا۔ کیا آپ کا مطلب ان میں سے کوئی ہے؟", fix: "“{x}” کے نتائج:", yes: "جی ہاں۔", rel: "متعلقہ:", hrs: "کھلنے کے اوقات:", openOn: "{d} کو ہم {h} کھلے رہتے ہیں۔", shut: "{d} کو ہم بند رہتے ہیں۔", reach: "{x} سے ایسے رابطہ کریں:", ty: "خوش آمدید! اور کوئی مدد چاہیے؟", sec: "میں صرف اس ویب سائٹ کی معلومات دے سکتا ہوں۔ اس کے سسٹم یا سیکیورٹی کے بارے میں کچھ نہیں بتا سکتا۔", count: "کل {n} ہیں:", low: "سب سے کم قیمت {x} ہے:", high: "سب سے زیادہ قیمت {x} ہے:", under: "{x} میں یہ ہیں:", status: "آرڈر کی صورتحال کے لیے اپنی آرڈر ای میل کا لنک کھولیں۔ ضرورت ہو تو ٹیم دیکھ لے گی۔", more: "تھوڑا اور بتائیں، جیسے ڈش، پروڈکٹ یا سروس کا نام، میں پھر دیکھتا ہوں۔" },
+    es: { costs: "{x} cuesta {p}.", nf: "No encontré nada sobre “{x}” en este sitio web.", nf0: "No lo encontré en este sitio web.", close: "Lo más parecido es esto:", no: "Parece que esto no se ofrece aquí. El equipo te lo puede confirmar.", team: "Puedes preguntar directamente al equipo:", eg: "Puedes preguntarme, por ejemplo:", off: "Solo puedo ayudar con preguntas sobre este sitio: lo que ofrece, precios, horarios y contacto.", match: "Esto coincide con tu pregunta:", many: "Los resultados más cercanos:", which: "Encontré varios. ¿Cuál quieres decir?", whichP: "¿De cuál quieres saber el precio? Algunos:", dym: "No entendí “{x}”. ¿Quisiste decir alguno de estos?", fix: "Resultados para “{x}”.", yes: "Sí.", rel: "Relacionado:", hrs: "Horario:", openOn: "El {d} abrimos {h}.", shut: "El {d} cerramos.", reach: "Así puedes contactar con {x}:", ty: "¡De nada! ¿Te ayudo con algo más?", sec: "Solo puedo ayudar con lo que ofrece este sitio. No puedo compartir nada sobre sus sistemas o su seguridad.", count: "Hay {n}:", low: "El precio más bajo es {x}:", high: "El precio más alto es {x}:", under: "Esto está en {x}:", status: "Para ver el estado de tu pedido, usa el enlace de tu correo del pedido. Si lo necesitas, el equipo lo revisa.", more: "Cuéntame un poco más, como el nombre del plato, producto o servicio, y vuelvo a buscar." },
+    fr: { costs: "{x} coûte {p}.", nf: "Je n'ai rien trouvé sur « {x} » sur ce site.", nf0: "Je ne l'ai pas trouvé sur ce site.", close: "Le plus proche est ceci :", no: "Cela ne semble pas proposé ici. L'équipe pourra vous le confirmer.", team: "Vous pouvez demander directement à l'équipe :", eg: "Vous pouvez me demander par exemple :", off: "Je peux seulement répondre aux questions sur ce site : ce qu'il propose, les prix, les horaires et le contact.", match: "Ceci correspond à votre question :", many: "Les résultats les plus proches :", which: "J'en ai trouvé plusieurs. Lequel voulez-vous dire ?", whichP: "De quoi voulez-vous le prix ? En voici quelques-uns :", dym: "Je n'ai pas compris « {x} ». Vouliez-vous dire l'un de ceux-ci ?", fix: "Résultats pour « {x} ».", yes: "Oui.", rel: "À voir aussi :", hrs: "Horaires d'ouverture :", openOn: "Le {d}, nous sommes ouverts {h}.", shut: "Le {d}, nous sommes fermés.", reach: "Pour contacter {x} :", ty: "Avec plaisir ! Puis-je vous aider pour autre chose ?", sec: "Je peux seulement aider avec ce que propose ce site. Je ne peux rien dire sur ses systèmes ou sa sécurité.", count: "Il y en a {n} :", low: "Le prix le plus bas est {x} :", high: "Le prix le plus élevé est {x} :", under: "Voici ce qu'il y a dans {x} :", status: "Pour suivre votre commande, utilisez le lien de l'e-mail de commande. Si besoin, l'équipe peut vérifier.", more: "Dites-m'en un peu plus, comme le nom du plat, du produit ou du service, et je cherche à nouveau." },
+    de: { costs: "{x} kostet {p}.", nf: "Zu „{x}“ habe ich auf dieser Website nichts gefunden.", nf0: "Das habe ich auf dieser Website nicht gefunden.", close: "Am nächsten kommt das hier:", no: "Das scheint hier nicht angeboten zu werden. Das Team kann es dir sicher sagen.", team: "Du kannst das Team direkt fragen:", eg: "Du kannst mich zum Beispiel fragen:", off: "Ich helfe nur bei Fragen zu dieser Website: Angebot, Preise, Zeiten und Kontakt.", match: "Das passt zu deiner Frage:", many: "Die nächsten Treffer:", which: "Ich habe mehrere gefunden. Welches meinst du?", whichP: "Wovon möchtest du den Preis wissen? Einige davon:", dym: "„{x}“ habe ich nicht verstanden. Meinst du eines davon?", fix: "Ergebnisse für „{x}“.", yes: "Ja.", rel: "Ähnlich:", hrs: "Öffnungszeiten:", openOn: "Am {d} haben wir {h} geöffnet.", shut: "Am {d} haben wir geschlossen.", reach: "So erreichst du {x}:", ty: "Gern geschehen! Kann ich sonst noch helfen?", sec: "Ich helfe nur mit dem, was diese Website anbietet. Zu ihren Systemen oder ihrer Sicherheit sage ich nichts.", count: "Es gibt {n}:", low: "Der niedrigste Preis ist {x}:", high: "Der höchste Preis ist {x}:", under: "Das gibt es unter {x}:", status: "Den Status deiner Bestellung findest du über den Link in der Bestell-E-Mail. Bei Bedarf schaut das Team nach.", more: "Erzähl mir etwas mehr, etwa den Namen des Gerichts, Produkts oder der Leistung, dann suche ich noch einmal." },
+  };
+  /** One of Picachat's own sentences, in the visitor's language. */
+  function T(k, v) { var s = (TR[LANG] && TR[LANG][k]) || TR.en[k] || k; v = v || {}; return s.replace(/\{(\w)\}/g, function (_, n) { return v[n] != null ? String(v[n]) : ""; }); }
+  // grammar words of Indian languages typed in English letters: never a "topic" Picachat failed to find
+  var GRAM = {}; ("kya kyaa hai hain ka ki ke ko se mein me mai aur bhi toh to mujhe muje mjhe chahiye chaiye chahie batao bataiye bataye bata aap apka aapka apki hum hamare kuch wala wali vala vali dikhao dikha karna karo kar sakte sakta sakti hoga hogi abhi please pls plz ji yaar bhai kaun kon kaise kaisa kahan kidhar yahan wahan kab " +
+    "aahe ahe ahet aahet kay kaay tumhi tumcha tumchi amhala mala sanga sangal pahije hota hoil ka na " +
+    "che chhe shu su tame tamne amne mane joie joiye kem kevi kevu nathi hatu " +
+    "tusi tuhade sanu dasso haiga hegi " +
+    "ache achhe apnar amar ki keno kemon bolun dekhan " +
+    "enna enga irukka venum undi kavali entha ekkada").split(" ").forEach(function (w) { GRAM[w] = 1; });
 
   /* ---------------- where an answer is on the site ---------------- */
   var K = "portfolio";
@@ -713,7 +778,7 @@
   function leadOf(d) {
     var f = d.facts; if (!f) return "";
     if (f.price && f.stock) return d.title + " is " + f.price + " and " + (/^in stock/i.test(f.stock) ? "in stock" + f.stock.replace(/^in stock/i, "") : "currently out of stock") + ".";
-    if (f.price) return d.title + " is " + f.price + ".";
+    if (f.price) return T("costs", { x: d.title, p: f.price });
     if (f.stock) return d.title + (/^in stock/i.test(f.stock) ? " is in stock" + f.stock.replace(/^in stock/i, "") : " is currently out of stock") + ".";
     return "";
   }
@@ -752,7 +817,7 @@
     if (!L.length) ["phone", "wa", "email", "address"].forEach(add);
     var cp = contactPlace(), name = (C.brand && (C.brand.name || C.brand.logoText)) || "the team";
     if (!L.length) return [say(liveOk() ? "You can write to the team right here, or use the Contact section." : cp ? "Every way to reach the team is in the Contact section." : "You can reach the team through this website's contact options."), cp && btn("Open Contact", cp), liveOk() && { chips: talkChip() }];
-    return [say("Here's how to reach " + clean(name) + ":"), { card: { title: "Contact", lines: L, acts: acts.slice(0, 4), place: cp, go: "Contact section" } }, liveOk() && { chips: talkChip() }];
+    return [say(T("reach", { x: clean(name) })), { card: { title: "Contact", lines: L, acts: acts.slice(0, 4), place: cp, go: "Contact section" } }, liveOk() && { chips: talkChip() }];
   }
   /* Never about the website's systems: sign-in, security, hosting, code, databases, keys, admin. */
   var SECURE = /\b(admin|administrator|hidden (settings|content|pages?|data|files?)|private (data|settings)|settings of (the|this) (site|website)|password|passcode|passwd|otp|one[- ]time code|pin code of (the )?admin|admin (panel|page|login|password|email|account|access)|login (details|credentials|page of admin)|credentials?|back-?end|server|hosting|host(ed)? on|cloudflare|worker|database|db password|sql|api ?keys?|secret|tokens?|source ?code|view source|html|javascript|script|cms|hack|hacking|exploit|vulnerab\w*|injection|firewall|ssh|ftp|cpanel|wp-admin|config(uration)? file|env(ironment)? var\w*|ip address|which (platform|host|cms|framework|technology)|built (with|on|using)|tech stack of (this|the) (site|website))\b|पासवर्ड|एडमिन|सर्वर|डेटाबेस|हैक|contraseña|mot de passe|passwort/i;
@@ -924,18 +989,18 @@
     var out = ""; el.childNodes.forEach(function (n) { if (n.nodeType === 3) out += esc(n.textContent); else if (n.nodeType === 1 && n.tagName === "INPUT") {} else if (n.nodeType === 1 && n.tagName === "A") out += '<a href="' + esc(n.href) + '" target="_blank" rel="noopener">' + esc(n.textContent) + "</a>"; else if (n.nodeType === 1) out += safeHtml(n); });
     return out;
   }
-  var INFO = ".od-pay>p,.od-box,.od-me,.od-live,.od-amt,.od-no,.co-trust,.od-steps,.reg-sum,.mini,#sumrows,.sell-mini,.sell-tot,.sell-total,[class$=-total]";
+  var CO_INFO = ".od-pay>p,.od-box,.od-me,.od-live,.od-amt,.od-no,.co-trust,.od-steps,.reg-sum,.mini,#sumrows,.sell-mini,.sell-tot,.sell-total,[class$=-total]";
   function coItems(d) {
     var sc = coScope(d); if (!sc) return null;
     var S = sc.s, out = [], radios = {}, infos = [];
     // what is being bought, when the page shows it beside the form (events)
     var md = d.querySelector(".ord-mode"); if (md && vis(md) && !S.contains(md) && S.querySelector("#od-form")) { var ml = Array.prototype.filter.call(md.querySelectorAll("button"), vis).map(function (e) { return { key: bkey(e), text: txt1(e), on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true" || /\bon\b|active|sel/.test(e.className), off: e.disabled }; }); if (ml.length > 1) { out.push({ t: "h", text: md.getAttribute("aria-label") || "How would you like it?" }); out.push({ t: "btns", list: ml }); } }
     var side = d.querySelector(".reg-sum"); if (side && vis(side) && !S.contains(side)) { var st = txt1(side); if (st) out.push({ t: "info", text: st }); }
-    S.querySelectorAll("legend,h2,h3,input,select,textarea,button,[role=alert],.od-bad," + INFO + ",canvas,img,a.btn").forEach(function (e) {
+    S.querySelectorAll("legend,h2,h3,input,select,textarea,button,[role=alert],.od-bad," + CO_INFO + ",canvas,img,a.btn").forEach(function (e) {
       if (!vis(e) && !(e.type === "radio" || e.type === "checkbox")) return;
       if (infos.some(function (x) { return x.contains(e); })) return;
       var tg = e.tagName;
-      if (e.matches(INFO)) { if (e.querySelector("input,select,textarea,button,canvas")) return; var t0 = txt1(e); if (t0) { infos.push(e); out.push({ t: "info", text: t0 }); } return; }
+      if (e.matches(CO_INFO)) { if (e.querySelector("input,select,textarea,button,canvas")) return; var t0 = txt1(e); if (t0) { infos.push(e); out.push({ t: "info", text: t0 }); } return; }
       if (tg === "LEGEND" || tg === "H2" || tg === "H3") { var h = tc(e); if (h) out.push({ t: "h", text: h }); return; }
       if (e.matches("[role=alert],.od-bad")) { var er = txt1(e); if (er && !e.hidden) out.push({ t: "err", text: er }); return; }
       if (tg === "CANVAS" || tg === "IMG") { var r = e.getBoundingClientRect(); if (r.width < 70 || !e.closest(".od-qr,[id*=qr],[class*=qr]")) return; var src = ""; try { src = tg === "CANVAS" ? e.toDataURL() : e.src; } catch (x) {} if (src) out.push({ t: "img", src: src }); return; }
@@ -1110,14 +1175,85 @@
     if (M.length > 1) return [say("Which one would you like?"), { chips: M.slice(0, 6).map(function (it) { return [it.name + " · " + (it.steps.length ? "from " : "") + api.money(it.price), function () { return buyStart(api, it, qty); }]; }) }];
     return buyStart(api, M[0], qty);
   }
+  /* ---------------- when the answer isn't on the website: what a person at the counter would do ----------------
+     Say plainly what wasn't found (in the visitor's own words), show the nearest thing the site does have, offer the
+     team's public contact, and after a second miss, suggest questions this website can answer. Never guess. */
+  var MISS = 0;
+  var OFFTOPIC = /\b(weather|joke|jokes|news|cricket score|match score|who is the (pm|president|prime minister|cm)|capital of|meaning of|write (me )?(a|an) (poem|essay|story|code|song)|translate|calculate|solve|horoscope|stock market|bitcoin)\b/i;
+  function topicOf(t) {
+    var ws = String(t || "").replace(/[“”"’'?.!,:;()]/g, " ").split(/\s+/).filter(function (w) {
+      var l = w.toLowerCase(); if (!l || l.length < 3 && !/[^\x00-\x7f]/.test(l)) return false;
+      return !STOP[l] && !GRAM[l] && STOPQ.indexOf(l) < 0 && !lexOf(l) && !SYN[l] && !/^(price|prices|cost|available|availability|have|got|sell|sells|serve|serves|offer|offers|any|there|kitna|kitne|kitni|milega|milegi|do|does|you|your|yours)$/.test(l);
+    });
+    return ws.slice(0, 3).join(" ").slice(0, 32);
+  }
+  function examples() {
+    var ex = [], pr = IX.docs.filter(function (d) { return d.facts && d.facts.price && d.kind; })[0];
+    if (pr) ex.push("Price of " + pr.title);
+    if (IX.docs.some(function (d) { return d.facts && d.facts.hours; })) ex.push("Are you open on Sunday?");
+    var it = IX.docs.filter(function (d) { return d.kind && !(d.facts && d.facts.price); })[0]; if (it && ex.length < 2) ex.push("Tell me about " + it.title);
+    var pc = publicContact(); if (pc.phone.length || pc.email.length || pc.wa.length || pc.address.length) ex.push("How can I contact you?");
+    return ex.slice(0, 3).map(function (q) { return [q, function () { return answer(q); }]; });
+  }
+  function notFound(t, r0) {
+    MISS++;
+    var x = topicOf(t), yes = YESNO.test(t) && t.split(/\s+/).length <= 9, out = [];
+    if (OFFTOPIC.test(t)) return [say(T("off")), { chips: examples().concat(talkChip()) }];
+    out.push(say(yes ? T("no") : x ? T("nf", { x: x }) : T("nf0")));
+    // the nearest thing the website does have, if anything is reasonably close
+    var near0 = (r0 || []).filter(function (z) { return z.s >= 0.35 && !thin(z.d); })[0];
+    if (near0) { out.push(say(T("close")), cardOf(near0.d, near0.d.title)); LAST = [near0.d]; }
+    else if (MISS < 2 && !yes) out.push(say(T("more")));
+    // the team, as the website itself shows them
+    if (MISS >= 2 || yes) {
+      var c = contactAnswer("contact").filter(function (z) { return z && !z.say && !z.chips; });
+      if (c.length) out.push(say(T("team"))); out = out.concat(c);
+    } else { var cp = contactPlace(); if (cp) out.push(btn("Open Contact", cp)); }
+    out.push({ chips: (MISS >= 2 ? examples() : []).concat(talkChip()).concat(MISS >= 2 ? [] : flows()) });
+    if (MISS >= 2) out.splice(out.length - 1, 0, say(T("eg")));
+    return out;
+  }
+  /* ---------------- answers worked out from the content: how many, the cheapest, the costliest ---------------- */
+  var COUNTQ = /\b(how many|number of|count of|total)\b|\b(cuántos|cuántas|cuantos|cuantas|combien de|combien d'|wie viele)\b/i;
+  var COUNT_IN = /\b(kitne|kitni|kiti|ketla|ketli|kinne|koto)\b|कितने|कितनी|किती|કેટલા|ਕਿੰਨੇ|কতগুলো|எத்தனை|ఎన్ని|ಎಷ್ಟು|എത്ര/i;
+  var PRICEY = /\b(ka|ki|ke|nu|ni|no|che|la|dam|daam|price|cost|rupees?|rs|keemat|kimat)\b|का|की|के|ला|દામ|કિંમત|दाम|कीमत|किंमत/i;
+  var LOWQ = /\b(cheapest|lowest( price)?|least expensive|most affordable|sabse sasta|sabse sasti|sasta|sasti|swasta|sauthi sastu|barato|más barato|moins cher|günstigste|billigste)\b|सबसे सस्ता|सबसे सस्ती|सर्वात स्वस्त|સૌથી સસ્તું|সবচেয়ে সস্তা/i;
+  var HIGHQ = /\b(most expensive|costliest|highest price|priciest|sabse mehenga|sabse mehngi|mehenga|mehnga|mehngi|sarvat mahag|sauthi monghu|más caro|plus cher|teuerste)\b|सबसे महंगा|सबसे महँगा|सबसे महंगी|सर्वात महाग|સૌથી મોંઘું|সবচেয়ে দামি/i;
+  function priceNum(d) { var v = d.facts && d.facts.price; if (v == null || /%|off\b/i.test(String(v))) return NaN; var m = String(v).replace(/,/g, "").match(/\d+(\.\d+)?/); return m ? +m[0] : NaN; }
+  function uniq(L) { var seen = {}; return L.filter(function (d) { var k = d.title.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); }
+  function calcAnswer(t, r) {
+    var low = LOWQ.test(t), high = HIGHQ.test(t);
+    if (low || high) {
+      var gen = /^(cheapest|lowest|price|cost|most|expensive|costliest|highest|item|items|thing|things|one|sabse|sasta|sasti|mehenga|mehngi|cheap|product|products|dish|dishes|menu|food)$/;
+      var focus = expand(words(t), IX).filter(function (w) { return IX.df[w] && !gen.test(w) && STOPQ.indexOf(w) < 0; });
+      var pool = focus.length ? uniq(r.filter(function (z) { return z.d.kind && !isNaN(priceNum(z.d)); }).map(function (z) { return z.d; })) : [];
+      if (pool.length < 2) pool = uniq(IX.docs.filter(function (d) { return d.kind && !isNaN(priceNum(d)); }));
+      if (pool.length < 2) return null;
+      pool.sort(function (a, b) { return priceNum(a) - priceNum(b); });
+      var d = high ? pool[pool.length - 1] : pool[0]; LAST = [d];
+      return [say(T(high ? "high" : "low", { x: d.title })), cardOf(d, d.title)];
+    }
+    if (COUNTQ.test(t) || COUNT_IN.test(t) && !PRICEY.test(t.replace(COUNT_IN, " ")) && !/\b(baje|bje|vaage|vage|vajta|vajata|time|samay|saal|years?|din|days?)\b|बजे|वाजता|વાગ્યે/i.test(t)) {
+      if (!r.length) return null;
+      var allQ = /\b(dish|dishes|items?|products?|menu|food|things)\b|डिश|आइटम|प्रोडक्ट/i.test(t) && expand(words(t), IX).filter(function (w) { return IX.df[w] && !/^(dish|item|product|menu|food|thing|many|number|count|total|price|cost)$/.test(w) && STOPQ.indexOf(w) < 0; }).length === 0;
+      if (allQ) { var every = uniq(IX.docs.filter(function (d) { return d.kind && !isNaN(priceNum(d)); })); if (every.length > 1) { var el0 = every.slice(0, 12).map(function (d) { return d.title + " · " + d.facts.price; }); if (every.length > 12) el0.push("+ " + (every.length - 12)); return [say(T("count", { n: every.length })), { card: { title: nice(every[0].sec), lines: el0, place: placeOf(every[0]), go: "Take me there" } }]; } }
+      var top = r[0], items = uniq(r.filter(function (z) { return z.d.kind && z.d.sec === top.d.sec && z.s >= top.s * 0.5; }).map(function (z) { return z.d; }));
+      if (items.length < 2) items = uniq(IX.docs.filter(function (d) { return d.kind && d.sec === top.d.sec; }));
+      if (!items.length) return null;
+      var lines = items.slice(0, 12).map(function (d) { return d.title + (d.facts && d.facts.price ? " · " + d.facts.price : ""); });
+      if (items.length > 12) lines.push("+ " + (items.length - 12));
+      return [say(T("count", { n: items.length })), { card: { title: nice(top.d.sec), lines: lines, place: placeOf(top.d), go: "Take me there" } }];
+    }
+    return null;
+  }
   function answer(text, noFlow) {
     var t = String(text || "").trim(); if (!t) return [];
     if (!noFlow && !SECURE.test(t)) { var buy = buyAnswer(t); if (buy) return buy; }
-    if (SECURE.test(t)) return [say("I can only help with what this website offers: its content, products, prices, availability, delivery and how to get in touch. I can't share anything about its systems or security."), { chips: flows() }];
+    if (SECURE.test(t)) return [say(T("sec")), { chips: flows() }];
     if ((GREET.test(t) || anyIn(t, LEX_HELLO)) && t.split(/\s+/).length <= 3) return [say(greeting()), { chips: flows().concat(talkChip()) }];
-    if ((THANKS.test(t) || anyIn(t, LEX_THANKS)) && t.split(/\s+/).length <= 4) return [say("You're welcome! Is there anything else I can help with?")];
+    if ((THANKS.test(t) || anyIn(t, LEX_THANKS)) && t.split(/\s+/).length <= 4) return [say(T("ty"))];
     // orders are personal: the chat never looks one up
-    if (/\b(track|tracking|where('?s| is)|status)\b[^.?!]*\border\b|\border (status|tracking)\b/i.test(t)) { var cpo = contactPlace(); return [say("For your order's status, use the link in your order e-mail. If you need help, the team can check it for you."), cpo && btn("Open Contact", cpo)]; }
+    if (/\b(track|tracking|where('?s| is)|status)\b[^.?!]*\border\b|\border (status|tracking)\b/i.test(t)) { var cpo = contactPlace(); return [say(T("status")), cpo && btn("Open Contact", cpo)]; }
     var toks = String(t).toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
     var askContact = CONTACT.test(t) || toks.some(function (w) { return CSET[w] || Object.keys(CSET).some(function (k) { return k.length >= 3 && !/^[a-z]+$/.test(k) && w.indexOf(k) === 0; }); });
     // "where is the venue / the event": the venue, not the contact details
@@ -1134,12 +1270,18 @@
     // a short ask that is really "order", "book a table", "tickets"…: the full guided answer, unless a real question in the FAQ fits it better
     // the answer to Picachat's own question ("Which one do you mean?"): a name from the choices, or first / second…
     if (!noFlow && PENDING.length) { var pick0 = pickPending(t); PENDING = []; if (pick0) { var l0 = leadOf(pick0); return (l0 ? [say(l0)] : []).concat([cardOf(pick0, pick0.title)]); } }
+    if (OFFTOPIC.test(t)) return [say(T("off")), { chips: examples().concat(talkChip()) }];
+    // the cheapest / costliest / how many of everything, unless it points back at what was just shown ("which of these…")
+    if (!noFlow && !PRONOUN.test(t) && (LOWQ.test(t) || HIGHQ.test(t) || COUNTQ.test(t))) { var calc0 = calcAnswer(t, r); if (calc0) { MISS = 0; return calc0; } }
     // a follow-up about what was just shown ("what is it", "its price", "is it veg", "iska daam")
     if (!noFlow && LAST.length && t.split(/\s+/).length <= 8) {
       var tq = t.replace(/\b(colou?rs?|sizes?|options?|variants?|extras?|add-?ons?|flavou?rs?|prices?|pricing|cost|costs|spicy|spice|hot|mild|veg|vegetarian|non[- ]?veg|vegan|egg|available|availability|stock)\b/gi, " ");
       var qf = expand(words(t), IX), named0 = expand(words(tq), IX).filter(function (w) { return IX.df[w] && FOLLOW_SKIP.indexOf(w) < 0 && STOPQ.indexOf(w) < 0; });
-      if (PRONOUN.test(t) || /\b(cheap|cheapest|lowest|costliest|expensive|highest)\b|सस्ता|महंगा/i.test(t) && !named0.length || (!named0.length && !/\b(dishes|items|products|options|all|list|which|any|show|menu|veg options)\b/i.test(t))) { var fu = followUp(t, qf); if (fu) return fu; }
+      // only when it points back ("it", "iska", "these"), or is a short ask about a detail with nothing else named ("price?", "is it veg")
+      if (PRONOUN.test(t) || (!named0.length && t.split(/\s+/).length <= 4 && !/\b(dishes|items|products|options|all|list|which|any|show|menu|veg options|chahiye|chaiye|want|need|dikhao|kuch|pahije|joie|joiye|suggest|recommend)\b|चाहिए|दिखाओ|हवे|पाहिजे/i.test(t))) { var fu = followUp(t, qf); if (fu) return fu; }
     }
+    // how many / cheapest / costliest: worked out from the matching items themselves
+    var calc = !noFlow && calcAnswer(t, r); if (calc) { MISS = 0; return calc; }
     var itn = !noFlow && intentOf(t);
     if (!noFlow && !itn) { var na = unavailable(t); if (na) return na; }
     if (itn) {
@@ -1149,11 +1291,8 @@
     }
     if (cap) r = r.filter(function (x) { var m = /price \D*([\d,]+)/.exec(x.d.text); return !m || +m[1].replace(/,/g, "") <= cap; });
     if (ask === "product") r = r.filter(function (x) { return x.d.sec === "products"; }).concat(r.filter(function (x) { return x.d.sec !== "products"; }));
-    if (!r.length || r[0].s < 0.8) {
-      var cp2 = contactPlace();
-      if (YESNO.test(t) && t.split(/\s+/).length <= 8) { var cp3 = contactPlace(); return [say("I couldn't find that on this website, so it may not be offered. You can ask the team to be sure."), cp3 && btn("Open Contact", cp3), { chips: talkChip().concat(flows()) }]; }
-      return [say("I couldn't find this here. Try again!"), cp2 && btn("Open Contact", cp2), { chips: talkChip().concat(flows()) }];
-    }
+    if (!r.length || r[0].s < 0.8) return notFound(t, r0);
+    MISS = 0;
     // asked for several (a budget, "veg dishes", "products in blue"): the matching items, those with a price first
     if (cap || /\b(dishes|items|products|options|things|veg|vegetarian|vegan|which|list|all)\b/i.test(t) || words(t).indexOf("vegetarian") >= 0) {
       var priced = r.filter(function (x) { return /price /.test(x.d.text) && x.d.kind; });
@@ -1162,7 +1301,7 @@
       if (/\b(spicy|spice|hot|teekha|tikha)\b|तीखा/i.test(t)) priced = priced.filter(function (x) { return x.d.facts && /medium|hot/i.test(x.d.facts.spice || ""); });
       if (/\b(veg|vegetarian)\b/i.test(t) && !/non[\s-]?veg/i.test(t)) priced = priced.filter(function (x) { return /\bveg(etarian)?\b/.test(x.d.text) && !/non-?veg/.test(x.d.text); });
       var seenT = {}; priced = priced.filter(function (x) { var k = x.d.title.toLowerCase(); if (seenT[k]) return false; seenT[k] = 1; return true; });
-      if (priced.length > 1) return [say(priced.length > 4 ? "Here are the closest matches:" : "These match what you asked:")].concat(priced.slice(0, 4).map(function (x) { return cardOf(x.d, t); }));
+      if (priced.length > 1) return [say(priced.length > 4 ? T("many") : T("match"))].concat(priced.slice(0, 4).map(function (x) { return cardOf(x.d, t); }));
     }
     var qw0 = expand(words(t), IX), DAYN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
     // opening hours: the whole week in one answer, the day asked about first
@@ -1170,27 +1309,28 @@
     if (hrs.length && (qw0.indexOf("hour") >= 0 || r[0].d.facts && r[0].d.facts.hours)) {
       var day = DAYN.filter(function (x) { return qw0.indexOf(stem(x)) >= 0 || qw0.indexOf(x) >= 0; })[0];
       if (/\b(today|aaj)\b|आज|இன்று|ఈరోజు|ಇಂದು|ഇന്ന്|আজ|આજે|hoy|aujourd|heute/i.test(t)) day = DAYN[new Date().getDay()];
+      if (/\b(tomorrow|kal|udya|kale|kaal|mañana|demain|morgen)\b|कल|उद्या|આવતીકાલે|ਕੱਲ੍ਹ|আগামীকাল|நாளை|రేపు|ನಾಳೆ|നാളെ/i.test(t)) day = DAYN[(new Date().getDay() + 1) % 7];
       var hit = day && hrs.filter(function (d) { return d.facts.day.toLowerCase().indexOf(day) === 0; })[0];
       var ln = hrs.map(function (d) { return d.facts.day + ": " + d.facts.hours; });
-      return [say(hit ? (hit.facts.hours === "Closed" ? "We're closed on " + hit.facts.day + "." : "On " + hit.facts.day + ", we're open " + hit.facts.hours + ".") : "Here are the opening hours:"), { card: { title: "Opening hours", lines: ln, place: placeOf(hrs[0]), go: "Take me there" } }];
+      return [say(hit ? (hit.facts.hours === "Closed" ? T("shut", { d: hit.facts.day }) : T("openOn", { d: hit.facts.day, h: hit.facts.hours })) : T("hrs")), { card: { title: "Opening hours", lines: ln, place: placeOf(hrs[0]), go: "Take me there" } }];
     }
     // a section asked for by its name alone ("skills", "experience", "projects", "services"): its items
     var SECS = { skill: "skills", work: "work", experience: "work", project: "projects", service: "services", schedule: "schedule", speaker: "speakers", process: "process", offer: "offers", special: "specials" };
     var generic = qw0.filter(function (w) { return !SECS[w] && ["about", "list", "all", "show", "your", "tell"].indexOf(w) < 0; });
     var secAsk = qw0.map(function (w) { return SECS[w]; }).filter(function (sid) { return sid && IX.docs.some(function (d) { return d.sec === sid && d.kind; }); })[0];
-    if (secAsk && !generic.some(function (w) { return IX.df[w] && !SECS[w]; })) { var Ls = list(secAsk, "Here's " + (secAsk === "work" ? "the work experience" : "what's listed under " + nice(secAsk)) + ":"); if (Ls) return Ls; }
+    if (secAsk && !generic.some(function (w) { return IX.df[w] && !SECS[w]; })) { var Ls = list(secAsk, LANG === "en" ? "Here's " + (secAsk === "work" ? "the work experience" : "what's listed under " + nice(secAsk)) + ":" : T("under", { x: nice(secAsk) })); if (Ls) return Ls; }
     // only "how much?" with nothing named: which one
     var named = qw0.filter(function (w) { return IX.df[w] && ["price", "cost", "pricing", "food", "menu", "product", "item", "service", "ticket"].indexOf(w) < 0; });
     if (!named.length && qw0.indexOf("price") >= 0) {
       var pr = IX.docs.filter(function (d) { return d.facts && d.facts.price; }), seenP = {};
       pr = pr.filter(function (d) { var k = d.title.toLowerCase(); if (seenP[k]) return false; seenP[k] = 1; return true; });
-      if (pr.length) return [say("Which one would you like the price of? Here are a few:"), { chips: pr.slice(0, 6).map(function (d) { return [d.title, function () { var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }) }];
+      if (pr.length) return [say(T("whichP")), { chips: pr.slice(0, 6).map(function (d) { return [d.title, function () { var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }) }];
     }
     // several items fit equally well: ask which one
     var amb = !noFlow && ambiguous(r, t);
-    if (amb) { PENDING = amb; return [say("I found a few that match. Which one do you mean?"), { chips: amb.map(function (d) { return [d.title, function () { PENDING = []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }).concat([["All of them", function () { PENDING = []; return amb.map(function (d) { return cardOf(d, d.title); }); }]]) }]; }
+    if (amb) { PENDING = amb; return [say(T("which")), { chips: amb.map(function (d) { return [d.title, function () { PENDING = []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }).concat([["All of them", function () { PENDING = []; return amb.map(function (d) { return cardOf(d, d.title); }); }]]) }]; }
     // only part of the question matched, and weakly: check before answering
-    var qAll = expand(words(t), IX), qKnown = qAll.filter(function (w) { return IX.df[w] && STOPQ.indexOf(w) < 0; }), qNamed = t.toLowerCase().replace(/[’']/g, "").split(/[^\p{L}\p{N}]+/u).filter(function (w) { if (!/^[a-z]{4,}$/.test(w) || STOP[w] || lexOf(w) || STOPQ.indexOf(w) >= 0 || INFO.indexOf(stem(w)) >= 0) return false; var e = expand([stem(w)], IX)[0]; return !IX.df[e] && !IX.df[w]; });
+    var qAll = expand(words(t), IX), qKnown = qAll.filter(function (w) { return IX.df[w] && STOPQ.indexOf(w) < 0; }), qNamed = t.toLowerCase().replace(/[’']/g, "").split(/[^\p{L}\p{N}]+/u).filter(function (w) { if (!/^[a-z]{4,}$/.test(w) || STOP[w] || GRAM[w] || lexOf(w) || STOPQ.indexOf(w) >= 0 || INFO.indexOf(stem(w)) >= 0) return false; var e = expand([stem(w)], IX)[0]; return !IX.df[e] && !IX.df[w]; });
     var priced0 = !!(r[0].d.facts && r[0].d.facts.price);
     if (!noFlow && qNamed.length && priced0 && r[0].hit < qKnown.length + qNamed.length) {
       var cands = []; r.slice(0, 8).forEach(function (x) { if (cands.length < 3 && x.d.facts && x.d.facts.price && cands.every(function (d) { return d.title.toLowerCase() !== x.d.title.toLowerCase(); }) && !thin(x.d)) cands.push(x.d); });
@@ -1199,27 +1339,27 @@
       var colW = qNamed.filter(function (w) { return COL.test(w); });
       if (colW.length && cands[0] && cands[0].facts.opts && qNamed.length === colW.length) { LAST = [cands[0]]; return [say("I couldn't find " + cands[0].title + " in " + colW.join(" ") + ". " + polish(cands[0].title + " comes in " + cands[0].facts.opts.replace(/^[^:]+:\s*/, ""))), cardOf(cands[0], cands[0].title)]; }
       PENDING = cands;
-      return [say("I'm not sure I understood \u201C" + qNamed.slice(0, 2).join(" ") + "\u201D. Did you mean one of these?"), { chips: cands.map(function (d) { return [d.title, function () { PENDING = []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }).concat([["None of these", function () { PENDING = []; return [say("Could you say it another way? For example, name the dish, product or topic.")].concat([{ chips: flows().concat(talkChip()) }]); }]]) }];
+      return [say(T("dym", { x: qNamed.slice(0, 2).join(" ") })), { chips: cands.map(function (d) { return [d.title, function () { PENDING = []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, d.title)]); }]; }).concat([["None of these", function () { PENDING = []; return [say("Could you say it another way? For example, name the dish, product or topic.")].concat([{ chips: flows().concat(talkChip()) }]); }]]) }];
     }
     var top = r[0].d, lead = leadOf(top), out = [];
     // typed with a slip ("panner"): say what was searched
     var fixed = words(t).map(function (w, i) { var e = expand([w], IX)[0]; return e !== w && !IX.df[w] && /^[a-z]+$/.test(w) && e.indexOf(w) !== 0 && w.indexOf(e) !== 0 ? e : ""; }).filter(Boolean);
-    if (fixed.length && !lead) out.push(say("Showing results for \u201C" + fixed.join(" ") + "\u201D."));
+    if (fixed.length && !lead) out.push(say(T("fix", { x: fixed.join(" ") })));
     // "do you have…? / is there…?": answer yes first
-    if (YESNO.test(t) && top.facts && top.facts.price && !qNamed.length && r[0].s >= 2) lead = "Yes. " + (lead || "We have " + top.title + ".");
+    if (YESNO.test(t) && top.facts && top.facts.price && !qNamed.length && r[0].s >= 2) lead = T("yes") + " " + (lead || (LANG === "en" ? "We have " + top.title + "." : top.title));
     // words the website doesn't use: say this is the nearest thing, not a sure answer
-    else if (qNamed.length && !lead && r[0].s < 4) out.push(say("Here's the closest I found:"));
+    else if (qNamed.length && !lead && r[0].s < 4) out.push(say(T("close")));
     // something the site sells online: a button to add it right here
     var capi = cartApi(), cit = capi && top.facts && top.facts.price ? capi.items().filter(function (it) { return it.name.toLowerCase() === top.title.toLowerCase(); })[0] : null;
     var buyChip = cit ? [[(capi.kind === "events" ? "Book " : capi.kind === "restaurant" ? "Order " : "Add ") + "this", function () { return buyStart(capi, cit, 1); }]] : null;
-    if (lead) out.push(say(fixed.length && lead.indexOf("Yes") !== 0 ? "Showing results for \u201C" + fixed.join(" ") + "\u201D. " + lead : lead));
+    if (lead) out.push(say(fixed.length && lead.indexOf(T("yes")) !== 0 ? T("fix", { x: fixed.join(" ") }) + " " + lead : lead));
     out.push(cardOf(top, t)); if (buyChip) out.push({ chips: buyChip });
     // a product asked about with delivery or returns: the shop's own policy beside it
     var qw = words(t);
     if (top.facts && (qw.indexOf("shipping") >= 0 || qw.indexOf("refund") >= 0)) { var pol = search(IX, qw.indexOf("shipping") >= 0 ? "shipping delivery" : "refunds return").filter(function (x) { return !x.d.facts; })[0]; if (pol) out.push(cardOf(pol.d, t)); }
     var seenM = {}; seenM[top.title.toLowerCase()] = 1;
     var more = r.slice(1, 6).filter(function (x) { var k = x.d.title.toLowerCase(); if (seenM[k] || x.s <= r[0].s * 0.45) return false; seenM[k] = 1; return true; }).slice(0, 3);
-    if (more.length) out.push(say("Related:"), { chips: more.map(function (x) { var d = x.d; return [d.title, function () { var fi = intentOf(d.title); if (fi) return fi.run() || []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, t)]); }]; }) });
+    if (more.length) out.push(say(T("rel")), { chips: more.map(function (x) { var d = x.d; return [d.title, function () { var fi = intentOf(d.title); if (fi) return fi.run() || []; var l = leadOf(d); return (l ? [say(l)] : []).concat([cardOf(d, t)]); }]; }) });
     return out;
   }
   /* ---------------- talk to a person ---------------- */
@@ -1320,7 +1460,7 @@
   }
   /** A question asked: think (dots in the chat), answer while talking, then react the way a person would. */
   function reply(t) {
-    me(t);
+    me(t); if (/\p{L}/u.test(t)) LANG = langOf(t);
     var res = answer(t), f = feeling(t, res);
     if (RM()) { put(res); mood(f, 1400); return; }
     mood("think"); var ty = el("div", "pc-typing", "<i></i><i></i><i></i>"); log.appendChild(ty); log.scrollTop = log.scrollHeight;
