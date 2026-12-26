@@ -1081,10 +1081,10 @@ html[data-cards=lined] .kw-q{padding-top:22px}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/badge.js?v=4a64b4e"></script><script src="assets/fx.js?v=4a64b4e"></script><script src="assets/natural.js?v=4a64b4e"></script><script src="assets/herogfx.js?v=4a64b4e"></script>
-<script src="assets/motifs.js?v=4a64b4e"></script>
-<script src="assets/layouts.js?v=4a64b4e"></script>
-<script src="assets/pages.js?v=4a64b4e"></script>
+<script src="assets/badge.js?v=ede4a94"></script><script src="assets/fx.js?v=ede4a94"></script><script src="assets/natural.js?v=ede4a94"></script><script src="assets/herogfx.js?v=ede4a94"></script>
+<script src="assets/motifs.js?v=ede4a94"></script>
+<script src="assets/layouts.js?v=ede4a94"></script>
+<script src="assets/pages.js?v=ede4a94"></script>
 <script id="main-js">
 (()=>{
 "use strict";
@@ -1691,7 +1691,7 @@ document.addEventListener("submit",ev=>{const f=ev.target;if(!f||!f.matches||!f.
 let adP;
 function addons(c){
   const A=c.addons||{},any=(A.chat&&A.chat.on)||(A.badge&&A.badge.on)||(A.api&&A.api.on)||(A.code||[]).some(x=>x&&x.on!==false&&x.code)||(A.picachat&&A.picachat.on);
-  if(!any&&!window.SiteAddons)return;
+  if(!any&&!(c.bookLink&&c.bookLink.on)&&!window.SiteAddons)return;
   (adP||(adP=new Promise((ok,no)=>{if(window.SiteAddons)return ok();const s=document.createElement("script");s.src="assets/addons.js";s.onload=()=>ok();s.onerror=no;document.head.appendChild(s)})))
     .then(()=>SiteAddons.mount(c,{preview:PREVIEW,home:!(window.SitePages&&SitePages.here()),site:c.brand.logoText,kind:"portfolio"})).catch(()=>{})}
 /* Regional languages (assets/lang.js): the chosen language is put into the content before the page is drawn, then

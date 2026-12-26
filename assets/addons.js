@@ -6,6 +6,8 @@
                                                        // with the consent banner on (assets/consent.js) it waits for that permission
      api:   { on, url },                                // form entries are also posted here as JSON
      picachat: { on, name, greeting, label, side, color, suggest, flows } }   // the site's own chat (assets/picachat.js)
+   content.bookLink = { on, url, label, how: "page" | "inside" }: a connected Booking & Reservation site (the Studio writes it):
+     a link in the site's menu that opens its booking page, at its own address or over this site ("inside").
    window.SiteAddons.mount(C, { preview, home, site }): safe to call again after every render. Custom code and the
    custom API only run on the live site (never in the editor's preview). */
 (function () {
@@ -120,7 +122,49 @@
   function mount(C, o) {
     o = o || {}; var A = (C && C.addons) || {}; css();
     chat(A.chat); badge(A.badge, o); stack(); setTimeout(stack, 900); code(A.code, o, C); forms(A.api, o);
-    picachat(C, o);
+    picachat(C, o); bookLink(C); setTimeout(function () { bookLink(C); }, 900);
+  }
+  /* A connected booking site: a link in the menu (a copy of one of the menu's own links, so it looks like them), and the
+     booking page opened over this site when it is "inside". */
+  var BK = null, NAVS = [".nav .links", "#mnav", "#nav", ".nav ul", "#vxMenu nav", ".ks-top nav", ".kt-nav", ".kp-top nav", ".ke-mast nav"];
+  var BCSS = ".sa-bk{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#111)}" +
+    ".sa-bk-top{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line,rgba(0,0,0,.12));font:600 15px/1.2 var(--fb,system-ui,sans-serif)}" +
+    ".sa-bk-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".sa-bk-x{appearance:none;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:99px;border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;cursor:pointer;font:inherit}" +
+    ".sa-bk-x:hover{background:color-mix(in srgb,var(--text,#111) 8%,transparent)}.sa-bk-x:focus-visible{outline:2px solid var(--c1,#2563eb);outline-offset:2px}" +
+    ".sa-bk iframe{flex:1;width:100%;border:0;background:var(--surface,#fff)}html.sa-bk-on,html.sa-bk-on body{overflow:hidden}";
+  function safeUrl(u) { u = String(u || ""); return /^https:\/\//i.test(u) ? u : ""; }
+  function bookLink(C) {
+    var L = (C && C.bookLink) || {}; BK = L.on && safeUrl(L.url) ? L : null;
+    if (!BK) { Array.prototype.forEach.call(document.querySelectorAll("[data-sa-book]"), function (a) { (a.closest("li[data-sa-book-li]") || a).remove(); }); return; }
+    if (!document.getElementById("site-booklink-css")) { var st = document.createElement("style"); st.id = "site-booklink-css"; st.textContent = BCSS; document.head.appendChild(st); }
+    var url = safeUrl(BK.url), label = String(BK.label || "Book now").slice(0, 40);
+    NAVS.forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function (nav) {
+        var have = nav.querySelector("[data-sa-book]"); if (have) { have.textContent = label; have.setAttribute("href", url); return; }
+        // the menu already has a link there (one the owner added to their own menu): it opens the booking too
+        if (Array.prototype.some.call(nav.querySelectorAll("a[href]"), function (a) { return a.getAttribute("href") === url; })) return;
+        var links = Array.prototype.filter.call(nav.querySelectorAll("a[href]"), function (a) { return !a.matches(".btn,.pill-btn,[data-sm-special]") && !a.closest(".sm-sub"); });
+        var last = links[links.length - 1]; if (!last) return;
+        var li = last.parentElement && last.parentElement.tagName === "LI" && last.parentElement.parentElement === nav ? last.parentElement : null;
+        var copy = (li || last).cloneNode(true), a = li ? copy.querySelector("a") : copy;
+        if (!a) return;
+        Array.prototype.forEach.call(copy.querySelectorAll(".sm-tg,.sm-sub"), function (x) { x.remove(); });
+        a.textContent = label; a.setAttribute("href", url); a.setAttribute("data-sa-book", ""); a.style.whiteSpace = "nowrap"; a.removeAttribute("aria-current"); a.classList.remove("on", "active");
+        if (li) copy.setAttribute("data-sa-book-li", ""); (li || last).parentNode.insertBefore(copy, (li || last).nextSibling);
+      });
+    });
+    if (!bookLink.bound) { bookLink.bound = true; document.addEventListener("click", function (e) { var a = e.target && e.target.closest ? e.target.closest("a[href]") : null; if (!a || !BK || BK.how !== "inside" || e.ctrlKey || e.metaKey || e.shiftKey) return; if (a.getAttribute("href") !== safeUrl(BK.url) && !a.hasAttribute("data-sa-book")) return; e.preventDefault(); openInside(a); }, true); }
+  }
+  function openInside(from) {
+    if (document.querySelector(".sa-bk")) return;
+    var box = document.createElement("div"); box.className = "sa-bk"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", String(BK.label || "Book now"));
+    var u = safeUrl(BK.url); u += (u.indexOf("?") < 0 ? "?" : "&") + "inside=1";
+    box.innerHTML = '<div class="sa-bk-top"><b>' + esc(BK.label || "Book now") + '</b><button type="button" class="sa-bk-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><iframe title="' + esc(BK.label || "Booking") + '" src="' + esc(u) + '" allow="clipboard-write"></iframe>';
+    document.body.appendChild(box); document.documentElement.classList.add("sa-bk-on");
+    var close = function () { box.remove(); document.documentElement.classList.remove("sa-bk-on"); document.removeEventListener("keydown", key, true); try { from && from.focus(); } catch (x) { /* gone */ } };
+    var key = function (e) { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    box.querySelector(".sa-bk-x").addEventListener("click", close); document.addEventListener("keydown", key, true); box.querySelector(".sa-bk-x").focus();
   }
   /* Picachat (assets/picachat.js): the site's own chat, answering from its public content; loaded only when it's on. */
   var pcP = null;
